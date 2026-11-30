@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import type { CompetitionFeed } from "@/lib/live";
+import { unresolved } from "@/lib/public-matches";
+import { KnockoutView } from "./knockout-view";
+import { LeagueTable } from "./league-table";
+import { LeagueView } from "./league-view";
+import { ProjectedBracket } from "./projected-bracket";
+import { DrawResults } from "./standings-roulette";
+import { useMatchFeed } from "./use-match-feed";
+
+const active = (d: CompetitionFeed) => Boolean(d.live?.matches.some((m) => m.control && !m.control.finished_at));
+export function CompetitionLive({ eventId, initial, section }: {
+  eventId: string; initial: CompetitionFeed; section: string;
+}) {
+  const scope = section === "eliminatorias" ? "bracket" : section === "resumen" ? "score" : "competition";
+  const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?vista=" + scope, initial, active);
+  const d = sample.data;
+  const matches = new Map(d.live?.matches.map((m) => [m.id, m.control]));
+  const league = d.league ? { ...d.league, matches: d.league.matches.map((m) => ({ ...m, control: matches.get(m.id) })) } : null;
+  const knockout = d.knockout ? { ...d.knockout, matches: d.knockout.matches.map((m) => ({ ...m, control: matches.get(m.id) })) } : null;
+  if (unavailable) return <p role="status">La competición ya no está disponible.</p>;
+  const played = league?.matches.filter((m) => !unresolved(m.kind)).length ?? 0;
+  return <>
+    {section === "eliminatorias" && (knockout ? <>
+      <h2>Eliminatorias confirmadas</h2>
+      <KnockoutView eventId={eventId} data={knockout} />
+    </> : league && <ProjectedBracket league={league} />)}
+    {section === "clasificacion" && (league && league.table.length ? <LeagueTable data={league} played={played} eventId={eventId} />
+      : <section className="public-event-empty"><h2>Clasificación</h2><p>Aquí aparecerán los equipos cuando se aprueben sus solicitudes.</p></section>)}
+    {(section === "calendario" || section === "resultados") && <LeagueView eventId={eventId} data={league} tab={section === "resultados" ? "results" : "calendar"} />}
+    {offline && section !== "resumen" && <p role="status">Sin actualización · última lectura disponible</p>}
+    <DrawResults key={eventId} eventId={eventId} draws={d.draws} baseline={initial.draws} />
+  </>;
+}
+
+export function OwnerCompetitionRefresh({ active }: { active: boolean }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!active) return;
+    const refresh = () => { if (!document.hidden) router.refresh(); };
+    const interval = window.setInterval(refresh, 3000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [active, router]);
+  return null;
+}

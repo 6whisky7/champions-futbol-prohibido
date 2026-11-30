@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { MatchClock } from "./match-control-panel";
 import { Plus, Minus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCrest } from "@/lib/crests";
@@ -196,9 +197,9 @@ export function LiveWorkspace({
       </section>
     );
   const editable = m.active && Boolean(m.home && m.away) && unresolved(m.kind),
-    canScore = editable && !m.working?.needs_reset,
-    hg = m.working?.hg ?? 0,
-    ag = m.working?.ag ?? 0;
+    canScore = editable && !m.control && !m.working?.needs_reset,
+    hg = m.control?.hg ?? m.working?.hg ?? 0,
+    ag = m.control?.ag ?? m.working?.ag ?? 0;
   return (
     <div className="live-workspace">
       <p className="admin-note">
@@ -248,7 +249,7 @@ export function LiveWorkspace({
         <p>
           {m.phase_label} ·{" "}
           {unresolved(m.kind)
-            ? "Provisional de LIVE; no suma puntos ni concede avances"
+            ? m.control ? "Marcador provisional del partido" : "Marcador de trabajo; pendiente de resolución oficial"
             : (knockoutLabels[m.kind] ?? "Resolución oficial")}
         </p>
         <div className="live-score-grid">
@@ -303,7 +304,9 @@ export function LiveWorkspace({
             </div>
           ))}
         </div>
-        {editable && (
+        {m.control && <MatchClock control={m.control} now={doc.now} received={null} />}
+        {editable && m.control && doc.role === "owner" && <Link className="action-link" href={"/admin/partidos/" + m.id + "?evento=" + e}>Abrir control del partido</Link>}
+        {editable && !m.control && (
           <Button
             variant="outline"
             disabled={busy || !canScore}

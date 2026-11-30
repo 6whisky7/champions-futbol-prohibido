@@ -166,8 +166,8 @@ export function plannedSetupIssues(values: SetupValues): SetupIssue[] {
   if (!enabled(values.mercy) || Number(values.mercy_margin) !== 4) {
     issues.push({ step: 3, field: "mercy", message: "La competición admite misericordia por diferencia de 4. Otro umbral se guarda como propuesta de borrador." });
   }
-  if (matchOptions.some(({ key }) => values[key] !== "")) {
-    issues.push({ step: 3, field: "last_chance", message: "Los ajustes adicionales de sala se pueden guardar como propuesta. Déjalos sin definir para publicar con las reglas vigentes." });
+  if (matchOptions.some(({ key }) => key !== "last_chance" && values[key] !== "")) {
+    issues.push({ step: 3, field: "friendly_fire", message: "Los ajustes adicionales de sala se pueden guardar como propuesta. Déjalos sin definir para publicar con las reglas vigentes." });
   }
   return issues;
 }

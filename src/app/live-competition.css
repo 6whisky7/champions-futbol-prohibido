@@ -1,0 +1,75 @@
+/* Match controls, live standings and tie draw share the existing CFP palette. */
+.clock-board {
+  display: grid;
+  gap: clamp(.8rem, 2.4vw, 1.5rem);
+  min-width: 0;
+  margin-block: 1rem;
+  padding: clamp(.85rem, 3vw, 2rem);
+  border: 1px solid #31456a;
+  border-radius: .85rem;
+  background: radial-gradient(ellipse at 50% 7%, #182d53 0%, #0d182c 67%);
+}
+.clock-header, .clock-board > p { min-width: 0; overflow-wrap: anywhere; }
+.clock-header h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin-block: .45rem .15rem; }
+.clock-header > p { margin: 0 0 .5rem; color: #c7d4ec; }
+.clock-header details { font-size: .875rem; color: #c7d4ec; }
+.clock-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.45rem, 2vw, 1.2rem);
+}
+.clock-team { display: grid; justify-items: center; gap: .5rem; min-width: 0; text-align: center; }
+.clock-team img { width: clamp(2.85rem, 11vw, 6.5rem); height: auto; aspect-ratio: 1; object-fit: contain; }
+.clock-team h2 { max-width: 100%; margin: 0; font-size: clamp(.96rem, 2vw, 1.55rem); overflow-wrap: anywhere; }
+.clock-score { display: flex; gap: .13em; color: #fff; font: 700 clamp(2rem, 10vw, 5.2rem)/1.1 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-score span { color: #bdc9df; }
+.clock-team-tools, .clock-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }
+.clock-team-tools button { display: inline-grid; place-content: center; min-width: 44px; min-height: 44px; padding: .4rem; }
+.clock-team-tools button:disabled, .clock-actions button:disabled { opacity: .48; cursor: default; }
+.clock-team-tools svg { width: 1.12rem; height: 1.12rem; }
+.match-clock { display: grid; justify-items: center; gap: .25rem; text-align: center; }
+.clock-state { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; background: #243550; color: #eef2ff; font-weight: 750; font-size: .81rem; padding: .23rem .55rem; }
+.clock-state[data-state="live"] { background: #421f32; color: #ffdfe4; }
+.clock-state[data-state="live"]::before { content: ""; width: .48rem; height: .48rem; background: #ff677f; border-radius: 50%; flex: none; }
+.clock-digits { font: 700 clamp(2rem, 6vw, 3.65rem)/1.05 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.clock-breakdown { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; font-size: .88rem; color: #d2ddf1; }
+.clock-breakdown strong { color: white; font-variant-numeric: tabular-nums; }
+.clock-caption { justify-self: center; text-align: center; }
+.clock-confirm { width: 100%; text-align: center; }
+.clock-confirm button { margin: .2rem; }
+.rank-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.rank-movement { display: inline-flex; vertical-align: middle; }
+.rank-movement svg { width: .9rem; height: .9rem; }
+.rank-movement[data-direction="up"] { color: #84efb7; }
+.rank-movement[data-direction="down"] { color: #ff95a1; }
+.competition-projection { margin-block: 1rem; }
+.competition-projection > header { margin-bottom: 1rem; }
+.competition-projection h2 { display: inline; margin-inline-end: .65rem; }
+.projection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .9rem; align-items: start; }
+.projection-round { background: #101c30; border: 1px solid #2d4264; border-radius: .75rem; padding: .85rem; }
+.projection-round h3 { margin: 0 0 .7rem; }
+.projection-round ol { display: grid; list-style: none; padding: 0; margin: 0; gap: .6rem; }
+.projection-round li { padding: .55rem; background: #182741; border: 1px solid #344766; border-radius: .45rem; }
+.projection-match { margin: 0 0 .3rem; color: #c2d0e8; font-size: .8rem; }
+.projection-seat { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); gap: .3rem; align-items: center; min-height: 2rem; overflow-wrap: anywhere; }
+.projection-seed { font-weight: 750; font-variant-numeric: tabular-nums; }
+.standings-roulette { position: fixed; inset: 0; margin: auto; width: min(94vw, 28rem); max-height: 90dvh; overflow: auto; border: 1px solid #6a819d; border-radius: .85rem; background: #111e35; color: #f0f4ff; padding: clamp(.8rem, 4vw, 1.8rem); text-align: center; }
+.standings-roulette::backdrop { background: #030916c7; }
+.standings-roulette h2 { margin: 0 0 1rem; }
+.standings-roulette h2:focus { outline: none; }
+.draw-wheel-frame { position: relative; width: min(68vw, 10.5rem); margin: .8rem auto 1rem; }
+.draw-wheel-frame::after { content: ""; position: absolute; top: -.42rem; left: calc(50% - .55rem); width: 0; height: 0; border-inline: .55rem solid transparent; border-top: 1rem solid #ffdc8b; filter: drop-shadow(0 2px 1px #090e19); }
+.draw-wheel { position: relative; width: 100%; aspect-ratio: 1; border: 3px solid #b99d65; border-radius: 50%; box-shadow: inset 0 0 0 .4rem #111e3555; transform: rotate(var(--wheel-turn)); }
+.draw-wheel-wedge { position: absolute; inset: 0; display: grid; justify-content: center; align-content: start; padding-top: 10%; transform: rotate(var(--wheel-angle)); color: white; font-weight: 800; }
+.draw-wheel[data-spin] { animation: draw-spin 1.55s cubic-bezier(.18,.7,.22,1) both; }
+.roulette-result { font-weight: 800; margin: 0; }
+.roulette-order { text-align: left; list-style: decimal; padding-inline-start: 2rem; margin-block: .5rem .9rem; }
+.roulette-order li, .draw-history li { margin-block: .25rem; overflow-wrap: anywhere; }
+.draw-history { margin-block: 1rem; }
+@keyframes draw-spin { from { transform: rotate(0); } to { transform: rotate(var(--wheel-turn)); } }
+.roulette-reveal { animation: roulette-reveal .18s ease-out 1.48s both; }
+@keyframes roulette-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .draw-wheel[data-spin], .roulette-reveal { animation: none; }
+}

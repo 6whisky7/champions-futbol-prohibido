@@ -23,7 +23,7 @@ export async function publicObs(
       wanted = query.get("partido"),
       match = wanted
         ? live.matches.find((m) => m.id === wanted)
-        : (live.matches.find(
+        : (live.matches.find((m) => m.control && !m.control.finished_at && unresolved(m.kind)) ?? live.matches.find(
             (m) => m.active && m.home && m.away && unresolved(m.kind),
           ) ?? live.matches[0]);
     if (wanted && !match) return null;

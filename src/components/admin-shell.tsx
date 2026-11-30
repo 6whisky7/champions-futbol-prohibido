@@ -120,7 +120,7 @@ export function AdminShell({
     ? "Crear evento"
     : path.startsWith("/admin/eventos/")
       ? event?.name ?? "Evento"
-      : current?.label ?? "Eventos";
+      : path.startsWith("/admin/partidos/") ? "Control del partido" : current?.label ?? "Eventos";
   function href(p: string) {
     if (p === "/admin" && event) return "/admin/eventos/" + event.id;
     const q = new URLSearchParams();

@@ -126,7 +126,7 @@ export function LiveOwnerTools({
           initial={admin.evidence.find((x) => x.match_id === match.id)}
         />
       )}
-      <details className="admin-surface live-owner-tools">
+      <details id="live-history" className="admin-surface live-owner-tools">
         <summary>Historial privado de LIVE y permisos</summary>
         <button className="trophy-button" onClick={() => router.refresh()}>
           Actualizar historial privado
@@ -141,6 +141,13 @@ export function LiveOwnerTools({
               <strong>
                 {(
                   {
+                    clock_start: "Cuenta regresiva iniciada",
+                    clock_pause: "Cronómetro pausado",
+                    clock_resume: "Cronómetro reanudado",
+                    clock_add: "Gol registrado en vivo",
+                    clock_subtract: "Gol corregido en vivo",
+                    clock_finish: "Resultado confirmado en el panel",
+                    clock_auto: "Cierre automático del cronómetro",
                     score: "Marcador de trabajo",
                     call: "Convocatoria con sala disponible",
                     reset: "Reinicio de trabajo y espera",

@@ -12,6 +12,7 @@ import { leagueMatchChoices, type MatchChoice } from "@/lib/admin-match-choices"
 import { RoundSchedule } from "./round-schedule";
 import { matchLabels, type League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
+import { clockStates, MatchState } from "./match-control-panel";
 import { VisitorTime } from "./visitor-time";
 
 const weekday = new Intl.DateTimeFormat("es-CR", {
@@ -68,6 +69,7 @@ export function LeagueCalendar({
           const h = data.teams.find((t) => t.id === m.home);
           const a = data.teams.find((t) => t.id === m.away);
           const unplayed = unresolved(m.kind);
+          const clock = unplayed ? m.control : null;
           const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
           return (
             <li key={m.id} className="match-row">
@@ -75,13 +77,13 @@ export function LeagueCalendar({
                 <TeamIdentity name={h?.name ?? "Equipo"} crest={h?.crest}
                   href={admin ? undefined : "/eventos/" + eventId + "/equipos/" + m.home}
                   winner={!unplayed && m.hg > m.ag} />
-                <strong className="match-center">{unplayed ? "VS" : m.hg + " – " + m.ag}</strong>
+                <strong className="match-center">{clock ? clock.hg + " – " + clock.ag : unplayed ? "VS" : m.hg + " – " + m.ag}</strong>
                 <TeamIdentity name={a?.name ?? "Equipo"} crest={a?.crest}
                   href={admin ? undefined : "/eventos/" + eventId + "/equipos/" + m.away}
                   winner={!unplayed && m.ag > m.hg} />
               </div>
               <div className="match-row-meta">
-                <Badge variant="outline">{m.kind === "sport" ? "Finalizado" : matchLabels[m.kind]}</Badge>
+                {clock ? <MatchState state={clockStates[clock.state]} /> : <Badge variant="outline">{m.kind === "sport" ? "Finalizado" : matchLabels[m.kind]}</Badge>}
                 {m.reprogrammed && <Badge variant="outline">Reprogramado</Badge>}
                 {m.room && <span>Sala {m.room}</span>}
                 <span className="match-time">
@@ -90,6 +92,11 @@ export function LeagueCalendar({
                     ? admin ? weekday.format(date).replace(",", "").replace(/^./u, (c) => c.toUpperCase()) + " · " + time.format(date).replaceAll(/\s/g, " ") : <VisitorTime date={m.scheduled_at} />
                     : admin ? "Horario sin definir" : "Sin fecha"}
                 </span>
+                {admin && data.state === "active" && unplayed && !h?.dq && !a?.dq && (
+                  <Link className="match-edit trophy-button" href={"/admin/partidos/" + m.id + "?evento=" + eventId}>
+                    {clock ? "Abrir control" : "Iniciar partido"}
+                  </Link>
+                )}
                 {admin && data.state !== "preview" && (data.state === "active" || !unplayed) && (
                   <button className="match-edit trophy-button" disabled={locked}
                     aria-expanded={selected === m.id}

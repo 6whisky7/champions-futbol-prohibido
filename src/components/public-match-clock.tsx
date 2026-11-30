@@ -1,0 +1,31 @@
+"use client";
+
+import type { ReactNode } from "react";
+import type { CompetitionFeed, LiveMatch } from "@/lib/live";
+import { unresolved } from "@/lib/public-matches";
+import { MatchClock, MatchDisplay, MatchState } from "./match-control-panel";
+import { DrawResults } from "./standings-roulette";
+import { useMatchFeed } from "./use-match-feed";
+
+const active = (feed: CompetitionFeed) => Boolean(feed.live?.matches.some((match) => match.control && !match.control.finished_at));
+export function PublicMatchClock({ eventId, initial, matchId, fallback, pendingTools }: {
+  pendingTools?: ReactNode;
+  eventId: string; initial: CompetitionFeed; matchId: string;
+  fallback: Pick<LiveMatch, "home_name" | "home_crest" | "away_name" | "away_crest" | "kind" | "hg" | "ag">;
+}) {
+  const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?vista=score", initial, active);
+  const current = sample.data.live?.matches.find((m) => m.id === matchId);
+  const match = current ?? fallback;
+  const control = current?.control;
+  if (unavailable) return <p role="status">El partido ya no está disponible.</p>;
+  const official = !unresolved(match.kind);
+  return <><section className="admin-surface clock-board" aria-label="Marcador del partido">
+    <MatchDisplay match={match} control={control} showScore={Boolean(control) || official} />
+    {control ? <MatchClock control={control} now={sample.data.now} received={sample.received} stale={offline} /> : <div className="match-clock">
+      <MatchState state={!official ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
+    </div>}
+    <p className="clock-caption">{!official ? control ? "Marcador provisional" : "Pendiente de resolución oficial" : match.kind === "sport" ? "Resultado deportivo oficial" : "Resolución administrativa · fuera del récord deportivo"}</p>
+    {offline && <p className="clock-caption" role="status">Sin actualización · última lectura disponible</p>}
+    {official && unresolved(fallback.kind) && <a className="action-link" href={"./" + matchId + "/imagen?vertical=1"} download>Descargar tarjeta vertical (PNG)</a>}
+  </section>{!official && !control && pendingTools}<DrawResults eventId={eventId} draws={sample.data.draws} baseline={initial.draws} /></>;
+}

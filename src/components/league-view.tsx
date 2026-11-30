@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { MatchChoice } from "@/lib/admin-match-choices";
 import { LeagueCalendar } from "./league-calendar";
+import { LeagueTable } from "./league-table";
 import { LeagueStandings } from "./league-standings";
 import { SaveStatus } from "./save-status";
 import { ConfirmAction } from "./confirm-action";
@@ -38,6 +39,7 @@ export function LeagueView({
   const [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<League>();
+  const [initialDraws] = useState(initial?.draws);
   const data = snapshot && snapshot.revision > (initial?.revision ?? -1) ? snapshot : initial;
   const [confirmation, setConfirmation] = useState<{ id: string; version: number; text: string }>();
   const [matchError, setMatchError] = useState("");
@@ -148,6 +150,7 @@ export function LeagueView({
     return (
       <section className={admin ? "admin-surface" : "public-event-empty"}>
         <h2>{admin ? "Preparar la liguilla" : tab === "results" ? "Resultados" : "Calendario"}</h2>
+        {tab === "standings" && data && <LeagueTable data={data} played={0} />}
         {data?.readiness && (
           <>
             <p>
@@ -212,6 +215,7 @@ export function LeagueView({
       {tab === "standings" ? (
         <LeagueStandings
           data={data}
+          initialDraws={initialDraws}
           eventId={eventId}
           admin={admin}
           busy={locked}

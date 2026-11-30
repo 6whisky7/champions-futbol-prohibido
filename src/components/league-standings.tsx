@@ -1,4 +1,7 @@
 "use client";
+import { DrawResults, DrawWheel } from "./standings-roulette";
+import { TeamIdentity } from "./team-identity";
+import type { Draw } from "@/lib/live";
 import { LeagueTable } from "./league-table";
 import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
@@ -10,6 +13,7 @@ import { LeagueEligibility } from "./league-eligibility";
 export function LeagueStandings({
   data,
   eventId,
+  initialDraws,
   admin,
   busy,
   message,
@@ -17,6 +21,7 @@ export function LeagueStandings({
 }: {
   data: League;
   eventId: string;
+  initialDraws?: Draw[];
   admin: boolean;
   busy: boolean;
   message: string;
@@ -42,11 +47,13 @@ export function LeagueStandings({
               : "Todos los partidos están finalizados. Revisa las posiciones antes de fijar la clasificación."}
           </p>
           {lots.map((key) => {
-            const teams = data.table.filter((row) => row.tie_key === key).map((row) => row.name).join(", ");
+            const participants = data.table.filter((row) => row.tie_key === key);
+            const teams = participants.map((row) => row.name).join(", ");
             return (
               <div key={key} className="guided-tie">
-                <p>{teams}</p>
-                <ConfirmAction label="Resolver desempate" title="Sortear puestos empatados"
+                <DrawWheel teams={participants} />
+                <ul>{participants.map((team) => <li key={team.id}><TeamIdentity name={team.name} crest={team.crest} /></li>)}</ul>
+                <ConfirmAction label="Girar ruleta" title="Sortear puestos empatados"
                   description={"Se sorteará el orden de estos equipos según el reglamento: " + teams + "."}
                   busy={busy} message={message}
                   onConfirm={() => onAction("lot", { key, reason: "Sorteo explícito de puestos empatados" })} />
@@ -74,6 +81,7 @@ export function LeagueStandings({
         </div>
       )}
       <LeagueTable data={data} played={data.matches.length - remaining} eventId={admin ? undefined : eventId} />
+      {admin && <DrawResults eventId={eventId} draws={data.draws} baseline={initialDraws} />}
       {data.state === "closed" && (
         <p className="locked-note">
           <LockKeyhole aria-hidden="true" />

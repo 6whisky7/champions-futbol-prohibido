@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { ObsDocument } from "@/lib/obs-types";
 import { getCrest } from "@/lib/crests";
 import { classificationZone, unresolved } from "@/lib/public-matches";
+import { MatchClock } from "./match-control-panel";
 import { liveTime } from "@/lib/live";
 import { knockoutLabels } from "@/lib/knockout";
 export function ObsCanvas({
@@ -105,7 +106,7 @@ export function ObsCanvas({
                     </h2>
                     <strong>
                       {unresolved(m.kind)
-                        ? ((i === 0 ? m.working?.hg : m.working?.ag) ?? 0)
+                        ? ((i === 0 ? m.control?.hg ?? m.working?.hg : m.control?.ag ?? m.working?.ag) ?? 0)
                         : ((i === 0 ? m.hg : m.ag) ?? "—")}
                     </strong>
                   </section>
@@ -118,7 +119,7 @@ export function ObsCanvas({
                 ? "Marcador de trabajo · provisional"
                 : (knockoutLabels[data.match.kind] ?? "Resultado oficial")}
             </p>
-            {unresolved(data.match.kind) && (
+            {data.match.control ? <MatchClock control={data.match.control} now={data.now} received={null} /> : unresolved(data.match.kind) && (
               <ObsTimer
                 now={data.now}
                 called={data.match.working?.called_at ?? null}

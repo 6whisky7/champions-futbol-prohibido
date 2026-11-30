@@ -157,7 +157,7 @@ export function EventForm({ event, config, approved, competitionLocked = false, 
     [eventSetupSteps[3], [
       ["Duración", values.duration + " min"], ["Misericordia", enabled(values.mercy) ? "Diferencia de " + values.mercy_margin + " goles" : "Desactivada"],
       ["Prórroga", onOff(values.extra_time)], ["Gol de oro", onOff(values.golden_goal)],
-      ...matchOptions.map(({ label, key }): [string, string] => [label, values[key] === "" ? "Sin definir" : onOff(values[key]) + " · propuesta"]),
+      ...matchOptions.map(({ label, key }): [string, string] => [label, values[key] === "" ? "Sin definir" : onOff(values[key]) + (key === "last_chance" ? "" : " · propuesta")]),
     ]],
     [eventSetupSteps[4], [
       ["Formato", format.label], ["Primera ronda", values.format === "repechage" ? "Repesca · 8 cruces" : format.label],
@@ -248,14 +248,15 @@ export function EventForm({ event, config, approved, competitionLocked = false, 
           <p className={styles.notice}>La inscripción se adapta a esta plantilla. Hasta 50 integrantes registrados. Comprueba por separado cuántos jugadores admite la sala de Roblox.</p>
         </>}
         {step === 3 && <>
-          {input("duration", "Duración (minutos)", { type: "number", min: 1 }, "El calendario usa esta duración para estimar el tiempo de ocupación de una sala.")}
+          {input("duration", "Duración (minutos)", { type: "number", min: 1 }, "Se usa para el cronómetro reglamentario y al programar los partidos.")}
           {rule("mercy", "Misericordia", "Termina al alcanzar la ventaja indicada. Se cuentan goles de diferencia.")}
           {enabled(values.mercy) && input("mercy_margin", "Diferencia de goles", { type: "number", min: 1 })}
           {rule("extra_time", "Prórroga", "Continúa cuando termina el tiempo reglamentario y hay empate.")}
           {rule("golden_goal", "Gol de oro", "El siguiente gol decide el partido. Es el criterio disponible para resolver empates.")}
+          {rule("last_chance", "Última oportunidad", "Con un gol de diferencia, permite continuar al agotarse el tiempo. Con dos o más, cierra automáticamente.", true)}
           <h3 className={styles.subheading}>Ajustes de sala · propuesta</h3>
           <p className={styles.notice}>Quedan guardados en borrador. La sala y el registro oficial siguen las reglas vigentes.</p>
-          {matchOptions.map(({ key, label, help }) => rule(key, label, help, true))}
+          {matchOptions.filter(({ key }) => key !== "last_chance").map(({ key, label, help }) => rule(key, label, help, true))}
         </>}
         {step === 4 && <>
           <fieldset className={styles.formats} id="setup-format" tabIndex={-1}>

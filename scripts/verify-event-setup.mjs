@@ -50,7 +50,7 @@ assert.equal(validate({ extra_time: "no" })[0].field, "golden_goal");
 assert.equal(validate({ golden_goal: "no" })[0].field, "golden_goal");
 for (const proposal of [
   { mercy: "no" }, { mercy_margin: "10" },
-  { last_chance: "yes" }, { own_goals: "no" },
+  { friendly_fire: "yes" }, { own_goals: "no" },
 ]) {
   assert.deepEqual(validate(proposal), []);
   assert.ok(plannedSetupIssues({ ...defaults, ...proposal }).length > 0);

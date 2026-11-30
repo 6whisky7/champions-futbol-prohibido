@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { eventFormats } from "@/lib/events";
+import { CompetitionLive } from "@/components/competition-live";
 import { VisitorTime } from "@/components/visitor-time";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export default async function PublicEvent({ params, searchParams }: {
   const hasResults = matches.some((match) => !unresolved(match.kind));
   const tabs = ["calendario", "clasificacion",
     ...(hasResults ? ["resultados"] : []),
-    ...(knockout || league?.state === "closed" ? ["eliminatorias"] : []),
+    "eliminatorias",
   ];
 
   return (
@@ -69,6 +70,7 @@ export default async function PublicEvent({ params, searchParams }: {
         </section>
         <PublicEventNavigation eventId={id} visible={tabs}
           featured={open || champion ? undefined : knockout ? "eliminatorias" : hasResults ? "clasificacion" : league ? "calendario" : undefined} />
+        {event.status !== "finished" && <CompetitionLive eventId={id} section="resumen" initial={{ now: new Date().toISOString(), live: null, draws: league?.draws }} />}
         {champion && (
           <section className="public-event-highlight" aria-label="Campeón del evento">
             <div>

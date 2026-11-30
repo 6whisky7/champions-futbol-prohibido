@@ -1,3 +1,5 @@
+import type { Draw, MatchControl } from "../live";
+
 export type LeagueTeam = {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ export type LeagueMatch = {
   room?: number | null;
   slot_minutes?: number | null;
   reprogrammed?: boolean;
+  control?: MatchControl | null;
   version: number;
 };
 export type LeagueRow = LeagueTeam & {
@@ -47,6 +50,8 @@ export type League = {
   teams: LeagueTeam[];
   matches: LeagueMatch[];
   table: LeagueRow[];
+  live_count?: number;
+  draws?: Draw[];
   readiness?: {
     ready: boolean;
     reasons: string[];

@@ -1,13 +1,9 @@
-import { KnockoutView } from "@/components/knockout-view";
-import { LeagueTable } from "@/components/league-table";
+import { CompetitionLive } from "@/components/competition-live";
+import type { CompetitionFeed } from "@/lib/live";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { publicEventFilter } from "@/lib/events";
-import type { League } from "@/lib/league/types";
-import type { Knockout } from "@/lib/knockout";
-import { unresolved } from "@/lib/public-matches";
-import { LeagueView } from "@/components/league-view";
 import { PublicEventNavigation } from "@/components/public-event-navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -26,12 +22,9 @@ export default async function PublicCompetition({ params }: {
   if (error) throw new Error("No se pudo consultar el evento.");
   if (!event) notFound();
 
-  const isKnockout = section === "eliminatorias";
-  const competition = await client.rpc(isKnockout ? "cfp_knockout_read" : "cfp_league_read", { e: id, admin: false });
-  if (competition.error) throw new Error("No se pudo consultar la competición.");
-  const league = isKnockout ? null : competition.data as League | null;
-  const knockout = isKnockout ? competition.data as Knockout | null : null;
-  const played = league?.matches.filter((match) => !unresolved(match.kind)).length ?? 0;
+  const competition = await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" ? "bracket" : "competition" });
+  if (competition.error || !competition.data) throw new Error("No se pudo consultar la competición.");
+  const initial = competition.data as CompetitionFeed;
 
   return (
     <>
@@ -39,21 +32,8 @@ export default async function PublicCompetition({ params }: {
       <main className="management-page page-width public-event-detail public-competition">
         <h1>{event.name}</h1>
         <PublicEventNavigation eventId={id} current={section} />
-        {section === "eliminatorias" ? (
-          <KnockoutView eventId={id} data={knockout} />
-        ) : section === "clasificacion" ? (
-          league?.state && played ? (
-            <LeagueTable data={league} played={played} eventId={id} />
-          ) : (
-            <section className="public-event-empty" aria-labelledby="standings-empty-title">
-              <h2 id="standings-empty-title">Clasificación</h2>
-              <p>La tabla aparecerá con los primeros resultados de la liguilla.</p>
-            </section>
-          )
-        ) : (
-          <LeagueView eventId={id} data={league} tab={section === "resultados" ? "results" : "calendar"} />
-        )}
-        {(league || knockout) && (
+        <CompetitionLive eventId={id} section={section} initial={initial} />
+        {(initial.league?.state || initial.knockout) && (
           <details className="public-event-tools">
             <summary>Más del torneo</summary>
             <Link href={"/eventos/" + id + "/exportar"}>Exportar tabla y resultados</Link>

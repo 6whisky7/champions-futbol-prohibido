@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
 
-assert.match(cfg.database, /^cfp_fases_(1_2|3_4)_/);
+assert.match(cfg.database, /^cfp_fases_(1_2|3_4|5_6)_/);
 const db = new Client(cfg);
 await db.connect();
 
