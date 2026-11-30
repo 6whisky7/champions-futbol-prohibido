@@ -1,3 +1,4 @@
+import { ChampionCelebration } from "@/lib/champion-celebration";
 import type { CSSProperties } from "react";
 import { championScore } from "@/lib/champion-poster-data";
 import type { Champion } from "@/lib/knockout";
@@ -6,6 +7,9 @@ const white = "#fff7f5";
 const silver = "#cdc3c5";
 const red = "#ef364e";
 const black = "#0b090b";
+function textWeight(value: string) {
+  return [...value].reduce((width, letter) => width + (/[MW@%]/.test(letter) ? 0.8 : /[A-Z0-9]/.test(letter) ? 0.56 : 0.46), 0);
+}
 const italic = {
   fontFamily: "Barlow",
   fontStyle: "italic",
@@ -15,7 +19,8 @@ const italic = {
 type Rival = { phase: string; name: string; image: string | null };
 type Props = {
   eventName: string;
-  phase: string;
+  celebration?: Parameters<typeof ChampionCelebration>[0];
+  colors: string[];
   champion: Champion;
   backdrop: string;
   winnerImage: string | null;
@@ -42,17 +47,19 @@ function Crest({
 }
 
 export function ChampionPoster({
-  eventName, phase, champion, backdrop, winnerImage, runnerUpImage, rivals, vertical,
+  eventName, celebration, champion, backdrop, colors, winnerImage, runnerUpImage, rivals, vertical,
 }: Props) {
+  const [primary, secondary] = colors;
   const score = championScore(champion);
   const digits = score ? String(score[0]).length + String(score[1]).length : 0;
   const scoreSize = score
-    ? Math.min(vertical ? 163 : 104, Math.floor((vertical ? 1200 : 775) / digits))
+    ? Math.min(vertical ? 129 : 104, Math.floor((vertical ? 1200 : 775) / digits))
     : vertical ? 53 : 36;
   const name = champion.team.name;
   const runnerUp = champion.runner_up?.name ?? "Sin rival habilitado";
+  const compact = vertical && (rivals.length >= 3 || eventName.length > 65 || name.length > 38 || runnerUp.length > 38);
   const championSize = vertical
-    ? (name.length > 48 ? 62 : name.length > 38 ? 76 : 116)
+    ? Math.min(name.length > 48 ? 62 : name.length > 38 ? 76 : 116, Math.floor(1640 / Math.max(1, textWeight(name))))
     : (name.length > 48 ? 34 : name.length > 35 ? 44 : 64);
   const eventSize = vertical
     ? (eventName.length > 74 ? 32 : eventName.length > 52 ? 40 : 56)
@@ -60,20 +67,20 @@ export function ChampionPoster({
   const hero = (
     <div style={{
       display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-      width: vertical ? "100%" : 525, flexGrow: vertical ? 1 : 0, gap: vertical ? 14 : 5,
-      padding: vertical ? "38px 0 34px" : "4px 0", textAlign: "center",
+      width: vertical ? "100%" : 525, flexGrow: vertical ? 1 : 0, gap: vertical ? 8 : 5,
+      padding: vertical ? "20px 0 12px" : "4px 0", textAlign: "center",
     }}>
       <div style={{
-        ...italic, fontSize: vertical ? 160 : 80, letterSpacing: vertical ? -4 : -2,
+        ...italic, fontSize: vertical ? (compact ? 104 : 126) : 80, letterSpacing: vertical ? -4 : -2,
         lineHeight: 0.87, textShadow: "0 6px 20px rgba(0,0,0,0.82)",
       }}>CAMPEÓN</div>
       {winnerImage && (
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-          width: vertical ? 484 : 226, height: vertical ? 460 : 208,
-          backgroundImage: "radial-gradient(ellipse at 50% 54%, rgba(255,116,108,0.26), rgba(104,22,35,0.18) 60%, rgba(104,22,35,0) 74%)",
+          width: vertical ? 484 : 226, height: vertical ? (compact ? 181 : 226) : 208,
+          backgroundImage: `radial-gradient(ellipse at 50% 54%, ${primary}40, ${primary}00 74%)`,
         }}>
-          <Crest image={winnerImage} size={vertical ? 454 : 210} />
+          <Crest image={winnerImage} size={vertical ? (compact ? 177 : 222) : 210} />
         </div>
       )}
       <div style={{
@@ -81,6 +88,7 @@ export function ChampionPoster({
         letterSpacing: vertical ? -2 : -1, lineHeight: 0.92, wordBreak: "break-word",
         textShadow: "0 4px 16px rgba(0,0,0,0.85)",
       }}>{name}</div>
+      {celebration && <ChampionCelebration {...celebration} />}
     </div>
   );
 
@@ -92,7 +100,7 @@ export function ChampionPoster({
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
         position: "relative",
-        width: vertical ? 790 : "100%", height: vertical ? 179 : 111,
+        width: vertical ? 790 : "100%", height: vertical ? (compact ? 130 : 140) : 111,
         color: white, backgroundColor: "#272024",
         backgroundImage: "linear-gradient(110deg, #b31430 0%, #7b1023 49%, #38292e 49%, #1b1719 100%)",
         ...italic, fontSize: scoreSize, lineHeight: 1,
@@ -131,10 +139,13 @@ export function ChampionPoster({
     </div>
   );
 
-  const titleRoute = rivals.length > 0 && (
+  const steps = vertical && rivals.length && champion.runner_up && champion.final.kind === "sport"
+    ? [...rivals, { phase: "Final", name: runnerUp, image: runnerUpImage }]
+    : rivals;
+  const titleRoute = steps.length > 0 && (
     <div style={{
       display: "flex", flexDirection: "column", alignItems: "center", width: "100%",
-      gap: vertical ? 16 : 9, padding: vertical ? "25px 0 12px" : "9px 0 0",
+      gap: vertical ? 16 : 9, padding: vertical ? (compact ? "17px 0 8px" : "25px 0 12px") : "9px 0 0",
     }}>
       <div style={{
         display: "flex", alignItems: "center", gap: vertical ? 16 : 10, width: "100%",
@@ -151,23 +162,26 @@ export function ChampionPoster({
       </div>
       <div style={{
         display: "flex", justifyContent: "center",
-        width: vertical ? Math.min(948, rivals.length * 298) : "100%",
+        width: vertical ? Math.min(948, steps.length * 298) : "100%",
         borderTop: "1px solid #6d454e", borderBottom: "1px solid #42343a",
         backgroundImage: "linear-gradient(110deg, #191618, #2a2227 50%, #191618)",
       }}>
-        {rivals.map(({ phase, name, image }, index) => (
+        {steps.map(({ phase, name, image }, index) => (
           <div key={index} style={{
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start",
             padding: vertical ? "10px 6px 15px" : "5px 5px 7px", gap: vertical ? 3 : 1,
             flex: 1, minWidth: 0, maxWidth: vertical ? 290 : 220, textAlign: "center",
-            borderRightWidth: index < rivals.length - 1 ? 1 : 0, borderRightColor: "#513f47",
+            borderRightWidth: index < steps.length - 1 ? 1 : 0, borderRightColor: "#513f47",
           }}>
-            <Crest image={image} size={vertical ? 80 : 44} grayscale />
+            <Crest image={image} size={vertical ? (compact ? 61 : 80) : 44} grayscale />
             <div style={{ color: silver, fontSize: vertical ? 27 : 17, letterSpacing: 0.5 }}>
               {phase === "Cuartos de final" ? "Cuartos" : phase}
             </div>
             <div style={{
-              fontSize: vertical ? (name.length > 38 ? 26 : 36) : (name.length > 35 ? 16 : 22),
+              fontSize: vertical
+                ? Math.min(steps.length > 4 || name.length > 38 ? 26 : 36,
+                  Math.floor((Math.min(290, 948 / steps.length) - 20) * 4 / Math.max(1, textWeight(name))))
+                : (name.length > 35 ? 16 : 22),
               lineHeight: 0.98, wordBreak: "break-word", textAlign: "center", maxWidth: "100%",
             }}>{name}</div>
           </div>
@@ -189,6 +203,14 @@ export function ChampionPoster({
         style={{ position: "absolute", top: vertical ? 0 : -204, left: vertical ? 0 : -73 }}
       />
       <div style={{
+        position: "absolute", top: 0, left: 0, width: "100%", height: "74%",
+        backgroundImage: `radial-gradient(ellipse at 19% 46%, ${primary}91, ${primary}00 66%)`,
+      }} />
+      <div style={{
+        position: "absolute", top: 0, right: 0, width: "100%", height: "76%",
+        backgroundImage: `radial-gradient(ellipse at 84% 46%, ${secondary}80, ${primary}00 65%)`,
+      }} />
+      <div style={{
         position: "absolute", top: 0, left: 0, width: "100%", height: "100%",
         backgroundImage: vertical
           ? "linear-gradient(180deg, rgba(11,9,11,0.95) 0%, rgba(11,9,11,0.64) 10%, rgba(11,9,11,0) 24%, rgba(11,9,11,0) 49%, #0b090b 70%)"
@@ -201,7 +223,7 @@ export function ChampionPoster({
       <div style={{
         display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexShrink: 0,
         width: "100%", gap: vertical ? 18 : 24, paddingBottom: vertical ? 20 : 11,
-        borderBottom: "1px solid #82414c",
+        borderBottom: `1px solid ${primary}88`,
       }}>
         <div style={{
           display: "flex", flexDirection: "column", alignItems: "flex-start",
@@ -219,12 +241,12 @@ export function ChampionPoster({
           display: "flex", alignItems: "center", flexShrink: 0, alignSelf: "flex-start",
           fontSize: vertical ? 32 : 24, padding: vertical ? "9px 16px" : "5px 12px",
           backgroundColor: "#3e101a", border: "1px solid #ad3148",
-        }}>{phase}</div>
+        }}>FINAL</div>
       </div>
       {vertical ? (
         <div style={{
           display: "flex", flexDirection: "column", justifyContent: "space-between", flexGrow: 1,
-          width: "100%", paddingBottom: rivals.length ? 22 : 126,
+          width: "100%", paddingBottom: rivals.length ? 16 : 36,
         }}>
           {hero}
           {result}
@@ -251,11 +273,9 @@ export function ChampionPoster({
             display: "flex", width: vertical ? 10 : 7, height: vertical ? 10 : 7,
             transform: "rotate(45deg)", backgroundColor: red,
           }} />
-          {champion.final.kind === "sport" ? "RESULTADO DEPORTIVO OFICIAL" : "RESOLUCIÓN ADMINISTRATIVA"}
+          TIKTOK WHISKY ZC
         </div>
-        <div style={{ fontSize: vertical ? 26 : 19, color: silver }}>
-          champions-futbol-prohibido.vercel.app
-        </div>
+        {champion.final.kind !== "sport" && <div style={{ fontSize: vertical ? 24 : 18, color: silver }}>RESOLUCIÓN ADMINISTRATIVA</div>}
       </div>
     </div>
   );
