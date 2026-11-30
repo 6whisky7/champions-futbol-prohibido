@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { championArtwork } from "@/lib/champion-artwork";
 import { ChampionPoster } from "@/lib/champion-poster";
 import { defeatedRivals, knockoutImagePhase } from "@/lib/champion-poster-data";
 import type { Knockout } from "@/lib/knockout";
@@ -43,13 +44,17 @@ export async function resultImage(
   };
   const snapshot = knockout?.state === "finished" ? knockout.champion : null;
   if (knockout && snapshot?.final.id === match.id) {
-    const [winnerImage, runnerUpImage, rivals, artwork, displayFont] = await Promise.all([
+    const starters = snapshot.team.members.filter(member => member.role === "Titular").slice(0, 3);
+    const captain = starters.findIndex(member => member.captain);
+    if (starters.length === 3 && captain >= 0) [starters[1], starters[captain]] = [starters[captain], starters[1]];
+    const names = starters.map(member => member.roblox);
+    const [art, winnerImage, runnerUpImage, rivals, displayFont] = await Promise.all([
+      championArtwork(snapshot.team.crest, vertical),
       crest(snapshot.team.crest, true),
       crest(snapshot.runner_up?.crest ?? null),
       Promise.all(defeatedRivals(knockout, snapshot).map(async ({ phase, team }) => ({
         phase, name: team.name, image: await crest(team.crest),
       }))),
-      readFile(path.join(process.cwd(), "public/graficas/final-estadio-rojo.jpg")),
       readFile(path.join(
         process.cwd(),
         "node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff",
@@ -57,8 +62,8 @@ export async function resultImage(
     ]);
     return new ImageResponse(
       <ChampionPoster
-        eventName={eventName} phase="Eliminatorias · Final" champion={snapshot}
-        backdrop={"data:image/jpeg;base64," + artwork.toString("base64")}
+        eventName={eventName} celebration={art.celebration && names.length === 3 ? { names, artwork: art.celebration, colors: art.colors } : undefined} champion={snapshot}
+        backdrop={art.backdrop} colors={art.colors}
         vertical={vertical} winnerImage={winnerImage} runnerUpImage={runnerUpImage} rivals={rivals}
       />,
       {
