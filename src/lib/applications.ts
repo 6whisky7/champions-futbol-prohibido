@@ -9,6 +9,9 @@ export type ApplicationPayload = {
 };
 export type Application = {
   id: string;
+  created_at: string;
+  review_version: number;
+  anonymized_at?: string | null;
   payload: ApplicationPayload;
   state: string;
   expires_at: string | null;
@@ -35,3 +38,15 @@ export const stateLabels: Record<string, string> = {
   rejected: "Rechazado",
   expired: "Vencido",
 };
+
+
+export type RosterSettings = { starters: number; substitutes: number; min_start: number; roster_max: number };
+export const defaultRoster: RosterSettings = { starters: 3, substitutes: 1, min_start: 2, roster_max: 4 };
+export function rosterSettings(config?: RosterSettings | null): RosterSettings {
+  if (!config) return defaultRoster;
+  const { starters, substitutes, min_start, roster_max } = config;
+  return { starters, substitutes, min_start, roster_max };
+}
+export function memberRole(index: number, roster: RosterSettings) {
+  return index < roster.starters ? "Titular " + (index + 1) : "Suplente " + (index - roster.starters + 1);
+}

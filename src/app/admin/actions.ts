@@ -51,7 +51,9 @@ export async function saveEvent(_state: { message: string; issues?: SetupIssue[]
       return { message: "Antes de abrir, confirma el aviso de privacidad, la conservación y la participación de menores." };
     }
   }
-  const config = parseEventSetup(values);
+  const parsedSetup = parseEventSetup(values);
+  const config = id && existing?.data?.competition_setup?.rooms === undefined ? parsedSetup : { ...parsedSetup, rooms: parsedSetup.rooms ?? 1,
+    parallel_matches: parsedSetup.parallel_matches ?? 1, setup_minutes: parsedSetup.setup_minutes ?? 0 };
   const stored = existing?.data;
   const payload = {
     ...value,

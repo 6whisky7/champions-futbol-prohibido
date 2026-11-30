@@ -49,13 +49,15 @@ assert.equal(validate({ mercy_margin: "0" })[0].field, "mercy_margin");
 assert.equal(validate({ extra_time: "no" })[0].field, "golden_goal");
 assert.equal(validate({ golden_goal: "no" })[0].field, "golden_goal");
 for (const proposal of [
-  { starters: "11", roster_max: "50" }, { mercy: "no" }, { mercy_margin: "10" },
-  { duration: "9" }, { last_chance: "yes" }, { own_goals: "no" },
+  { mercy: "no" }, { mercy_margin: "10" },
+  { last_chance: "yes" }, { own_goals: "no" },
 ]) {
   assert.deepEqual(validate(proposal), []);
   assert.ok(plannedSetupIssues({ ...defaults, ...proposal }).length > 0);
 }
-assert.deepEqual(plannedSetupIssues(defaults), []);
+assert.deepEqual(plannedSetupIssues({ ...defaults, starters: "11", roster_max: "50", duration: "9" }), []);
+assert.equal(validate({ roster_max: "51" })[0].field, "roster_max");
+assert.equal(validate({ rooms: "2", parallel_matches: "3" })[0].field, "parallel_matches");
 assert.equal(parseEventSetup({ ...defaults, mercy: "no" }).mercy_margin, null);
 assert.deepEqual(parseEventSetup(defaults).planned, {
   last_chance: null, friendly_fire: null, own_goals: null, goalkeeper_damage: null, items: null,

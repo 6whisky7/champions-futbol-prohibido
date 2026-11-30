@@ -44,6 +44,7 @@ export function LeagueView({
   const [drafts, setDrafts] = useState<Record<string, ScoreDraft>>({});
   const [refreshing, startRefresh] = useTransition();
   const saving = useRef(false);
+  const scheduleAttempt = useRef<{ payload: string; key: string } | undefined>(undefined);
   const selected = params.get("partido");
   const locked = busy || refreshing;
   function startOperation() {
@@ -109,13 +110,19 @@ export function LeagueView({
     setConfirmation(undefined);
     try {
       const reason = String(form.get("reason") ?? "");
+      const date = String(form.get("date") ?? "");
+      const room = Number(form.get("room") ?? 1);
+      const signature = JSON.stringify([match.id, data.revision, date, room, reason]);
+      if (mode === "schedule" && scheduleAttempt.current?.payload !== signature)
+        scheduleAttempt.current = { payload: signature, key: crypto.randomUUID() };
       const edit = mode === "score"
         ? { mode, home: Number(form.get("hg")), away: Number(form.get("ag")), reason }
         : mode === "schedule"
-          ? { mode, date: String(form.get("date") ?? "") }
+          ? { mode, date, room, reason, requestKey: scheduleAttempt.current!.key }
           : { mode, kind: String(form.get("kind") ?? ""), reason };
       const result = await saveLeagueMatch(eventId, match.id, data.revision, match.version, edit);
       if (result.ok) {
+        scheduleAttempt.current = undefined;
         setSnapshot(result.league);
         setConfirmation({
           id: match.id,
@@ -177,6 +184,10 @@ export function LeagueView({
   return (
     <>
       {(!admin || data.state === "preview") && <div className="admin-event-banner">
+        {admin && data.state === "preview" && data.source_stale && <ConfirmAction
+          label="Regenerar calendario" title="Preparar una revisión nueva"
+          description="Usa las plantillas aprobadas actuales. Revisa el nuevo sorteo antes de confirmarlo."
+          busy={busy} message={message} disabled={!data.readiness?.ready} onConfirm={() => act("regenerate")} />}
         <p>
           {data.state === "preview"
             ? "El calendario está listo para revisar"
@@ -185,7 +196,8 @@ export function LeagueView({
               : "Liguilla en curso"}{" "}
           · {data.rounds} jornadas · {teams.length} equipos
         </p>
-        {admin && data.state === "preview" && (
+        {admin && data.source_stale && <p role="status">Cambió una plantilla desde el sorteo. Regenera y revisa el calendario antes de confirmar.</p>}
+        {admin && data.state === "preview" && !data.source_stale && (
           <ConfirmAction
             label="Confirmar calendario e iniciar liguilla"
             title="Fijar participantes y calendario"
@@ -223,6 +235,7 @@ export function LeagueView({
             <LeagueMatchEditor
               key={editorKey}
               match={match}
+              rooms={data.schedule_defaults?.rooms ?? 1}
               names={[team(match.home)?.name ?? "local", team(match.away)?.name ?? "visitante"]}
               locked={locked}
               busy={busy}
@@ -273,6 +286,7 @@ export function LeagueView({
                   regenerate: "Nuevo sorteo previo",
                   confirm: "Calendario confirmado",
                   match: "Partido registrado o reprogramado",
+                  round_schedule: "Horarios guardados",
                   lot: "Sorteo de desempate",
                   disqualify: "Descalificación",
                   close: "Cierre de liguilla",

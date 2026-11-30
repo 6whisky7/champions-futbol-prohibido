@@ -9,11 +9,12 @@ export const eventFormats = {
 } as const;
 export type EventFormat = keyof typeof eventFormats;
 export interface TournamentEvent {
+  competition_setup?: import("./event-setup").EventSetup | null;
   id: string; name: string; description: string; starts_at: string; ends_at: string | null;
   capacity: number; format: EventFormat; eliminate_after_league: boolean;
   status: "draft" | "published" | "finished" | "cancelled"; registration_status: "closed" | "open"; review_hours: number; updated_at: string; is_test: boolean | null; finished_at: string | null; cancelled_at: string | null;
 }
-export const eventColumns = "id,name,description,starts_at,ends_at,capacity,format,eliminate_after_league,status,registration_status,review_hours,updated_at,is_test,finished_at,cancelled_at";
+export const eventColumns = "id,name,description,starts_at,ends_at,capacity,format,eliminate_after_league,status,registration_status,review_hours,updated_at,is_test,finished_at,cancelled_at,competition_setup";
 export function eventDate(date: string) {
   return new Intl.DateTimeFormat("es-CR", { timeZone: "America/Costa_Rica", dateStyle: "long", timeStyle: "short" }).format(new Date(date));
 }

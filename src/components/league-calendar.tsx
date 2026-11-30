@@ -45,14 +45,23 @@ export function LeagueCalendar({
   const round = rounds.includes(requested) ? requested
     : data.matches.find((match) => match.id === selected)?.round ?? (admin ? remaining[0]?.round : 1) ?? 1;
   const setRound = (r: number) => onSelect(null, r);
+  const requestedTeam = params.get("equipo");
+  const teamFilter = !admin && data.teams.some((team) => team.id === requestedTeam) ? requestedTeam : "";
+  function filterTeam(id: string) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("equipo", id);
+    else url.searchParams.delete("equipo");
+    window.history.replaceState(null, "", url);
+  }
   const current = data.matches.filter((match) => match.round === round);
   const pending = current.filter((match) => unresolved(match.kind));
   const nextMatch = pending.some((match) => match.id === selected) ? undefined : pending[0];
   const nextRound = remaining.find((match) => match.round > round)?.round ?? remaining[0]?.round;
 
   function rows(j: number) {
-    const visible = data.matches.filter((match) => match.round === j && (tab !== "results" || !unresolved(match.kind)));
-    if (!visible.length) return <p>Esta jornada todavía no tiene resultados oficiales.</p>;
+    const visible = data.matches.filter((match) => match.round === j && (tab !== "results" || !unresolved(match.kind)) &&
+      (!teamFilter || match.home === teamFilter || match.away === teamFilter));
+    if (!visible.length) return <p>{teamFilter ? "Este equipo no tiene partidos en esta vista de la jornada." : "Esta jornada todavía no tiene encuentros para mostrar."}</p>;
     return (
       <ol>
         {visible.map((m) => {
@@ -72,7 +81,9 @@ export function LeagueCalendar({
                   winner={!unplayed && m.ag > m.hg} />
               </div>
               <div className="match-row-meta">
-                <Badge variant="outline">{admin && m.kind === "sport" ? "Finalizado" : matchLabels[m.kind]}</Badge>
+                <Badge variant="outline">{m.kind === "sport" ? "Finalizado" : matchLabels[m.kind]}</Badge>
+                {m.reprogrammed && <Badge variant="outline">Reprogramado</Badge>}
+                {m.room && <span>Sala {m.room}</span>}
                 <span className="match-time">
                   <CalendarClock aria-hidden="true" />
                   {date && m.scheduled_at
@@ -103,6 +114,20 @@ export function LeagueCalendar({
   if (!admin) return (
     <section className="league-calendar" id="league-calendar">
       <h2>{tab === "results" ? "Resultados por jornada" : "Calendario por jornadas"}</h2>
+      <div className="event-form calendar-public-filters">
+        <label htmlFor="calendar-team">Filtrar por equipo</label>
+        <select id="calendar-team" value={teamFilter ?? ""} onChange={(e) => filterTeam(e.target.value)}>
+          <option value="">Todos los equipos</option>
+          {data.teams.map((team) => <option value={team.id} key={team.id}>{team.name}</option>)}
+        </select>
+        {data.rounds > 12 && <>
+          <label htmlFor="calendar-round">Elegir jornada</label>
+          <select id="calendar-round" value={round} onChange={(e) => setRound(Number(e.target.value))}>
+            {rounds.map((j) => <option value={j} key={j}>Jornada {j} de {data.rounds}</option>)}
+          </select>
+        </>}
+      </div>
+      {data.rounds > 12 ? <section className="league-round"><h3>Jornada {round}</h3>{rows(round)}</section> :
       <Tabs value={String(round)} onValueChange={(v) => setRound(Number(v))}>
         <TabsList className="round-tabs" aria-label="Jornadas">
           {rounds.map((j) => {
@@ -116,10 +141,10 @@ export function LeagueCalendar({
         </TabsList>
         {rounds.map((j) => (
           <TabsContent key={j} value={String(j)}>
-            <section className="league-round"><h3>Jornada {j}</h3>{rows(j)}</section>
+            {j === round && <section className="league-round"><h3>Jornada {j}</h3>{rows(j)}</section>}
           </TabsContent>
         ))}
-      </Tabs>
+      </Tabs>}
     </section>
   );
 

@@ -7,7 +7,7 @@ import type { League } from "@/lib/league/types";
 import type { Knockout } from "@/lib/knockout";
 import { publicMatches } from "@/lib/public-matches";
 
-export type PublicTeam = { id: string; name: string; crest: string; number: string; captain: string; state: string; members: { roblox: string }[] };
+export type PublicTeam = { id: string; name: string; crest: string; number: string; captain: string; state: string; members: { roblox: string; role?: "Titular" | "Suplente" }[] };
 export const publicCompetition = cache(async (id: string) => {
   if (!/^[a-f0-9-]{36}$/i.test(id)) return null;
   const c = await createClient();

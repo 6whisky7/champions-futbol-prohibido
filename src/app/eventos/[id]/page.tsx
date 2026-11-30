@@ -2,6 +2,7 @@ import { publicCompetition } from "@/lib/public-competition";
 import { nextPublicMatch, unresolved } from "@/lib/public-matches";
 import Link from "next/link";
 import { ApplicationForm } from "@/components/application-form";
+import { rosterSettings } from "@/lib/applications";
 import { EventStatus, PublicEventNavigation } from "@/components/public-event-navigation";
 import { TeamIdentity } from "@/components/team-identity";
 import { crests } from "@/lib/crests";
@@ -37,7 +38,7 @@ export default async function PublicEvent({ params, searchParams }: {
   const client = await createClient();
   const privacy = event.registration_status === "open" ? await client.rpc("cfp_registration_status") : null;
   const privacyVersion = privacy && !privacy.error && privacy.data?.enabled ? privacy.data.version as string : null;
-  const open = event.status === "published" && !!privacyVersion;
+  const open = event.status === "published" && event.registration_status === "open" && !!privacyVersion;
   const free = Math.max(0, event.capacity - teams.length);
   const reserved = teams.map(({ crest }) => crest);
   const initialCrest = requestedCrest && crests.some((crest) => crest.id === requestedCrest) &&
@@ -92,7 +93,7 @@ export default async function PublicEvent({ params, searchParams }: {
             <h2>{free ? "Inscribe a tu equipo" : "Lista de espera"}</h2>
             <p>{free ? "Confirma tu solicitud en " + event.review_hours + " horas." : "El cupo está completo. La espera no reserva plaza."}</p>
             <ApplicationForm eventId={id} initialCrest={initialCrest} privacyVersion={privacyVersion}
-              defaultWaiting={free === 0} reserved={reserved} />
+              defaultWaiting={free === 0} forceWaiting={free === 0} reserved={reserved} roster={rosterSettings(event.competition_setup)} />
           </section>
         )}
         {!!teams.length && (

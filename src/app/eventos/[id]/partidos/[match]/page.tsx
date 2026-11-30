@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { publicCompetition } from "@/lib/public-competition";
 import { unresolved } from "@/lib/public-matches";
 import { getCrest } from "@/lib/crests";
+import { VisitorTime } from "@/components/visitor-time";
 import { NextMatch } from "@/components/next-match";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -60,7 +61,7 @@ export default async function MatchPage({ params }: Props) {
     <>
       <SiteHeader />
       <main className="management-page page-width">
-        <Link href={`/eventos/${id}/resultados`}>Volver a resultados</Link>
+        <Link href={`/eventos/${id}/calendario`}>Volver al calendario</Link>
         <p className="eyebrow">
           {d.event.name} · {m.phase}
         </p>
@@ -103,6 +104,9 @@ export default async function MatchPage({ params }: Props) {
               ? "Resultado deportivo oficial"
               : "Resolución administrativa. No cuenta como récord deportivo."}
         </p>
+        {m.reprogrammed && <p>Partido reprogramado.</p>}
+        {m.room && <p>Sala {m.room}</p>}
+        {!unresolved(m.kind) && m.scheduled_at && <p><VisitorTime date={m.scheduled_at} /></p>}
         {clip && (
           <p>
             <a href={clip.url} target="_blank" rel="noopener noreferrer">

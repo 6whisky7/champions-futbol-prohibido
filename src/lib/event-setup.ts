@@ -33,6 +33,9 @@ export type EventSetup = {
   rivals: number | null;
   first_match_at: string | null;
   interval_minutes: number;
+  rooms?: number;
+  parallel_matches?: number;
+  setup_minutes?: number;
   timezone: "America/Costa_Rica";
 };
 
@@ -51,7 +54,7 @@ export const setupFields = [
   ["starters", "substitutes", "min_start", "roster_max"],
   ["duration", "mercy", "mercy_margin", "extra_time", "golden_goal", ...matchOptions.map(({ key }) => key)],
   ["format", "eliminate_after_league"],
-  ["league_mode", "rivals", "first_match_at", "interval_minutes"],
+  ["league_mode", "rivals", "first_match_at", "interval_minutes", "rooms", "parallel_matches", "setup_minutes"],
 ] as const;
 
 export type SetupValues = Record<string, string>;
@@ -76,6 +79,7 @@ export function eventSetupValues(event?: TournamentEvent, config = legacySetup):
     ...Object.fromEntries(matchOptions.map(({ key }) => [key, config.planned[key] === null ? "" : flag(config.planned[key])])),
     league_mode: config.league_mode, rivals: String(config.rivals ?? ""),
     first_match_at: localDate(config.first_match_at), interval_minutes: String(config.interval_minutes),
+    rooms: String(config.rooms ?? 1), parallel_matches: String(config.parallel_matches ?? 1), setup_minutes: String(config.setup_minutes ?? 0),
   };
 }
 
@@ -128,6 +132,7 @@ export function validateEventSetup(values: SetupValues, previousCapacity?: numbe
   for (const [field, minimum] of countFields) {
     if (!integer(values[field], minimum)) add(2, field, minimum ? "Indica un número entero positivo." : "Indica cero o un número entero positivo.");
   }
+  if (Number(values.roster_max) > 50) add(2, "roster_max", "El registro admite hasta 50 integrantes.");
   if (Number(values.min_start) > Number(values.starters)) add(2, "min_start", "El mínimo para iniciar no puede superar a los titulares.");
   if (Number(values.starters) + Number(values.substitutes) > Number(values.roster_max)) add(2, "roster_max", "El máximo debe cubrir a titulares y suplentes.");
   if (!integer(values.duration, 1)) add(3, "duration", "Indica minutos enteros mayores que cero.");
@@ -147,6 +152,9 @@ export function validateEventSetup(values: SetupValues, previousCapacity?: numbe
   if (!["round_robin", "reduced"].includes(values.league_mode)) add(5, "league_mode", "Elige un tipo de liguilla.");
   if (values.league_mode === "reduced" && values.rivals && !integer(values.rivals, 1, cap - 1)) add(5, "rivals", "Cada equipo debe tener entre 1 rival y el cupo menos 1.");
   if (!integer(values.interval_minutes, 1, 180)) add(5, "interval_minutes", "Indica de 1 a 180 minutos entre inicios.");
+  if (!integer(values.rooms, 1, 24)) add(5, "rooms", "Indica de 1 a 24 salas.");
+  if (!integer(values.parallel_matches, 1, Number(values.rooms))) add(5, "parallel_matches", "Los partidos simultáneos deben estar entre 1 y el número de salas.");
+  if (!integer(values.setup_minutes, 0, 180)) add(5, "setup_minutes", "Indica de 0 a 180 minutos de preparación.");
   const firstMatch = costaRicaInstant(values.first_match_at);
   if (values.first_match_at && (!firstMatch || (start && firstMatch < start) || (end && firstMatch > end))) add(5, "first_match_at", "La primera jornada debe estar dentro de las fechas del evento.");
 
@@ -155,11 +163,8 @@ export function validateEventSetup(values: SetupValues, previousCapacity?: numbe
 
 export function plannedSetupIssues(values: SetupValues): SetupIssue[] {
   const issues: SetupIssue[] = [];
-  if (["starters", "substitutes", "min_start", "roster_max"].some((key) => Number(values[key]) !== legacySetup[key as "starters"])) {
-    issues.push({ step: 2, field: "starters", message: "La inscripción actual admite 3 titulares, 1 suplente opcional, mínimo de 2 y máximo de 4. Puedes guardar otra plantilla como borrador." });
-  }
-  if (Number(values.duration) !== 5 || !enabled(values.mercy) || Number(values.mercy_margin) !== 4) {
-    issues.push({ step: 3, field: "duration", message: "Hoy la competición usa 5 minutos y misericordia por diferencia de 4. Los cambios se guardan como propuesta de borrador." });
+  if (!enabled(values.mercy) || Number(values.mercy_margin) !== 4) {
+    issues.push({ step: 3, field: "mercy", message: "La competición admite misericordia por diferencia de 4. Otro umbral se guarda como propuesta de borrador." });
   }
   if (matchOptions.some(({ key }) => values[key] !== "")) {
     issues.push({ step: 3, field: "last_chance", message: "Los ajustes adicionales de sala se pueden guardar como propuesta. Déjalos sin definir para publicar con las reglas vigentes." });
@@ -180,5 +185,7 @@ export function parseEventSetup(values: SetupValues): EventSetup {
     rivals: values.league_mode === "reduced" && values.rivals ? Number(values.rivals) : null,
     first_match_at: costaRicaInstant(values.first_match_at),
     interval_minutes: Number(values.interval_minutes), timezone: "America/Costa_Rica",
+    ...(values.rooms !== "1" || values.parallel_matches !== "1" || values.setup_minutes !== "0"
+      ? { rooms: Number(values.rooms), parallel_matches: Number(values.parallel_matches), setup_minutes: Number(values.setup_minutes) } : {}),
   };
 }

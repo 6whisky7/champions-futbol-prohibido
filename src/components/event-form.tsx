@@ -169,6 +169,7 @@ export function EventForm({ event, config, approved, competitionLocked = false, 
       ["Jornadas previstas", projection.rounds ?? "Sin cálculo"], ["Partidos por jornada", projection.perRound ?? "Sin cálculo"],
       ["Partidos por equipo", projection.rounds ?? "Sin cálculo"], ["Partidos de liguilla", projection.matches ?? "Sin cálculo"],
       ["Primer partido de referencia", dateLabel(values.first_match_at)], ["Intervalo de referencia", values.interval_minutes + " min"],
+      ["Salas", values.rooms], ["Partidos simultáneos", values.parallel_matches], ["Preparación", values.setup_minutes + " min"],
       ["Zona horaria", "Costa Rica · UTC−6"],
     ]],
   ];
@@ -244,11 +245,10 @@ export function EventForm({ event, config, approved, competitionLocked = false, 
             {input("min_start", "Mínimo para iniciar", { type: "number", min: 1 })}
             {input("roster_max", "Máximo de inscritos", { type: "number", min: 1 })}
           </div>
-          <p className={styles.notice}>{advanced.find((issue) => issue.step === 2)?.message ??
-            "La inscripción vigente admite 3 titulares y 1 suplente opcional. Las plantillas ampliadas necesitan adaptar el formulario público y comprobar la capacidad de la sala."}</p>
+          <p className={styles.notice}>La inscripción se adapta a esta plantilla. Hasta 50 integrantes registrados. Comprueba por separado cuántos jugadores admite la sala de Roblox.</p>
         </>}
         {step === 3 && <>
-          {input("duration", "Duración (minutos)", { type: "number", min: 1 }, "La configuración vigente usa 5 minutos.")}
+          {input("duration", "Duración (minutos)", { type: "number", min: 1 }, "El calendario usa esta duración para estimar el tiempo de ocupación de una sala.")}
           {rule("mercy", "Misericordia", "Termina al alcanzar la ventaja indicada. Se cuentan goles de diferencia.")}
           {enabled(values.mercy) && input("mercy_margin", "Diferencia de goles", { type: "number", min: 1 })}
           {rule("extra_time", "Prórroga", "Continúa cuando termina el tiempo reglamentario y hay empate.")}
@@ -277,7 +277,10 @@ export function EventForm({ event, config, approved, competitionLocked = false, 
             {values.league_mode === "reduced" && input("rivals", "Rivales por equipo", { type: "number", min: 1, placeholder: String(format.opponents) },
               "Vacío utiliza " + format.opponents + " rivales del formato.")}
             {input("first_match_at", "Primer partido · Costa Rica", { type: "datetime-local" }, "Referencia opcional para preparar la primera jornada.")}
-            {input("interval_minutes", "Intervalo entre inicios (min)", { type: "number", min: 1, max: 180 }, "Puedes ajustarlo al revisar una jornada.")}
+            {input("interval_minutes", "Intervalo entre inicios (min)", { type: "number", min: 1, max: 180 }, "Mínimo entre horas de inicio distintas.")}
+            {input("rooms", "Salas disponibles", { type: "number", min: 1, max: 24 })}
+            {input("parallel_matches", "Partidos simultáneos", { type: "number", min: 1, max: 24 })}
+            {input("setup_minutes", "Preparación entre partidos (min)", { type: "number", min: 0, max: 180 }, "Se suma a los minutos reglamentarios al reservar una sala.")}
           </div>
           <Projection entries={[["Partidos por equipo", projection.rounds ?? "—"], ["Jornadas previstas", projection.rounds ?? "—"],
             ["Partidos por jornada", projection.perRound ?? "—"], ["Total de liguilla", projection.matches ?? "—"]]} />

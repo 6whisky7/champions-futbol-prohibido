@@ -1,4 +1,4 @@
-import type { ApplicationPayload } from "./applications";
+import { defaultRoster, memberRole, type ApplicationPayload, type RosterSettings } from "./applications";
 
 export type ApplicationIssue = { field: string; label: string; message: string };
 export type ApplicationReceipt = { id: string; state: string; expires_at: string | null };
@@ -32,6 +32,7 @@ export function usernameSuggestion(value: string, kind: UsernameKind) {
 
 export function validateApplication(value: unknown, options: {
   strictSpaces?: boolean;
+  roster?: RosterSettings;
   reserved?: string[];
   waiting?: boolean;
   confirmations?: { requirements: boolean; privacy: boolean };
@@ -42,6 +43,7 @@ export function validateApplication(value: unknown, options: {
     add("team-name", "Equipo", "Revisa los datos del equipo."); return issues;
   }
   const p = value as Partial<ApplicationPayload>;
+  const roster = options.roster ?? defaultRoster;
   const normalName = typeof p.name === "string" ? p.name.toLowerCase().replace(/[áéíóúüñ]/g, c => ({ á: "a", é: "e", í: "i", ó: "o", ú: "u", ü: "u", ñ: "n" })[c]!).replace(/[^a-z0-9]/g, "") : "";
   if (typeof p.name !== "string" || [...p.name].length < 3 || [...p.name].length > 60 || normalName.length < 3)
     add("team-name", "Nombre del equipo", "Escribe un nombre de equipo de 3 a 60 caracteres.");
@@ -49,16 +51,17 @@ export function validateApplication(value: unknown, options: {
     add("crest", "Escudo", "Elige uno de los 48 escudos.");
   else if (!options.waiting && options.reserved?.includes(p.crest))
     add("crest", "Escudo", "Este escudo está reservado. Elige otro o solicita lista de espera, sin reservas.");
-  if (typeof p.captain !== "string" || !/^[0-2]$/.test(p.captain))
-    add("captain", "Capitán", "Elige como capitán a uno de los tres titulares.");
+  if (typeof p.captain !== "string" || !/^(0|[1-9][0-9]?)$/.test(p.captain) || Number(p.captain) >= roster.starters)
+    add("captain", "Capitán", "Elige al capitán entre los titulares.");
   if (p.number !== undefined && p.number !== "" && (typeof p.number !== "string" || !/^(0[1-9]|[1-9][0-9])$/.test(p.number)))
     add("team-name", "Número anterior del equipo", "El número opcional anterior debe ir del 01 al 99. Consulta al organizador para corregirlo.");
-  if (!Array.isArray(p.members) || ![3, 4].includes(p.members.length)) {
-    add("roblox-0", "Plantilla", "Añade tres titulares y, si quieres, un suplente.");
+  const maximum = Math.min(roster.roster_max, roster.starters + roster.substitutes);
+  if (!Array.isArray(p.members) || p.members.length < roster.starters || p.members.length > maximum) {
+    add("roster-members", "Plantilla", `Completa ${roster.starters} titulares. Puedes registrar hasta ${maximum - roster.starters} suplentes.`);
   } else {
     const seen: Record<UsernameKind, Map<string, number>> = { roblox: new Map(), tiktok: new Map() };
     p.members.forEach((member, i) => {
-      const role = i === 3 ? "Suplente" : `Titular ${i + 1}`;
+      const role = memberRole(i, roster);
       for (const kind of ["roblox", "tiktok"] as const) {
         const raw = member?.[kind];
         const error = typeof raw === "string" ? usernameError(raw, kind, options.strictSpaces ?? true) : "Escribe el nombre de usuario.";
@@ -66,7 +69,7 @@ export function validateApplication(value: unknown, options: {
         else {
           const canonical = canonicalHandle(raw);
           const previous = seen[kind].get(canonical);
-          if (previous !== undefined) add(`${kind}-${i}`, `${role}: ${kind}`, `Este usuario ya figura en ${previous === 3 ? "el suplente" : "el titular " + (previous + 1)}. Cada integrante debe tener su propia cuenta.`);
+          if (previous !== undefined) add(`${kind}-${i}`, `${role}: ${kind}`, `Este usuario ya figura en ${memberRole(previous, roster).toLowerCase()}. Cada integrante debe tener su propia cuenta.`);
           else seen[kind].set(canonical, i);
         }
       }
@@ -96,7 +99,10 @@ const knownErrors: Record<string, string> = {
   "Elige un escudo válido.": "Elige uno de los 48 escudos.",
   "Número opcional del 01 al 99.": "El número opcional debe ir del 01 al 99.",
   "El número del jugador debe ir del 01 al 99.": "Revisa los números de los jugadores: vacíos o del 01 al 99.",
-  "Plantilla inválida.": "Revisa los datos de los tres titulares y del suplente, si lo añadiste.",
+  "Plantilla inválida.": "Revisa los datos de titulares y suplentes.",
+  "La plantilla no coincide con los titulares y suplentes de esta edición.": "La plantilla no coincide con la configuración de esta edición. Consulta al organizador si cambió mientras completabas el formulario.",
+  "Elige al capitán entre los titulares.": "Elige al capitán entre los titulares.",
+  "Este escudo ya tiene una reserva activa.": "Otro equipo reservó este escudo. Elige otro o solicita lista de espera.",
   "Tres titulares, un capitán y un suplente opcional.": "Completa tres titulares y elige un capitán. El suplente es opcional.",
   "Revisa los usuarios de Roblox y TikTok.": "Revisa los usuarios reales de Roblox y TikTok, sin enlaces, emojis ni adornos.",
   "Hay un usuario repetido en la plantilla.": "Un usuario aparece más de una vez en tu plantilla. Revisa las cuentas indicadas.",

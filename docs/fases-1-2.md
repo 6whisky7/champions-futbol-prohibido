@@ -2,6 +2,8 @@
 
 Alcance de la rama `feat/event-setup-phases-1-2`. Integra las fases 1 y 2 del encargo posterior a la auditoría. Las pruebas se ejecutan en un entorno aislado. La revisión del propietario precede a cualquier push, integración, despliegue o migración remota.
 
+Las fases posteriores amplían las plantillas admitidas y la programación. Consulta [la continuación](fases-3-4.md).
+
 ## Configuración por edición
 
 El asistente de alta y edición utiliza siete pasos dentro de la administración de CFP. Conserva los campos al cambiar de paso y muestra una revisión explícita antes del envío. Al crear una edición, las inscripciones quedan cerradas. La apertura desde el editor requiere publicación y la política vigente de privacidad. El tipo oficial o de ensayo queda fijo al crear. Los eventos terminados se pueden consultar en el mismo asistente.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
 
-assert.match(cfg.database, /^cfp_fases_1_2_/);
+assert.match(cfg.database, /^cfp_fases_(1_2|3_4)_/);
 const db = new Client(cfg);
 await db.connect();
 
@@ -31,8 +31,8 @@ async function create(c, n, setup = null, status = "published", capacity = n) {
   }
   return id;
 }
-const rowsFor = (doc, round, hour = 18) => doc.matches.filter((m) => m.round === round).map((m, index) =>
-  ({ id: m.id, date: new Date(Date.UTC(2030, 5, 22, hour, index * 15)).toISOString() }));
+const rowsFor = (doc, round, hour = 18, interval = 15) => doc.matches.filter((m) => m.round === round).map((m, index) =>
+  ({ id: m.id, date: new Date(Date.UTC(2030, 5, 22, hour, index * interval)).toISOString() }));
 const snapshot = (e) => scalar(db, `select jsonb_build_object(
   'matches', (select jsonb_agg(to_jsonb(m) order by m.id) from cfp_private.league_matches m where event_id=$1),
   'revisions', (select revision from cfp_private.leagues where event_id=$1),
@@ -50,20 +50,21 @@ try {
     planned: { ...defaults.planned, last_chance: true, own_goals: false },
   }, "draft", 8);
   await owner(db);
-  await rejects(db, () => db.query("update public.cfp_events set status='published' where id=$1", [advanced]), /solo admite/);
+  await rejects(db, () => db.query("update public.cfp_events set status='published' where id=$1", [advanced]), /diferencia máxima de 4/);
   assert.equal(await scalar(db, "select (competition_setup->'planned'->>'last_chance')::boolean v from public.cfp_events where id=$1", [advanced]), true);
   await rejects(db, () => create(db, 0, defaults, "draft", 9), /cfp_events_capacity_check/);
   await rejects(db, () => create(db, 0, defaults, "draft", 50), /48 equipos/);
   await rejects(db, () => create(db, 0, { ...defaults, mercy_margin: 0 }, "draft", 8), /diferencia/);
   await rejects(db, () => create(db, 0, { ...defaults, golden_goal: false }, "draft", 8), /gol de oro/);
-  await rejects(db, () => create(db, 0, { ...defaults, duration: 9 }, "published", 8), /5 minutos/);
+  const longer = await create(db, 0, { ...defaults, duration: 9 }, "published", 8);
+  assert.equal(await scalar(db, "select (competition_setup->>\x27duration\x27)::int v from public.cfp_events where id=$1", [longer]), 9);
   await rejects(db, () => db.query("select public.cfp_league_preview($1)", [over]), /hasta 7 rivales/);
   await rejects(db, () => db.query("select public.cfp_league_preview($1)", [odd]), /número par/);
   for (const id of [e, second]) {
     await db.query("select public.cfp_league_preview($1)", [id]);
     await act(id, "confirm");
   }
-  const league = await read(e);
+  let league = await read(e);
   const legacy = await read(second);
   assert.equal(league.rounds, 7);
   assert.equal(league.matches.length, 28);
@@ -72,15 +73,16 @@ try {
   assert.equal(legacy.matches.length, 16);
   assert.equal(league.schedule_defaults.interval_minutes, 20);
   await db.query("update public.cfp_events set competition_setup=jsonb_set(competition_setup,'{interval_minutes}','25') where id=$1", [e]);
+  league = await read(e);
   await rejects(db, () => db.query("update public.cfp_events set competition_setup=jsonb_set(competition_setup,'{league_mode}','\"reduced\"') where id=$1", [e]), /ya comenzó/);
   await db.query("reset role");
   assert.equal(await scalar(db, "select (confirmed_setup->'setup'->>'interval_minutes')::integer v from cfp_private.leagues where event_id=$1", [e]), 20);
 
-  const rows = rowsFor(league, 1);
+  const rows = rowsFor(league, 1, 18, 25);
   const before = await snapshot(e);
   await owner(db);
   await rejects(db, () => schedule(db, e, 1, rows.map((r, i) => i === 2 ? { ...r, date: "2030-02-30T18:00:00Z" } : r), league.revision, randomUUID()), /horario inválido/);
-  await rejects(db, () => schedule(db, e, 1, rows.map((r) => ({ ...r, date: rows[0].date })), league.revision, randomUUID()), /misma hora/);
+  await rejects(db, () => schedule(db, e, 1, rows.map((r) => ({ ...r, date: rows[0].date })), league.revision, randomUUID()), /sala 1 está ocupada/);
   await rejects(db, () => schedule(db, e, 1, rowsFor(legacy, 1), league.revision, randomUUID()), /cada partido/);
   await db.query("reset role");
   assert.deepEqual(await snapshot(e), before);

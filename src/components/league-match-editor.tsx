@@ -10,9 +10,10 @@ export type EditMode = "score" | "schedule" | "decision";
 export type ScoreDraft = { hg: string; ag: string; reason: string };
 
 export function LeagueMatchEditor({
-  match, names, locked, busy, error, saved, draft, readOnlyReason, onDraft, onSave,
+  match, rooms = 1, names, locked, busy, error, saved, draft, readOnlyReason, onDraft, onSave,
 }: {
   match: LeagueMatch;
+  rooms?: number;
   names: [string, string];
   locked: boolean;
   busy: boolean;
@@ -92,10 +93,16 @@ export function LeagueMatchEditor({
           e.preventDefault();
           onSave(new FormData(e.currentTarget), "schedule");
         }}>
-          <fieldset className="event-form" disabled={locked}>
+          <fieldset className="event-form" disabled={locked || !pending}>
             <label htmlFor="match-date">Fecha y hora de Costa Rica</label>
-            <input id="match-date" name="date" type="datetime-local" defaultValue={localDate(match.scheduled_at)} />
-            <button className="trophy-button" type="submit">Guardar horario</button>
+            <input id="match-date" name="date" type="datetime-local" required defaultValue={localDate(match.scheduled_at)} />
+            {rooms > 1 && <label>Sala <select name="room" defaultValue={match.room ?? 1}>
+              {Array.from({ length: rooms }, (_, index) => index + 1).map((room) =>
+                <option key={room} value={room}>Sala {room}</option>)}
+            </select></label>}
+            <label htmlFor="schedule-reason">Motivo de la reprogramación</label>
+            <input id="schedule-reason" name="reason" required minLength={3} maxLength={900} />
+            <button className="trophy-button" type="submit">Confirmar horario del partido</button>
           </fieldset>
         </form>
         <form className="event-form" onSubmit={(e) => {

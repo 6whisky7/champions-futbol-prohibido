@@ -14,6 +14,9 @@ export type LeagueMatch = {
   hg: number;
   ag: number;
   scheduled_at: string | null;
+  room?: number | null;
+  slot_minutes?: number | null;
+  reprogrammed?: boolean;
   version: number;
 };
 export type LeagueRow = LeagueTeam & {
@@ -50,7 +53,8 @@ export type League = {
     participants: number;
     qualified: number;
   };
-  schedule_defaults?: { first_match_at: string | null; interval_minutes: number };
+  source_stale?: boolean;
+  schedule_defaults?: { first_match_at: string | null; interval_minutes: number; duration: number; setup_minutes: number; rooms: number; parallel_matches: number; starts_at: string; ends_at: string | null };
   eligibility?: {
     admitted: number;
     approved: number;

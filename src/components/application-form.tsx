@@ -2,11 +2,15 @@
 import { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
 import Image from "next/image";
-import { crests } from "@/lib/crests";
+import { crestCategories, crests } from "@/lib/crests";
 import { submitApplication } from "@/app/eventos/actions";
 import type { ApplicationPayload, Member } from "@/lib/applications";
-import { stateLabels } from "@/lib/applications";
+import { defaultRoster, memberRole, stateLabels, type RosterSettings } from "@/lib/applications";
 import { validateApplication, usernameError, usernameSuggestion, validReceipt, uncertainMessage, type ApplicationIssue, type ApplicationReceipt } from "@/lib/application-validation";
+import styles from "./registration-wizard.module.css";
+const steps = ["Equipo", "Jugadores", "Requisitos y revisión"];
+const issueStep = (id: string) => ["team-name", "crest", "captain"].includes(id) ? 0 : id.endsWith("-confirmation") ? 2 : 1;
+
 export function ApplicationForm({
   eventId,
   reserved,
@@ -15,11 +19,15 @@ export function ApplicationForm({
   onSave,
   defaultWaiting = false,
   privacyVersion = null,
+  roster = defaultRoster,
+  forceWaiting = false,
 }: {
   eventId: string;
   defaultWaiting?: boolean;
   privacyVersion?: string | null;
   reserved: string[];
+  roster?: RosterSettings;
+  forceWaiting?: boolean;
   initial?: ApplicationPayload;
   initialCrest?: string;
   onSave?: (p: ApplicationPayload) => Promise<string>;
@@ -29,11 +37,16 @@ export function ApplicationForm({
       name: "",
       crest: initialCrest,
       captain: "0",
-      members: Array.from({ length: 3 }, () => ({ roblox: "", tiktok: "" })),
+      members: Array.from({ length: roster.starters }, () => ({ roblox: "", tiktok: "" })),
     },
   );
   const [key] = useState(() => crypto.randomUUID());
-  const [review, setReview] = useState(false);
+  const [step, setStep] = useState(0);
+  const review = step === 2;
+  const [league, setLeague] = useState("");
+  const [crestLimit, setCrestLimit] = useState(8);
+  const filteredCrests = league ? crests.filter((crest) => crest.league === league) : crests;
+  const maxMembers = Math.min(roster.roster_max, roster.starters + roster.substitutes);
   const [waiting, setWaiting] = useState(defaultWaiting);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -45,11 +58,12 @@ export function ApplicationForm({
   const [uncertain, setUncertain] = useState(false);
   const sending = useRef(false);
   const serverError = useRef<HTMLDivElement>(null);
-  const options = { strictSpaces: !onSave, waiting, reserved: onSave ? [] : reserved,
+  const options = { strictSpaces: !onSave, waiting, roster, reserved: onSave ? [] : reserved,
     confirmations: onSave ? undefined : { requirements: requirementsAccepted, privacy: privacyAccepted } };
   const issues = validateApplication(p, options);
   const visibleIssues = [...issues.filter(issue => attempted || touched[issue.field]),
     ...serverIssues.filter(issue => !issues.some(local => local.field === issue.field))];
+  const visibleStepIssues = visibleIssues.filter(issue => issueStep(issue.field) === step);
   const issueFor = (id: string) => visibleIssues.find(issue => issue.field === id);
   const describedBy = (id: string, hint?: string) => [hint, issueFor(id) ? `${id}-error` : undefined].filter(Boolean).join(" ") || undefined;
   const mark = (id: string) => { setTouched(value => ({ ...value, [id]: true })); setServerIssues([]); setError(""); };
@@ -59,6 +73,10 @@ export function ApplicationForm({
       input?.focus({ preventScroll: true });
       input?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     });
+  }
+  function go(next: number, target = "registration-step") {
+    setStep(next);
+    focusField(target);
   }
   function feedback(id: string) {
     const issue = issueFor(id);
@@ -70,12 +88,11 @@ export function ApplicationForm({
   function field(k: "name" | "crest" | "captain", v: string) {
     mark(k === "name" ? "team-name" : k);
     setP((value) => ({ ...value, [k]: v }));
-    setReview(false);
   }
   function memberField(index: number, key: keyof Member, value: string) {
     mark(key === "number" ? `player-number-${index}` : `${key}-${index}`);
     setTouched(previous => ({ ...previous, [`confirm-${key}-${index}`]: false }));
-    setReview(false);
+
     setP((previous) => ({
       ...previous,
       members: previous.members.map((member, i) => i === index ? { ...member, [key]: value } : member),
@@ -93,11 +110,11 @@ export function ApplicationForm({
         if (outcome === "Guardado.") setNotice(outcome);
         else setError(outcome);
       } else {
-        const r = await submitApplication(eventId, p, key, waiting, privacyVersion ? {version:privacyVersion,accepted:privacyAccepted} : undefined);
+        const r = await submitApplication(eventId, p, key, waiting, privacyVersion ? {version:privacyVersion,accepted:privacyAccepted,requirements:requirementsAccepted} : undefined);
         if (r.error) {
           setError(r.error); setUncertain(!!r.uncertain);
           setServerIssues(r.issues ?? []);
-          if (r.issues?.length) focusField(r.issues[0].field);
+          if (r.issues?.length) go(issueStep(r.issues[0].field), r.issues[0].field);
           else requestAnimationFrame(() => serverError.current?.focus());
         } else if (validReceipt(r.result)) { setResult(r.result); setUncertain(false); focusField("application-result"); }
         else { setError(uncertainMessage); setUncertain(true); requestAnimationFrame(() => serverError.current?.focus()); }
@@ -141,22 +158,30 @@ export function ApplicationForm({
     <form
       noValidate
       aria-busy={busy}
-      className="event-form application-form"
+      className={"event-form application-form " + styles.wizard}
       onSubmit={(e) => {
         e.preventDefault();
         if (busy || uncertain) return;
-        setAttempted(true);
-        if (issues.length) { setReview(false); focusField(issues[0].field); return; }
+        const first = issues.find((item) => review || issueStep(item.field) === step);
+        if (first) { setAttempted(true); go(issueStep(first.field), first.field); return; }
         if (review) void send();
-        else { setReview(true); focusField("application-review"); }
+        else go(step + 1);
       }}
     >
-      {visibleIssues.length > 1 && <div className="application-error-summary" role="alert">
-        <h3>Revisa estos {visibleIssues.length} campos para continuar</h3>
-        <ul>{visibleIssues.map(issue => <li key={issue.field}><a href={`#${issue.field}`} onClick={e => { e.preventDefault(); focusField(issue.field); }}>{issue.label}: {issue.message}</a></li>)}</ul>
+      <div className={styles.progress}>
+        <p>Paso {step + 1} de 3</p>
+        <progress value={step + 1} max={3} aria-label="Progreso de inscripción" />
+        <ol aria-label="Pasos">
+          {steps.map((label, i) => <li key={label} aria-current={step === i ? "step" : undefined}>{label}</li>)}
+        </ol>
+      </div>
+      <h3 id="registration-step" tabIndex={-1}>{steps[step]}</h3>
+      {visibleStepIssues.length > 1 && <div className="application-error-summary" role="alert">
+        <p>Revisa estos {visibleStepIssues.length} campos</p>
+        <ul>{visibleStepIssues.map(issue => <li key={issue.field}><button type="button" onClick={() => focusField(issue.field)}>{issue.label}: {issue.message}</button></li>)}</ul>
       </div>}
-      <fieldset disabled={busy || uncertain}>
-        <legend>Identidad del equipo</legend>
+      {step === 0 && <fieldset disabled={busy || uncertain}>
+        <legend className="sr-only">Identidad del equipo</legend>
         <label htmlFor="team-name">Nombre del equipo</label>
         <input
           id="team-name"
@@ -169,35 +194,64 @@ export function ApplicationForm({
           onChange={(e) => field("name", e.target.value)}
         />
         {feedback("team-name")}
-        <div className="application-crest-picker">
-          <div>
-            <label htmlFor="crest">Escudo</label>
-            <select id="crest" required aria-invalid={!!issueFor("crest")} aria-describedby={describedBy("crest")} value={p.crest} onChange={(e) => field("crest", e.target.value)}>
-              <option value="">Elige un escudo</option>
-              {crests.map((c) => (
-                <option key={c.id} value={c.id} disabled={!onSave && !waiting && reserved.includes(c.id)}>
-                  {c.club}{reserved.includes(c.id) ? " · Reservado" : ""}
-                </option>
-              ))}
-            </select>
-            {feedback("crest")}
+        {!onSave && <label className={styles.waiting}>
+          <input type="checkbox" checked={waiting} disabled={forceWaiting} onChange={(e) => {
+            setWaiting(e.target.checked);
+            if (!e.target.checked && reserved.includes(p.crest)) field("crest", "");
+          }} /> Enviar a lista de espera, sin reservas
+        </label>}
+        <fieldset className={styles.crestChoice} aria-describedby={describedBy("crest", "crest-help")}>
+          <legend id="crest" tabIndex={-1}>Escudo</legend>
+          <p id="crest-help">{onSave ? "Las reservas se comprueban al guardar." : "Selecciona un escudo. Puedes explorar el catálogo sin reservarlo."}</p>
+          {feedback("crest")}
+          {selectedCrest && <div className={styles.selection} aria-live="polite">
+            <Image src={"/escudos-mini/" + selectedCrest.id + ".png"} alt="" width={92} height={92} unoptimized />
+            <div><strong>{selectedCrest.club}</strong><p>Escudo seleccionado</p></div>
+          </div>}
+          <label htmlFor="crest-country">Filtrar escudos por liga</label>
+          <select id="crest-country" value={league} onChange={(e) => { setLeague(e.target.value); setCrestLimit(8); }}>
+            <option value="">Todas las ligas</option>
+            {crestCategories.map((category) => <option key={category}>{category}</option>)}
+          </select>
+          <div className={styles.crests}>
+            {filteredCrests.slice(0, crestLimit).map((c) => {
+              const occupied = !onSave && reserved.includes(c.id);
+              return <label key={c.id} className={styles.crest}>
+                <input type="radio" name="crest" value={c.id} checked={p.crest === c.id}
+                  disabled={occupied && !waiting} onChange={() => field("crest", c.id)} />
+                <Image src={"/escudos-mini/" + c.id + ".png"} width={52} height={52} alt="" loading="lazy" unoptimized />
+                <span>{c.club}</span><small>{onSave ? c.league : occupied ? "Ocupado" : "Disponible"}</small>
+              </label>;
+            })}
           </div>
-          {selectedCrest && (
-            <div className="application-crest-preview">
-              <Image src={selectedCrest.src} alt={"Escudo de " + selectedCrest.club} width={72} height={72} />
-            </div>
-          )}
-        </div>
+          {filteredCrests.length > crestLimit && <button className="trophy-button" type="button" onClick={() => setCrestLimit(crestLimit + 12)}>Mostrar más escudos</button>}
+        </fieldset>
         <p>El escudo se reserva al guardar una solicitud con plaza.</p>
-      </fieldset>
-      <fieldset disabled={busy || uncertain}>
+        <label htmlFor="captain">Capitán</label>
+        <select
+          id="captain"
+          aria-invalid={!!issueFor("captain")} aria-describedby={describedBy("captain")}
+          value={p.captain}
+          onChange={(e) => field("captain", e.target.value)}
+        >
+          {p.members.slice(0, roster.starters).map((m, i) => (
+            <option key={i} value={i}>
+              Titular {i + 1}
+              {m.roblox ? ` · ${m.roblox}` : ""}
+            </option>
+          ))}
+        </select>
+        {feedback("captain")}
+      </fieldset>}
+      {step === 1 && <fieldset disabled={busy || uncertain} id="roster-members" tabIndex={-1}>
         <legend>Plantilla</legend>
         <p>
-          Añade tres titulares y, si quieres, un suplente. Escribe sus nombres de usuario.
+          Registra {roster.starters} titulares{maxMembers > roster.starters && " y hasta " + (maxMembers - roster.starters) + " suplentes"}. Para empezar el partido se requieren {roster.min_start}.
         </p>
+        {feedback("roster-members")}
         {p.members.map((m, i) => (
           <div className="member-fields" key={i}>
-            <h3>{i === 3 ? "Suplente" : "Titular " + (i + 1)}</h3>
+            <h3>{memberRole(i, roster)}</h3>
             {(["roblox", "tiktok"] as const).map((k) => (
               <div key={k}>
                 <label htmlFor={`${k}-${i}`}>
@@ -238,40 +292,18 @@ export function ApplicationForm({
             </div>
           </div>
         ))}
-        <p id="player-number-help">Del 01 al 99. Puede repetirse entre jugadores.</p>
-        <button
-          className="trophy-button"
-          type="button"
-          onClick={() => {
-            setReview(false);
-            setP({
-              ...p,
-              members:
-                p.members.length === 3
-                  ? [...p.members, { roblox: "", tiktok: "" }]
-                  : p.members.slice(0, 3),
-            });
-          }}
-        >
-          {p.members.length === 3 ? "Añadir suplente" : "Quitar suplente"}
-        </button>
-        <label htmlFor="captain">Capitán</label>
-        <select
-          id="captain"
-          aria-invalid={!!issueFor("captain")} aria-describedby={describedBy("captain")}
-          value={p.captain}
-          onChange={(e) => field("captain", e.target.value)}
-        >
-          {p.members.slice(0, 3).map((m, i) => (
-            <option key={i} value={i}>
-              Titular {i + 1}
-              {m.roblox ? ` · ${m.roblox}` : ""}
-            </option>
-          ))}
-        </select>
-        {feedback("captain")}
-      </fieldset>
-      {!onSave && (
+        <p id="player-number-help">Del 01 al 99. Puede repetirse entre jugadores y queda privado.</p>
+        <div className="admin-tabs">
+          {p.members.length < maxMembers && <button className="trophy-button" type="button" onClick={() => {
+            setP((before) => ({...before, members: [...before.members, { roblox: "", tiktok: "" }]}));
+            focusField("roblox-" + p.members.length);
+          }}>Añadir suplente</button>}
+          {p.members.length > roster.starters && <button className="trophy-button" type="button" onClick={() => {
+            setP((before) => ({...before, members: before.members.slice(0, -1)}));
+          }}>Quitar último suplente</button>}
+        </div>
+      </fieldset>}
+      {review && !onSave && (
         <fieldset disabled={busy || uncertain}>
           <legend>Antes de enviar</legend>
           <p>
@@ -286,62 +318,45 @@ export function ApplicationForm({
             y tener aceptada la amistad con SOYWHYSKY en Roblox.
           </p>
           <label className={issueFor("requirements-confirmation") ? "application-confirmation-invalid" : undefined}>
-            <input id="requirements-confirmation" type="checkbox" required checked={requirementsAccepted} aria-invalid={!!issueFor("requirements-confirmation")} aria-describedby={describedBy("requirements-confirmation")} onChange={e => { setRequirementsAccepted(e.target.checked); mark("requirements-confirmation"); setReview(false); }} /> He revisado la plantilla, los requisitos y la publicación de los nombres de Roblox.
+            <input id="requirements-confirmation" type="checkbox" required checked={requirementsAccepted} aria-invalid={!!issueFor("requirements-confirmation")} aria-describedby={describedBy("requirements-confirmation")} onChange={e => { setRequirementsAccepted(e.target.checked); mark("requirements-confirmation"); }} /> He revisado la plantilla, los requisitos y la publicación de los nombres de Roblox.
           </label>
           {feedback("requirements-confirmation")}
-          <label>
-            <input
-              type="checkbox"
-              checked={waiting}
-              onChange={(e) => {
-                setWaiting(e.target.checked);
-                if (!e.target.checked && reserved.includes(p.crest)) field("crest", "");
-                setReview(false);
-              }}
-            />{" "}
-            Enviar a lista de espera, sin reservas
-          </label>
+          <p>Si quieres apoyar el torneo, puedes seguir a <strong>Whisky ZC</strong> en Kick. Es voluntario.</p>
         </fieldset>
       )}
       {review && (
         <section className="registration-lock">
           <h2 id="application-review" tabIndex={-1}>{onSave ? "Revisa la corrección" : "Revisa tu solicitud"}</h2>
-          <p>
-            {p.name}{selectedCrest && " · " + selectedCrest.club}
-          </p>
+          <div className={styles.selection}>{selectedCrest && <Image src={"/escudos-mini/" + selectedCrest.id + ".png"} alt="" width={64} height={64} unoptimized />}<strong>{p.name}{selectedCrest && " · " + selectedCrest.club}</strong></div>
           <ul>
             {p.members.map((m, i) => (
               <li key={i}>
                 {m.roblox} · TikTok: {m.tiktok}
                 {String(i) === p.captain ? " · Capitán" : ""}
-                {i === 3 ? " · Suplente" : ""}
+                {" · " + memberRole(i, roster)}
                 {m.number && " · Nº " + m.number}
               </li>
             ))}
           </ul>
           {!onSave && <p>Todavía no has enviado los datos. {waiting ? "Lista de espera sin reservas." : "La solicitud quedará pendiente de confirmación y revisión."}</p>}
-          <button className="trophy-button" type="button" disabled={busy || uncertain} onClick={() => { setReview(false); focusField("team-name"); }}>Volver a editar</button>
         </section>
       )}
-      {!onSave && <section className="registration-lock">
+      {review && !onSave && <section className="registration-lock">
         <p>Whisky usa estos datos para organizar el torneo. Equipo, escudo y Roblox pueden publicarse. TikTok y el número del jugador quedan privados. <a href="/privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>.</p>
-        {privacyVersion ? <label className={issueFor("privacy-confirmation") ? "application-confirmation-invalid" : undefined}><input id="privacy-confirmation" type="checkbox" disabled={busy || uncertain} checked={privacyAccepted} aria-invalid={!!issueFor("privacy-confirmation")} aria-describedby={describedBy("privacy-confirmation")} onChange={e=> { setPrivacyAccepted(e.target.checked); mark("privacy-confirmation"); setReview(false); }} required /> He leído el aviso de privacidad presentado (versión {privacyVersion}).</label> : <p>Falta completar el aviso definitivo y el procedimiento de autorización de los integrantes y menores. El envío todavía no está habilitado.</p>}
+        {privacyVersion ? <label className={issueFor("privacy-confirmation") ? "application-confirmation-invalid" : undefined}><input id="privacy-confirmation" type="checkbox" disabled={busy || uncertain} checked={privacyAccepted} aria-invalid={!!issueFor("privacy-confirmation")} aria-describedby={describedBy("privacy-confirmation")} onChange={e=> { setPrivacyAccepted(e.target.checked); mark("privacy-confirmation"); }} required /> He leído el aviso de privacidad presentado (versión {privacyVersion}).</label> : <p>Falta completar el aviso definitivo y el procedimiento de autorización de los integrantes y menores. El envío todavía no está habilitado.</p>}
         {feedback("privacy-confirmation")}
         <p>La aceptación registra la decisión de quien envía. El organizador debe verificar por separado la autorización de cada integrante.</p>
       </section>}
       <p role="status">{notice}</p>
       {error && <div className="application-error-summary" role="alert" tabIndex={-1} ref={serverError}><p><AlertCircle size={20} aria-hidden="true" />{error}</p></div>}
       {uncertain && <button className="action-link" type="button" disabled={busy} onClick={() => void send()}>{busy ? "Comprobando…" : "Comprobar este mismo envío"}</button>}
-      {!uncertain && <button className="action-link" disabled={busy || (!onSave && !privacyVersion)}>
-        {busy && <LoaderCircle className="application-spinner" size={20} aria-hidden="true" />}
-        {busy
-          ? onSave ? "Guardando…" : "Enviando solicitud…"
-          : review
-            ? onSave
-              ? "Guardar corrección"
-              : "Enviar solicitud"
-            : "Revisar datos"}
-      </button>}
+      <div className={styles.actions}>
+        {step > 0 && !uncertain && <button className="trophy-button" type="button" disabled={busy} onClick={() => go(step - 1)}>Anterior</button>}
+        {!uncertain && <button className="action-link" type="submit" disabled={busy || (review && !onSave && !privacyVersion)}>
+          {busy && <LoaderCircle className="application-spinner" size={20} aria-hidden="true" />}
+          {busy ? onSave ? "Guardando…" : "Enviando solicitud…" : review ? onSave ? "Guardar corrección" : "Enviar solicitud" : "Siguiente"}
+        </button>}
+      </div>
     </form>
   );
 }

@@ -25,11 +25,11 @@ export function RosterLineup({
   return (
     <div className="roster-lineup">
       <div className="roster-starters" role="group" aria-label="Titulares">
-        <p className="roster-role">Tres titulares · sin posiciones asignadas</p>
+        <p className="roster-role">{members.filter((m) => m.role !== "Suplente").length} titulares · sin posiciones asignadas</p>
         <ul>{members.filter((m) => m.role !== "Suplente").map(card)}</ul>
       </div>
-      <div className="roster-substitute" role="group" aria-label="Suplente">
-        <p className="roster-role">Suplente</p>
+      <div className="roster-substitute" role="group" aria-label="Suplentes">
+        <p className="roster-role">Suplentes</p>
         {members.some((m) => m.role === "Suplente") ? (
           <ul>{members.filter((m) => m.role === "Suplente").map(card)}</ul>
         ) : (
