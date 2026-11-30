@@ -2,6 +2,7 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { VisitorTime } from "./visitor-time";
 import { BracketConnections } from "./bracket-connections";
 import { ConfirmAction } from "./confirm-action";
 import { SaveStatus } from "./save-status";
@@ -526,7 +527,7 @@ export function KnockoutView({
                         {!admin && m.kind === "sport" ? "Finalizado" : knockoutLabels[m.kind]}
                         {(admin || m.attempt > 1) && " · Intento " + m.attempt}
                       </p>
-                      {m.scheduled_at && <p>{knockoutDate(m.scheduled_at)}</p>}
+                      {m.scheduled_at && <p>{admin ? knockoutDate(m.scheduled_at) : <VisitorTime date={m.scheduled_at} />}</p>}
                       {m.winner && <p>Avanza: {team(m.winner)?.name}</p>}
                       {next && (
                         <a

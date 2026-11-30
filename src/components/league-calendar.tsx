@@ -12,7 +12,7 @@ import { leagueMatchChoices, type MatchChoice } from "@/lib/admin-match-choices"
 import { RoundSchedule } from "./round-schedule";
 import { matchLabels, type League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
-import { knockoutDate } from "@/lib/knockout";
+import { VisitorTime } from "./visitor-time";
 
 const weekday = new Intl.DateTimeFormat("es-CR", {
   weekday: "long", day: "numeric", month: "long", timeZone: "America/Costa_Rica",
@@ -76,7 +76,7 @@ export function LeagueCalendar({
                 <span className="match-time">
                   <CalendarClock aria-hidden="true" />
                   {date && m.scheduled_at
-                    ? admin ? weekday.format(date).replace(",", "").replace(/^./u, (c) => c.toUpperCase()) + " · " + time.format(date) : knockoutDate(m.scheduled_at)
+                    ? admin ? weekday.format(date).replace(",", "").replace(/^./u, (c) => c.toUpperCase()) + " · " + time.format(date).replaceAll(/\s/g, " ") : <VisitorTime date={m.scheduled_at} />
                     : admin ? "Horario sin definir" : "Sin fecha"}
                 </span>
                 {admin && data.state !== "preview" && (data.state === "active" || !unplayed) && (

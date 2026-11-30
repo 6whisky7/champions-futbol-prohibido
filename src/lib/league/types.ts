@@ -50,6 +50,16 @@ export type League = {
     participants: number;
     qualified: number;
   };
+  schedule_defaults?: { first_match_at: string | null; interval_minutes: number };
+  eligibility?: {
+    admitted: number;
+    approved: number;
+    active: number;
+    disqualified: number;
+    eligible: number;
+    required: number;
+    missing: number;
+  };
   history?: {
     at: string;
     actor?: string | null;

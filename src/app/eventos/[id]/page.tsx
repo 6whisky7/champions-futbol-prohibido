@@ -9,7 +9,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { eventDate, eventFormats } from "@/lib/events";
+import { eventFormats } from "@/lib/events";
+import { VisitorTime } from "@/components/visitor-time";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -57,8 +58,8 @@ export default async function PublicEvent({ params, searchParams }: {
           <h1 id="public-event-title">{event.name}</h1>
           {event.description && <p className="event-description">{event.description}</p>}
           <dl className="public-event-facts">
-            <div><dt>Inicio en Costa Rica</dt><dd><time dateTime={event.starts_at}>{eventDate(event.starts_at)}</time></dd></div>
-            {event.ends_at && <div><dt>Fin previsto</dt><dd><time dateTime={event.ends_at}>{eventDate(event.ends_at)}</time></dd></div>}
+            <div><dt>Inicio</dt><dd><VisitorTime date={event.starts_at} /></dd></div>
+            {event.ends_at && <div><dt>Fin previsto</dt><dd><VisitorTime date={event.ends_at} /></dd></div>}
             <div><dt>Formato</dt><dd>{eventFormats[event.format].label}</dd></div>
             <div><dt>Cupo</dt><dd>{event.capacity} equipos</dd></div>
             {open && <div><dt>Plazas disponibles</dt><dd>{free}</dd></div>}
@@ -81,7 +82,7 @@ export default async function PublicEvent({ params, searchParams }: {
             <div>
               <h2>Próximo partido</h2>
               <p>{next.homeName} vs {next.awayName}</p>
-              <time dateTime={next.scheduled_at}>{eventDate(next.scheduled_at)} · Costa Rica</time>
+              <VisitorTime date={next.scheduled_at} />
             </div>
             <Link href={"/eventos/" + id + "/partidos/" + next.id}>Ver partido →</Link>
           </section>

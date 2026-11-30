@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwner } from "@/lib/owner";
-import { parseEvent } from "@/lib/events";
+import { localDate, parseEvent } from "@/lib/events";
+import { legacySetup, parseEventSetup, plannedSetupIssues, setupFields, validateEventSetup, type SetupIssue } from "@/lib/event-setup";
 
 export async function requestAccess(_state: { message: string }, form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -23,28 +24,51 @@ export async function signOut() {
   if (error) throw new Error("No se pudo cerrar la sesión. Inténtalo de nuevo.");
   redirect("/admin/acceso");
 }
-export async function saveEvent(_state: { message: string }, form: FormData) {
+export async function saveEvent(_state: { message: string; issues?: SetupIssue[] }, form: FormData) {
   const client = await requireOwner();
-  let value;
-  try { value = parseEvent(form); } catch (error) { return { message: error instanceof Error ? error.message : "Revisa los campos." }; }
-  if(value.registration_status==="open") {
-    const {data:policy,error:policyError}=await client.rpc("cfp_registration_status");
-    if(policyError || !policy?.enabled) return {message:"Antes de abrir, confirma el aviso de privacidad, la conservación y la participación de menores."};
-  }
   const id = String(form.get("id") ?? "");
-  if (id && !/^[0-9a-f-]{36}$/i.test(id)) return { message: "Evento inválido." };
-  if (id) {
-    const existing = await client.from("cfp_events").select("is_test").eq("id", id).maybeSingle();
-    if (existing.error || !existing.data) return { message: "No se pudo consultar la clasificación actual del evento; no guardamos cambios." };
-    if (existing.data.is_test === null) delete (value as Partial<typeof value>).is_test;
+  if (id && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return { message: "Evento inválido." };
+
+  const existing = id ? await client.from("cfp_events")
+    .select("is_test,capacity,starts_at,ends_at,competition_setup")
+    .eq("id", id).maybeSingle() : null;
+  if (existing && (existing.error || !existing.data)) return { message: "No se pudo consultar el evento. Recarga antes de guardar." };
+
+  const values = Object.fromEntries(setupFields.flat().map((key) => [key, String(form.get(key) ?? "").trim()]));
+  const issues = validateEventSetup(values, existing?.data?.capacity);
+  if (values.status === "published") issues.push(...plannedSetupIssues(values));
+  if (!id && values.registration_status === "open") {
+    issues.push({ step: 0, field: "registration_status", message: "Guarda primero el evento con las inscripciones cerradas." });
   }
+  if (issues.length) return { message: "Revisa la configuración antes de guardar.", issues };
+
+  let value;
+  try { value = parseEvent(form); }
+  catch (error) { return { message: error instanceof Error ? error.message : "Revisa los campos." }; }
+  if (value.registration_status === "open") {
+    const { data: policy, error: policyError } = await client.rpc("cfp_registration_status");
+    if (policyError || !policy?.enabled) {
+      return { message: "Antes de abrir, confirma el aviso de privacidad, la conservación y la participación de menores." };
+    }
+  }
+  const config = parseEventSetup(values);
+  const stored = existing?.data;
+  const payload = {
+    ...value,
+    is_test: stored ? stored.is_test : value.is_test,
+    starts_at: stored && values.starts_at === localDate(stored.starts_at) ? stored.starts_at : value.starts_at,
+    ends_at: stored && values.ends_at === localDate(stored.ends_at) ? stored.ends_at : value.ends_at,
+    competition_setup: stored && !stored.competition_setup && JSON.stringify(config) === JSON.stringify(legacySetup) ? null : config,
+  };
   const query = id
-    ? client.from("cfp_events").update(value).eq("id", id).eq("updated_at", String(form.get("updated_at") ?? ""))
-    : client.from("cfp_events").insert(value);
+    ? client.from("cfp_events").update(payload).eq("id", id).eq("updated_at", String(form.get("updated_at") ?? ""))
+    : client.from("cfp_events").insert(payload);
   const { data, error } = await query.select("id").maybeSingle();
+  if (error?.code === "P0001") return { message: error.message };
   if (error || !data) return { message: "No se pudo guardar. Revisa los datos o recarga: el evento pudo cambiar en otra pestaña." };
-  revalidatePath("/eventos"); revalidatePath(`/eventos/${data.id}`); revalidatePath("/admin");
-  redirect(`/admin/eventos/${data.id}?guardado=1`);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/eventos", "layout");
+  redirect("/admin/eventos/" + data.id + "?guardado=1");
 }
 
 export async function runEventLifecycle(eventId: string, action: "cancel" | "finish" | "restore", reason: string) {

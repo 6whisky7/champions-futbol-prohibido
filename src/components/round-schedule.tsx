@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { localDate } from "@/lib/events";
+import { costaRicaInstant, defaultScheduleGap } from "@/lib/event-setup";
 import { knockoutDate as eventDate } from "@/lib/knockout";
 import type { League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
@@ -29,11 +30,12 @@ export function RoundSchedule({
     [dates, setDates] = useState<Record<string, string>>(() =>
       Object.fromEntries(matches.map((m) => [m.id, localDate(m.scheduled_at)])),
     ),
-    [start, setStart] = useState(""),
-    [gap, setGap] = useState(15),
+    [start, setStart] = useState(round === 1 ? localDate(data.schedule_defaults?.first_match_at) : ""),
+    [gap, setGap] = useState(data.schedule_defaults?.interval_minutes ?? defaultScheduleGap),
     [reason, setReason] = useState(""),
     [review, setReview] = useState<{
       revision: number;
+      key: string;
       rows: { id: string; date: string }[];
     } | null>(null),
     [busy, setBusy] = useState(false),
@@ -42,6 +44,7 @@ export function RoundSchedule({
       unchanged: string[];
       error: string | null;
       total: number;
+      uncertain: boolean;
     } | null>(null);
   const router = useRouter(),
     name = (id: string) =>
@@ -77,20 +80,11 @@ export function RoundSchedule({
               role={result.error ? "alert" : "status"}
             >
               <strong>
-                {result.error ? "Guardado incompleto" : "Fechas guardadas"}
+                {result.uncertain ? "Confirmación pendiente" : result.error ? "No se guardó la jornada" : "Fechas guardadas"}
               </strong>
-              <p>
-                {result.saved.length + result.unchanged.length} de{" "}
-                {result.total} horarios confirmados. {result.saved.length}{" "}
-                guardados; {result.unchanged.length} ya coincidían y no se
-                volvieron a guardar.
-              </p>
-              {result.error && (
-                <p>
-                  {result.error} El último intento podría haberse guardado si se
-                  cortó la conexión; consulta antes de repetir.
-                </p>
-              )}
+              {result.error ? <p>{result.error}</p> : <p>
+                {result.total} horarios confirmados. {result.saved.length} guardados y {result.unchanged.length} sin cambios.
+              </p>}
               {result.saved.length > 0 && (
                 <ul>
                   {result.saved.map((id) => {
@@ -113,14 +107,13 @@ export function RoundSchedule({
               className="event-form"
               onSubmit={(e) => {
                 e.preventDefault();
+                const rows = matches.map((m) => ({ id: m.id, date: costaRicaInstant(dates[m.id] ?? "") }));
+                if (rows.some((row) => !row.date)) {
+                  setResult({ saved: [], unchanged: [], total: rows.length, uncertain: false, error: "Revisa las fechas. Cada partido requiere un horario válido." });
+                  return;
+                }
                 setResult(null);
-                setReview({
-                  revision: data.revision,
-                  rows: matches.map((m) => ({
-                    id: m.id,
-                    date: new Date(dates[m.id] + ":00-06:00").toISOString(),
-                  })),
-                });
+                setReview({ revision: data.revision, key: crypto.randomUUID(), rows: rows.map((row) => ({ id: row.id, date: row.date! })) });
               }}
             >
               <fieldset className="schedule-sequence">
@@ -140,7 +133,7 @@ export function RoundSchedule({
                 <input
                   id="round-gap"
                   type="number"
-                  min={0}
+                  min={1}
                   max={180}
                   value={gap}
                   onChange={(e) => setGap(Number(e.target.value))}
@@ -148,10 +141,10 @@ export function RoundSchedule({
                 <Button
                   variant="outline"
                   disabled={
-                    !start || !Number.isInteger(gap) || gap < 0 || gap > 180
+                    !start || !Number.isInteger(gap) || gap < 1 || gap > 180
                   }
                   onClick={() => {
-                    const base = Date.parse(start + ":00-06:00");
+                    const base = Date.parse(costaRicaInstant(start) ?? "");
                     if (Number.isFinite(base))
                       setDates(
                         Object.fromEntries(
@@ -216,9 +209,8 @@ export function RoundSchedule({
                 })}
               </ol>
               <p>
-                Cada horario conserva historial. Si otra pestaña cambia la
-                competición se detiene el guardado; revisa lo que ya se haya
-                confirmado.
+                Todos los cambios se guardan juntos y conservan historial. Si otra pestaña cambia la
+                competición, tendrás que preparar otra revisión con los horarios actuales.
               </p>
               {data.revision !== review.revision && (
                 <p role="status">
@@ -235,7 +227,7 @@ export function RoundSchedule({
                   Volver a editar fechas
                 </Button>
                 <Button
-                  disabled={locked || busy || data.revision !== review.revision}
+                  disabled={locked || busy || (data.revision !== review.revision && !result?.uncertain)}
                   onClick={async () => {
                     if (!startOperation()) return;
                     setBusy(true);
@@ -247,10 +239,11 @@ export function RoundSchedule({
                         review.rows,
                         review.revision,
                         reason,
+                        review.key,
                       );
                       setResult({ ...r, total: review.rows.length });
                       if (!r.error) setReview(null);
-                      router.refresh();
+                      if (!r.uncertain) router.refresh();
                       if (r.saved.length) {
                         window.dispatchEvent(new Event("cfp-admin-refresh"));
                       }
@@ -259,8 +252,9 @@ export function RoundSchedule({
                         saved: [],
                         unchanged: [],
                         total: review.rows.length,
+                        uncertain: true,
                         error:
-                          "No se pudo confirmar el guardado. Revisa el calendario antes de repetir.",
+                          "Se cortó la conexión. Reintenta esta misma revisión para recuperar la confirmación.",
                       });
                     } finally {
                       setBusy(false);
@@ -268,7 +262,7 @@ export function RoundSchedule({
                     }
                   }}
                 >
-                  {busy ? "Guardando…" : "Guardar fechas revisadas"}
+                  {busy ? "Guardando…" : result?.uncertain ? "Reintentar guardado" : "Guardar fechas revisadas"}
                 </Button>
               </div>
             </div>

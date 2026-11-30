@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { EventStatus } from "@/components/public-event-navigation";
-import { eventDate, eventFormats, eventColumns, publicEventFilter, type TournamentEvent } from "@/lib/events";
+import { VisitorTime } from "@/components/visitor-time";
+import { eventFormats, eventColumns, publicEventFilter, type TournamentEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Eventos | Champions Fútbol Prohibido" };
@@ -52,7 +53,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
                     <EventStatus status={event.status} registrationOpen={open} />
                     <h2>{event.name}</h2>
                     <ul className="public-event-card-facts">
-                      <li><CalendarDays size={18} aria-hidden="true" /><time dateTime={event.starts_at}>{eventDate(event.starts_at)}</time></li>
+                      <li><CalendarDays size={18} aria-hidden="true" /><VisitorTime date={event.starts_at} /></li>
                       <li><Trophy size={18} aria-hidden="true" />{eventFormats[event.format].label}</li>
                       <li><Users size={18} aria-hidden="true" />{event.capacity} equipos</li>
                     </ul>

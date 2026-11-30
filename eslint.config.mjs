@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig([
   // Draco decoder files are unmodified third-party distributions.
-  globalIgnores([".next/**", "node_modules/**", "out/**", "next-env.d.ts", "public/trofeo/draco/**"]),
+  globalIgnores([".next/**", "node_modules/**", "out/**", "work/**", "next-env.d.ts", "public/trofeo/draco/**"]),
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

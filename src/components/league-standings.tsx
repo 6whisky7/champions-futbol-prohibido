@@ -6,6 +6,7 @@ import type { League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
 import { Button } from "./ui/button";
 import { ConfirmAction } from "./confirm-action";
+import { LeagueEligibility } from "./league-eligibility";
 export function LeagueStandings({
   data,
   eventId,
@@ -31,7 +32,8 @@ export function LeagueStandings({
       data.teams.find((t) => t.id === id)?.name ?? "Equipo";
   return (
     <section className="admin-surface standings-surface">
-      {admin && data.state === "active" && remaining === 0 && (
+      {admin && data.state === "active" && <LeagueEligibility data={data} eventId={eventId} />}
+      {admin && data.state === "active" && remaining === 0 && !data.eligibility?.missing && (
         <section className="closure-review" id="league-close" tabIndex={-1}>
           <h2>{lots.length ? "Desempates pendientes" : "Ya puedes cerrar la liguilla"}</h2>
           <p id="league-close-block">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/owner";
 import { LeagueView } from "@/components/league-view";
+import { LeagueEligibility } from "@/components/league-eligibility";
 import { knockoutMatchChoices } from "@/lib/admin-match-choices";
 import type { LiveDocument } from "@/lib/live";
 import type { League } from "@/lib/league/types";
@@ -38,7 +39,8 @@ export default async function Competition({
     if (league?.state !== "closed") return (
       <main className="admin-empty">
         <h2>Cierra primero la liguilla</h2>
-        <p>Confirma la clasificación final antes de preparar las eliminatorias.</p>
+        <p>Necesitas fijar la clasificación antes de preparar el cuadro.</p>
+        {league?.eligibility && league.eligibility.missing > 0 && <LeagueEligibility data={league} eventId={event.id} />}
         <Link className="action-link" href={"/admin/clasificacion?evento=" + event.id}>Ver clasificación</Link>
       </main>
     );
@@ -48,7 +50,7 @@ export default async function Competition({
     const selected = knockout?.matches.find((match) => match.id === partido)?.id;
     return (
       <main>
-        <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} admin />
+        {!knockout && (league.eligibility?.missing ?? 0) > 0 ? <LeagueEligibility data={league} eventId={event.id} /> : <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} admin />}
       </main>
     );
   }
