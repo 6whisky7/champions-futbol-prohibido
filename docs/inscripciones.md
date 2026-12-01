@@ -19,7 +19,7 @@ El número opcional puede repetirse entre jugadores. Los números de equipo hist
 
 El plazo inicial es de 48 horas; `review_hours` admite 1–720 y afecta reservas nuevas. Cerrar impide nuevos envíos y promociones; las pendientes conservan sus vencimientos y pueden resolverse. Promover requiere evento publicado y abierto, vuelve a validar todos los conflictos y crea una nueva reserva con el plazo configurado. El administrador elige manualmente la solicitud; no existe prioridad automática de espera.
 
-El primer cierre fija el flujo público mediante `roster_locked`. El propietario puede editar la ficha sin reabrir inscripciones hasta confirmar la liguilla. Los cambios de identidad o capitán reinician las comprobaciones que correspondan. El sorteo exige resolver todas las pendientes. Su revisión y confirmación están implementadas en [Liguilla](liguilla.md).
+El primer cierre fija el flujo público mediante `roster_locked`. El propietario puede editar la plantilla sin reabrir inscripciones, incluso con la liguilla confirmada cuando el equipo tiene un encuentro pendiente y habilitado. Los cambios de identidad o capitán reinician las comprobaciones que correspondan. Las alineaciones de encuentros disputados conservan su historial. Consulta [Control del partido y alineaciones](control-partido-alineaciones.md). El sorteo exige resolver todas las pendientes. Su revisión y confirmación están implementadas en [Liguilla](liguilla.md).
 
 ## Validación y concurrencia
 

@@ -22,7 +22,8 @@ export default async function Applications({
   const event = events?.find((e) => e.id === evento);
   if (!event) return <main><SelectAdminEvent invalid={Boolean(evento)} /></main>;
   const [result, league] = await Promise.all([
-    client.rpc("cfp_admin_applications", { e: event.id }), client.rpc("cfp_league_read", { e: event.id, admin: true }),
+    client.rpc("cfp_admin_applications", { e: event.id }),
+    client.rpc("cfp_league_read", { e: event.id, admin: true }),
   ]);
   if (result.error || league.error) throw new Error("No se pudieron cargar las solicitudes.");
   return (
@@ -33,7 +34,8 @@ export default async function Applications({
         key={event.id + (vista ?? "pending") + (solicitud ?? "")}
         eventId={event.id}
         capacity={event.capacity}
-        locked={["active", "closed"].includes(league.data?.state) || ["cancelled", "finished"].includes(event.status)}
+        identityLocked={["active", "closed"].includes(league.data?.state)}
+        locked={["cancelled", "finished"].includes(event.status)}
         roster={rosterSettings(event.competition_setup)}
         open={event.registration_status === "open"}
         items={result.data as Application[]}

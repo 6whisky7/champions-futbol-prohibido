@@ -73,3 +73,169 @@
 @media (prefers-reduced-motion: reduce) {
   .draw-wheel[data-spin], .roulette-reveal { animation: none; }
 }
+
+.match-arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+@media (min-width: 1050px) {
+  .match-arena {
+    grid-template-columns: minmax(0, 3.25fr) minmax(12.5rem, 1fr);
+  }
+}
+
+.match-arena > * { min-width: 0; }
+.match-arena .clock-board, .match-arena .mini-standings { margin: 0; }
+.match-lineups, .match-prepare { text-align: start; min-width: 0; }
+.match-lineups h3, .match-prepare h3 { margin: 0 0 .35rem; }
+.match-lineup-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .85rem;
+}
+.match-lineup-team {
+  border-top: 1px solid var(--border, #607899);
+  padding-block-start: .65rem;
+  min-width: 0;
+}
+.match-lineup-team h4 { margin: 0 0 .45rem; overflow-wrap: anywhere; }
+.roster-lineup-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .35rem;
+  margin: 0;
+}
+.roster-lineup-compact .roster-role { margin: .35rem 0; }
+.roster-lineup-compact .roster-starters,
+.roster-lineup-compact .roster-substitute {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.roster-lineup-compact .roster-starters ul,
+.roster-lineup-compact .roster-substitute ul { grid-template-columns: minmax(0, 1fr); max-width: none; }
+.roster-lineup-compact ul li {
+  background: var(--surface, #091326);
+  grid-template-columns: minmax(0, 1fr);
+  gap: .15rem;
+  overflow-wrap: anywhere;
+  padding: .55rem .7rem;
+}
+.roster-lineup-compact .roster-initial { display: none; }
+.roster-lineup-compact li > :is(span, small, strong) { grid-column: 1; }
+.roster-lineup-compact li > span:not(.roster-initial) { font-size: .875rem; }
+
+.match-review-warning {
+  display: grid;
+  gap: .35rem;
+  text-align: start;
+  border: 1px solid #a88642;
+  padding: .65rem .8rem;
+  border-radius: .5rem;
+  color: #f2ce83;
+}
+.match-prepare {
+  border-top: 1px solid var(--border, #607899);
+  padding-block-start: 1rem;
+}
+.match-prepare [aria-pressed="true"] { background: #213a58; border-color: #a7ceff; }
+.review-actions, .roster-player-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.review-actions > :is(a, button), .roster-player-actions > button { min-height: 44px; max-width: 100%; }
+.review-reject { color: #ffb3b3; }
+.review-decision { margin-block: .75rem 1rem; max-width: 40rem; }
+.team-roster-editor { display: grid; gap: .6rem; margin-block: .85rem; min-width: 0; }
+.team-roster-editor h3 { margin: 0; overflow-wrap: anywhere; }
+.team-roster-editor fieldset { min-width: 0; }
+.roster-editor-controls {
+  display: grid;
+  gap: .6rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.roster-editor-controls legend { font-weight: 700; }
+.roster-editor-controls :is(input:not([type="checkbox"]), select, textarea) {
+  background: #091326;
+  color: #f3f6fc;
+  border: 1px solid #607899;
+  border-radius: .45rem;
+  padding: .45rem .55rem;
+  min-height: 2.75rem;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+}
+.roster-editor-controls label { display: grid; gap: .2rem; min-width: 0; }
+.team-roster-editor .action-link { justify-self: start; }
+.roster-editor-players { display: grid; gap: .65rem; }
+.roster-editor-players fieldset {
+  display: grid;
+  gap: .5rem;
+  padding: .6rem;
+  margin: 0;
+  border: 1px solid #4e6481;
+  border-radius: .5rem;
+}
+.roster-editor-fields, .roster-swap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  align-items: end;
+  gap: .6rem;
+}
+.roster-editor-controls .roster-replacement-confirm { display: flex; align-items: baseline; gap: .55rem; }
+.roster-replacement-confirm input { accent-color: #a7ceff; }
+
+.mini-standings {
+  padding: .88rem .75rem;
+  background: #091326;
+  border: 1px solid #4c6380;
+  border-radius: .65rem;
+}
+.mini-standings > h2 { margin: 0 0 .55rem; font-size: 1.3rem; line-height: 1; }
+.mini-standing-labels, .mini-standing-list li {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) minmax(2.6ch, max-content) 2.5ch;
+  gap: .38rem;
+  align-items: center;
+}
+.mini-standing-labels {
+  white-space: nowrap;
+  padding: 0 .28rem .25rem;
+  color: #b5c3d9;
+  font-size: .75rem;
+}
+.mini-standing-list {
+  position: relative;
+  max-height: 19.5rem;
+  overflow: auto;
+  padding: 0;
+  margin: 0 0 .55rem;
+  list-style: none;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.mini-standing-list li {
+  min-height: 2.25rem;
+  border-top: 1px solid #2d435e;
+  padding: .2rem .28rem;
+}
+.mini-standing-list li[data-match-team="true"] { background: #172c47; }
+.mini-standing-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-standing-list strong, .mini-standing-pos { text-align: end; }
+.mini-standing-change { display: flex; align-items: center; justify-content: flex-end; font-size: .75rem; color: #b5c3d9; }
+.mini-standing-change svg { flex: none; }
+.mini-standing-change[data-direction="up"] { color: #9cd9c0; }
+.mini-standing-change[data-direction="down"] { color: #ffb3b3; }
+.mini-standing-match { display: grid; gap: .15rem; overflow-wrap: anywhere; font-size: .875rem; margin: 0 0 .5rem; }
+.mini-standings > a { display: inline-block; padding-block: .45rem; font-size: .875rem; }
+
+.next-match h2 span { white-space: nowrap; }

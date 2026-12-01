@@ -75,6 +75,7 @@ export function useMatchFeed<T extends Timed>(
     wake();
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
+    window.addEventListener("cfp-team-refresh", wake);
     window.addEventListener("offline", disconnect);
     return () => {
       disposed = true;
@@ -82,6 +83,7 @@ export function useMatchFeed<T extends Timed>(
       running?.abort();
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
+      window.removeEventListener("cfp-team-refresh", wake);
       window.removeEventListener("offline", disconnect);
     };
   }, [url, frequent, activeInterval, idleInterval]);
