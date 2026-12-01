@@ -1,97 +1,75 @@
 "use client";
-import { memberRole, type Application, type RosterSettings } from "@/lib/applications";
+
+import { useState } from "react";
+import { memberRole, type Application, type MemberChecks, type RosterSettings, type SavedChecks } from "@/lib/applications";
+import { saveRequirements } from "@/app/admin/solicitudes/actions";
+import { notifyTeamUpdate } from "./team-update";
+
 const keys = [
-  { key: "follow", label: "Seguimiento" },
+  { key: "follow", label: "Seguir en TikTok" },
   { key: "group", label: "La Chapizza" },
   { key: "friend", label: "Amistad Roblox" },
 ] as const;
-export function RequirementChecks({
-  application: a,
-  disabled,
-  roster,
-  save,
-}: {
-  application: Application;
-  disabled: boolean;
-  roster: RosterSettings;
-  save: (member: number, key: string, checked: boolean) => void;
+const empty = (checked: boolean): MemberChecks => ({ follow: checked, group: checked, friend: checked });
+
+export function RequirementChecks({ application: a, eventId, roster, onSaved, readOnly }: {
+  application: Application; eventId: string; roster: RosterSettings; onSaved: (result: SavedChecks) => void; readOnly: boolean;
 }) {
+  const [draft, setDraft] = useState<{ revision: number; checks: MemberChecks[] }>();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const canCheck = !readOnly && (a.state === "pending" || a.state === "approved") && !a.anonymized_at;
   const detailed = a.member_checks?.length === a.payload.members.length;
-  const completed = (a.member_checks ?? []).reduce(
-      (sum, m) => sum + keys.filter((k) => m[k.key] === true).length,
-      0,
-    ),
-    total = a.payload.members.length * 3;
-  const players = (a.member_checks ?? []).filter((m) =>
-    keys.every((k) => m[k.key] === true),
-  ).length;
-  return (
-    <section className="requirement-checks">
-      <h4>Revisión por integrante</h4>
-      {detailed && (
-        <p>
-          <strong>
-            {players} de {a.payload.members.length} jugadores con sus 3
-            requisitos revisados.
-          </strong>
-        </p>
-      )}
-      <p>
-        {detailed || !a.requirements_checked
-          ? `${completed} de ${total} comprobaciones; ${a.payload.members.length} jugadores × 3 requisitos.`
-          : "Revisión global anterior registrada; no hay desglose individual. Se conserva la aprobación existente."}
-      </p>
-      <p>
-        La confirmación del capitán es una comprobación adicional del equipo:{" "}
-        <strong>{a.captain_confirmed ? "Confirmada" : "Pendiente"}</strong>.
-      </p>
-      {!detailed && a.requirements_checked && a.state !== "pending" ? (
-        <p>
-          Los controles individuales se registrarán en nuevas revisiones; no se
-          inventa un historial retroactivo.
-        </p>
-      ) : (
-        a.payload.members.map((m, i) => (
-          <fieldset key={m.roblox}>
-            <legend>
-              {m.roblox} · {memberRole(i, roster)}
-              {String(i) === a.payload.captain ? " · Capitán" : ""}
-            </legend>
-            <div className="requirement-grid">
-              {keys.map((k) => {
-                const done = a.member_checks?.[i]?.[k.key] === true;
-                return (
-                  <label
-                    key={k.key}
-                    className={
-                      done ? "requirement-done" : "requirement-pending"
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={done}
-                      disabled={disabled || a.state !== "pending"}
-                      onChange={(e) => save(i, k.key, e.target.checked)}
-                    />
-                    <span>
-                      {k.label}
-                      <small>{done ? "Revisado" : "Pendiente"}</small>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-        ))
-      )}
-      {a.state === "pending" && (
-        <p className="admin-note">
-          Añade el motivo de revisión para guardar cada cambio. «Marcar
-          requisitos revisados» declara que verificaste las {total}{" "}
-          comprobaciones de toda la plantilla; no es una aprobación por
-          excepción.
-        </p>
-      )}
-    </section>
-  );
+  const stored = a.payload.members.map((_, i) => a.member_checks?.[i] ?? empty(a.requirements_checked));
+  const checks = draft?.checks ?? stored;
+  const stale = draft && draft.revision !== a.review_version;
+  const completed = checks.reduce((sum, m) => sum + keys.filter((k) => m[k.key]).length, 0);
+
+  function change(next: MemberChecks[]) {
+    setDraft({ revision: draft?.revision ?? a.review_version, checks: next });
+    setStatus("");
+  }
+  async function save() {
+    if (!draft || busy) return;
+    setBusy(true);
+    try {
+      const response = await saveRequirements(a.id, draft.revision, draft.checks);
+      if (response.result) {
+        onSaved(response.result);
+        setDraft(undefined);
+        setStatus("Comprobaciones guardadas.");
+        notifyTeamUpdate(eventId);
+      } else setStatus(response.error);
+    } catch {
+      setStatus("No se pudo confirmar el guardado. Tus marcas siguen aquí.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="requirement-checks">
+    <h4>Revisión por integrante</h4>
+    <p className="admin-note">Registra solo lo que ya comprobaste. Seguir Whisky ZC en Kick es opcional.</p>
+    {!detailed && a.requirements_checked && !draft && <p className="admin-note">Revisión global anterior. Puedes registrar el detalle si compruebas cada cuenta.</p>}
+    {stale && <p role="status">La ficha cambió en otra ventana. Descarta las marcas para revisar la versión actual.</p>}
+    {canCheck && !stale && <div className="review-actions">
+      <button type="button" className="trophy-button" disabled={busy} onClick={() => change(checks.map(() => empty(true)))}>Marcar todas</button>
+      <button type="button" className="trophy-button" disabled={busy} onClick={() => change(checks.map(() => empty(false)))}>Desmarcar todas</button>
+    </div>}
+    <p><strong>{completed} de {checks.length * keys.length}</strong> comprobaciones {draft ? "marcadas para guardar" : "registradas"}.</p>
+    {a.payload.members.map((member, i) => <fieldset key={i} disabled={!canCheck || busy || Boolean(stale)}>
+      <legend>{member.roblox} · {memberRole(i, roster)}{String(i) === a.payload.captain ? " · Capitán" : ""}</legend>
+      <div className="requirement-grid">
+        {keys.map(({ key, label }) => <label key={key} className={(checks[i]?.[key] ?? false) ? "requirement-done" : "requirement-pending"}>
+          <input type="checkbox" checked={checks[i]?.[key] ?? false} onChange={(event) => change(checks.map((m, row) => row === i ? { ...m, [key]: event.target.checked } : m))} />
+          <span>{label}<small>{(checks[i]?.[key] ?? false) ? "Revisado" : "Pendiente"}</small></span>
+        </label>)}
+      </div>
+    </fieldset>)}
+    {canCheck && draft && <div className="review-actions">
+      <button type="button" className="action-link" disabled={busy} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar comprobaciones"}</button>
+      <button type="button" className="trophy-button" disabled={busy} onClick={() => { setDraft(undefined); setStatus(""); }}>Descartar cambios</button>
+    </div>}
+    {status && <p role="status">{status}</p>}
+  </section>;
 }

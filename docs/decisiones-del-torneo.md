@@ -1,6 +1,6 @@
 # Decisiones de Champions Fútbol Prohibido
 
-Acuerdos confirmados por el organizador, actualizados al 15 de noviembre de 2026. Este archivo conserva las reglas vigentes y distingue los procedimientos todavía por aprobar. Las correcciones más recientes tienen prioridad sobre versiones anteriores del Word. Las propuestas del asistente que no fueron aceptadas no constituyen reglas. La conservación de seis meses reemplaza los plazos 30/90 días registrados en la revisión del 31 de octubre.
+Acuerdos confirmados por el organizador, actualizados al 1 de diciembre de 2026. Este archivo conserva las reglas vigentes y distingue los procedimientos todavía por aprobar. Las correcciones más recientes tienen prioridad sobre versiones anteriores del Word. Las propuestas del asistente que no fueron aceptadas no constituyen reglas. La conservación de seis meses reemplaza los plazos 30/90 días registrados en la revisión del 31 de octubre.
 
 La etapa actual incorpora configuración de eventos, acceso del propietario, inscripción pública, revisión de equipos y lista de espera. La competición incorpora sorteo conjunto, calendario, resultados y clasificación de liguilla, eliminatorias completas y cierre por campeón. Las decisiones nuevas sobre reservas, cierre y promoción sustituyen las dudas anteriores de este documento.
 
@@ -13,7 +13,7 @@ La etapa actual incorpora configuración de eventos, acceso del propietario, ins
 - Si el equipo comenzó con dos, su tercer titular inscrito puede incorporarse tarde, siempre que no haya sido reemplazado por el suplente. No puede haber cuatro jugadores activos.
 - El mismo jugador que se desconectó sí puede regresar. El suplente no puede incorporarse con el partido ya empezado para cubrir una desconexión.
 - Se necesitan al menos dos jugadores para comenzar. Una vez iniciado, se permite continuar con uno.
-- Las correcciones y los cambios de plantilla se tramitan mediante el administrador antes del cierre de inscripciones. Después, los integrantes quedan fijados.
+- El propietario puede corregir la plantilla o incorporar reemplazos antes de un partido pendiente, incluso con las inscripciones cerradas y la liguilla en desarrollo. La plaza y los equipos del calendario se mantienen. Los cambios no modifican alineaciones fijadas ni habilitan sustituciones dentro de un partido iniciado.
 
 ## Formatos y liguilla
 

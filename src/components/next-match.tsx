@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { VisitorTime } from "./visitor-time";
 import type { PublicMatch } from "@/lib/public-matches";
-export function NextMatch({ eventId, match, compact=false }: { eventId: string; match: PublicMatch | null; compact?:boolean }) {
+export function NextMatch({ eventId, match, compact=false, onMatchPage=false }: { eventId: string; match: PublicMatch | null; compact?:boolean; onMatchPage?:boolean }) {
   const [clock, setClock] = useState<number | null>(null);
   useEffect(() => {
     if (!match?.scheduled_at) return;
@@ -17,6 +17,6 @@ export function NextMatch({ eventId, match, compact=false }: { eventId: string; 
     {match?.scheduled_at ? <><h2>{match.homeName} <span>contra</span> {match.awayName}</h2><p>{match.phase}</p>
       <p><VisitorTime date={match.scheduled_at} /></p>
       <p className="match-countdown" aria-live="off">{countdown}</p>
-      <div className="admin-tabs"><Link className="action-link" href={`/eventos/${eventId}/partidos/${match.id}`}>Ver partido</Link><a className="trophy-button" href={`/eventos/${eventId}/partidos/${match.id}/calendario`}>Añadir a mi calendario (.ics)</a></div><p className="admin-note">La descarga no se sincroniza automáticamente. Revisa aquí los cambios de horario; la cuenta regresiva no inicia el partido ni la espera de cinco minutos.</p></> : <><h2>Horario por confirmar</h2><p>El organizador todavía no ha programado un próximo partido con ambos equipos definidos. Consulta el calendario para ver los cruces confirmados.</p><Link href={`/eventos/${eventId}/calendario`}>Consultar calendario</Link></>}
+      <div className="admin-tabs">{!onMatchPage && <Link className="action-link" href={`/eventos/${eventId}/partidos/${match.id}`}>Ver partido</Link>}<a className="trophy-button" href={`/eventos/${eventId}/partidos/${match.id}/calendario`}>Añadir a mi calendario (.ics)</a></div><p className="admin-note">La descarga no se sincroniza automáticamente. Revisa aquí los cambios de horario; la cuenta regresiva no inicia el partido ni la espera de cinco minutos.</p></> : <><h2>Horario por confirmar</h2><p>El organizador todavía no ha programado un próximo partido con ambos equipos definidos. Consulta el calendario para ver los cruces confirmados.</p><Link href={`/eventos/${eventId}/calendario`}>Consultar calendario</Link></>}
   </section>;
 }

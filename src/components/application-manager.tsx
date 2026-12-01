@@ -1,19 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Occupancy } from "./occupancy";
 import { ExpiryTime } from "./expiry-time";
 import { RosterLineup } from "./roster-lineup";
 import { SaveStatus } from "./save-status";
-import { ApplicationForm } from "./application-form";
+import { TeamRosterEditor } from "./team-roster-editor";
+import { TeamIdentityEditor } from "./team-identity-editor";
+import { listenTeamUpdates, notifyTeamUpdate } from "./team-update";
 import Image from "next/image";
 import { crests } from "@/lib/crests";
-import { type Application, type RosterSettings, stateLabels } from "@/lib/applications";
-import {
-  editTeam,
-  reviewApplication,
-  setRequirement,
-} from "@/app/admin/solicitudes/actions";
+import { type Application, type RosterSettings, type SavedChecks, stateLabels } from "@/lib/applications";
+import { reviewApplication } from "@/app/admin/solicitudes/actions";
 import { RequirementChecks } from "@/components/requirement-checks";
 const actionLabels: Record<string, string> = {
   test_fixture: "Plantilla admitida para ensayo privado",
@@ -24,6 +22,10 @@ const actionLabels: Record<string, string> = {
   reject: "Solicitud rechazada",
   correct: "Datos corregidos",
   edit_team: "Ficha del equipo actualizada",
+  edit_member: "Datos de integrante corregidos",
+  replace_member: "Plantilla modificada",
+  swap_roles: "Titular y suplente intercambiados",
+  change_captain: "Capitán cambiado",
   promote: "Promoción desde espera",
   pending: "Solicitud recibida",
   waiting: "Ingreso a espera",
@@ -43,6 +45,7 @@ export function ApplicationManager({
   capacity,
   open,
   locked,
+  identityLocked,
   roster,
   initialFilter = "pending",
   initialSelected,
@@ -52,6 +55,7 @@ export function ApplicationManager({
   capacity: number;
   open: boolean;
   locked: boolean;
+  identityLocked: boolean;
   roster: RosterSettings;
   initialFilter?: string;
   initialSelected?: string;
@@ -63,22 +67,41 @@ export function ApplicationManager({
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [editing, setEditing] = useState(false),
-    [editRevision, setEditRevision] = useState(0);
+    [decisionPanel, setDecisionPanel] = useState<"reject" | "promote">(),
+    [editingIdentity, setEditingIdentity] = useState(false);
   const router = useRouter();
+  useEffect(() => listenTeamUpdates(eventId, () => router.refresh()), [eventId, router]);
+  useEffect(() => {
+    if (!selected) return;
+    function refresh() { if (!document.hidden) router.refresh(); }
+    const timer = window.setInterval(refresh, 8000);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router, selected]);
   const pending = items.filter((a) => a.state === "pending").length,
     approved = items.filter((a) => a.state === "approved").length;
-  const a = items.find((a) => a.id === selected);
+  const [savedChecks, setSavedChecks] = useState<SavedChecks>();
+  const selectedItem = items.find((item) => item.id === selected);
+  const a = selectedItem && savedChecks?.id === selectedItem.id && savedChecks.review_version > selectedItem.review_version
+    ? { ...selectedItem, ...savedChecks } : selectedItem;
   const canEdit = Boolean(a && !locked && !a.anonymized_at && ["waiting", "pending", "approved"].includes(a.state));
   async function act(decision: string) {
     if (!a) return;
     setBusy(true);
     setMessage("");
     try {
-      const result = await reviewApplication(a.id, decision, reason);
+      const result = await reviewApplication(a.id, decision, a.review_version, decision === "reject" || decision === "promote" ? reason : "");
       setMessage(result);
       if (result === "Guardado.") {
         router.refresh();
-        window.dispatchEvent(new Event("cfp-admin-refresh"));
+        notifyTeamUpdate(eventId);
+        setDecisionPanel(undefined);
+        setReason("");
       }
     } catch {
       setMessage(
@@ -165,6 +188,8 @@ export function ApplicationManager({
                     setReason("");
                     setMessage("");
                     setEditing(false);
+                    setEditingIdentity(false);
+                    setDecisionPanel(undefined);
                   }}
                 >
                   Revisar {a.payload.name}
@@ -194,6 +219,52 @@ export function ApplicationManager({
             {stateLabels[a.state]} · Solicitud del {formatTime(a.created_at)}
           </p>
           <Image src={"/escudos-mini/" + a.payload.crest + ".png"} width={84} height={84} alt="Escudo del equipo" unoptimized />
+          {!locked && <div className="review-actions" aria-label="Acciones de la solicitud">
+            {a.state === "pending" && <button type="button" className="action-link" data-action="approve"
+              disabled={busy || !a.captain_confirmed || !a.requirements_checked || !a.member_checks?.every((m) => m.follow && m.group && m.friend) || a.member_checks?.length !== a.payload.members.length}
+              onClick={() => void act("approve")}>Aprobar solicitud</button>}
+            {["pending", "waiting"].includes(a.state) && <button type="button" className="trophy-button review-reject"
+              data-action="reject" disabled={busy} aria-expanded={decisionPanel === "reject"}
+              onClick={() => { setEditing(false); setReason(""); setDecisionPanel(decisionPanel === "reject" ? undefined : "reject"); }}>
+              Rechazar solicitud
+            </button>}
+            {canEdit && <button type="button" className="trophy-button" aria-expanded={editing}
+              onClick={() => { setDecisionPanel(undefined); setEditingIdentity(false); setEditing(!editing); }}>
+              {editing ? "Cerrar editor" : "Editar plantilla"}
+            </button>}
+            {a.state === "waiting" && <button type="button" className="trophy-button" disabled={busy || !open}
+              onClick={() => { setEditing(false); setReason(""); setDecisionPanel("promote"); }}>Promover y reservar plaza</button>}
+          </div>}
+          {decisionPanel && !locked && <form className="event-form review-decision" onSubmit={(event) => {
+            event.preventDefault();
+            if (reason.trim().length >= 3) void act(decisionPanel);
+          }}>
+            <label htmlFor="review-reason">{decisionPanel === "reject" ? "Motivo del rechazo" : "Motivo de la promoción"} (privado)</label>
+            <textarea id="review-reason" autoFocus value={reason} minLength={3} maxLength={1000} required
+              onChange={(event) => setReason(event.target.value)} />
+            {decisionPanel === "reject" && <p className="admin-note">El rechazo libera las reservas de esta solicitud.</p>}
+            <div className="review-actions">
+              <button type="button" className="trophy-button" onClick={() => setDecisionPanel(undefined)}>Cancelar</button>
+              <button type="submit" className="action-link" disabled={busy || reason.trim().length < 3}>
+                {decisionPanel === "reject" ? "Confirmar rechazo" : "Confirmar promoción"}
+              </button>
+            </div>
+          </form>}
+          <SaveStatus busy={busy} message={message} />
+          {editing && canEdit && <TeamRosterEditor key={a.id} eventId={eventId} team={a} roster={roster} onSaved={() => {
+            setEditing(false);
+            setMessage("Plantilla actualizada. Revisa las cuentas nuevas o corregidas.");
+            router.refresh();
+          }} />}
+          {canEdit && !identityLocked && !editing && !decisionPanel && <>
+            <button type="button" className="trophy-button" aria-expanded={editingIdentity}
+              onClick={() => setEditingIdentity(!editingIdentity)}>{editingIdentity ? "Cerrar datos del equipo" : "Editar nombre o escudo"}</button>
+            {editingIdentity && <TeamIdentityEditor key={a.id} eventId={eventId} application={a} onSaved={() => {
+              setEditingIdentity(false);
+              setMessage("Datos del equipo actualizados.");
+              router.refresh();
+            }} />}
+          </>}
           <h3>Jugadores</h3>
           <RosterLineup
             members={a.payload.members.map((m, i) => ({
@@ -208,8 +279,7 @@ export function ApplicationManager({
           <h3>Requisitos</h3>
           {a.state === "pending" && (
             <p className="admin-note">
-              Para aprobar: confirma al capitán, revisa los requisitos de toda
-              la plantilla y añade el motivo de la decisión.
+              Para aprobar, confirma al capitán y guarda la revisión de los requisitos de toda la plantilla.
             </p>
           )}
           <p>
@@ -225,132 +295,19 @@ export function ApplicationManager({
               : "Revisar a todos: seguimiento, La Chapizza y amistad con SOYWHYSKY"}
           </p>
           </>}
-          <div className="event-form">
-            <label htmlFor="review-reason">
-              Motivo o evidencia de la revisión (privado)
-            </label>
-            <textarea
-              id="review-reason"
-              value={reason}
-              minLength={3}
-              maxLength={1000}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </div>
-          {!a.history.some(h => h.action === "test_fixture") && <RequirementChecks
+          {!locked && !a.captain_confirmed && (a.state === "pending" || a.roster_review_pending) && (
+            <button type="button" className="trophy-button" disabled={busy} onClick={() => void act("confirm")}>
+              Confirmar capitán desde su cuenta declarada
+            </button>
+          )}
+          {!a.history.some((item) => item.action === "test_fixture") && <RequirementChecks
+            key={a.id}
             application={a}
+            eventId={eventId}
+            readOnly={locked}
             roster={roster}
-            disabled={busy || reason.trim().length < 3}
-            save={(i, k, checked) => {
-              setBusy(true);
-              void setRequirement(a.id, i, k, checked, reason)
-                .then((result) => {
-                  setMessage(result);
-                  if (result === "Comprobación guardada.") {
-                    router.refresh();
-                    window.dispatchEvent(new Event("cfp-admin-refresh"));
-                  }
-                })
-                .catch(() =>
-                  setMessage(
-                    "No se pudo confirmar el guardado. Conserva los campos y consulta el estado antes de repetir.",
-                  ),
-                )
-                .finally(() => setBusy(false));
-            }}
-          />
-          }
-          <div className="admin-tabs">
-            {a.state === "pending" && (
-              <>
-                {!a.captain_confirmed && <button
-                  className="action-link"
-                  disabled={busy || reason.trim().length < 3}
-                  onClick={() => void act("confirm")}
-                >
-                  Confirmar capitán
-                </button>}
-                {a.captain_confirmed && !a.requirements_checked && <button
-                  className="action-link"
-                  disabled={busy || reason.trim().length < 3}
-                  onClick={() => void act("requirements")}
-                >
-                  Marcar requisitos revisados
-                </button>}
-                {a.captain_confirmed && a.requirements_checked && <button
-                  className="action-link"
-                  disabled={
-                    busy ||
-                    reason.trim().length < 3 ||
-                    !a.captain_confirmed ||
-                    !a.requirements_checked ||
-                    a.member_checks?.length !== a.payload.members.length ||
-                    !a.member_checks.every(
-                      (m) => m.follow && m.group && m.friend,
-                    )
-                  }
-                  onClick={() => void act("approve")}
-                >
-                  Aprobar equipo
-                </button>}
-              </>
-            )}
-            {a.state === "waiting" && (
-              <button
-                className="action-link"
-                disabled={busy || !open || reason.trim().length < 3}
-                onClick={() => void act("promote")}
-              >
-                Promover y reservar plaza
-              </button>
-            )}
-          </div>
-          <details className="guided-options">
-            <summary>Rechazar solicitud o editar equipo</summary>
-            <p className="admin-note">Rechazar libera la plaza, el nombre, los jugadores y el escudo.</p>
-            {["waiting", "pending", "approved"].includes(a.state) && (
-              <>
-                <button
-                  className="trophy-button"
-                  disabled={busy || locked || reason.trim().length < 3}
-                  data-action="reject"
-                  onClick={() => void act("reject")}
-                >
-                  Rechazar y liberar reservas
-                </button>
-                <button
-                  className="trophy-button"
-                  disabled={!canEdit}
-                  onClick={() => { setEditRevision(a.review_version); setEditing(!editing); }}
-                >
-                  {editing ? "Cerrar editor" : "Editar equipo"}
-                </button>
-              </>
-            )}
-          </details>
-          <SaveStatus busy={busy} message={message} />
-          {!open && <p>Inscripciones cerradas. La espera se mantiene; la edición autorizada puede hacerse antes de confirmar la liguilla.</p>}
-          {locked && <p>La edición ha fijado sus equipos. Se conservan los datos deportivos y las plantillas históricas.</p>}
-          {editing && canEdit && <>
-            <p className="admin-note">Indica el motivo arriba. Un reemplazo o cambio de capitán puede requerir revisar de nuevo el equipo. Las inscripciones mantienen su estado.</p>
-            <ApplicationForm
-              key={a.id}
-              eventId={eventId}
-              roster={roster}
-              reserved={[]}
-              initial={a.payload}
-              onSave={async (payload) => {
-                const result = await editTeam(eventId, a.id, payload, editRevision, reason);
-                if (result === "Guardado.") {
-                  setEditing(false);
-                  setMessage("Equipo actualizado. Si hay nuevas cuentas, revisa los requisitos pendientes.");
-                  router.refresh();
-                  window.dispatchEvent(new Event("cfp-admin-refresh"));
-                }
-                return result;
-              }}
-            />
-          </>}
+            onSaved={(result) => { setSavedChecks(result); router.refresh(); }}
+          />}
           <details className="guided-options">
             <summary>Historial privado</summary>
             {a.payload.number && <p className="admin-note">Número de equipo guardado en la solicitud anterior: {a.payload.number}</p>}
@@ -364,7 +321,7 @@ export function ApplicationManager({
             {a.history.map((h, i) => (
               <li key={i}>
                 {formatTime(h.at)} · {actionLabels[h.action] ?? h.action} ·{" "}
-                {h.reason}
+                {h.reason || "Cambio de plantilla"}
                 {h.actor && (
                   <details>
                     <summary>Quién realizó la acción</summary>

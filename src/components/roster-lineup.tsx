@@ -1,6 +1,8 @@
 export function RosterLineup({
   members,
+  compact = false,
 }: {
+  compact?: boolean;
   members: {
     roblox: string;
     role: string;
@@ -15,17 +17,17 @@ export function RosterLineup({
         {m.roblox.slice(0, 1).toUpperCase()}
       </span>
       <strong>{m.roblox}{m.number && <span className="roster-number">Nº {m.number}</span>}</strong>
-      <span>
-        {m.role}
+      {(!compact || m.captain) && <span>
+        {!compact && m.role}
         {m.captain && <span className="captain-mark">C · Capitán</span>}
-      </span>
-      {m.tiktok && <small>TikTok privado: {m.tiktok}</small>}
+      </span>}
+      {m.tiktok && <small>TikTok: {m.tiktok}</small>}
     </li>
   );
   return (
-    <div className="roster-lineup">
+    <div className={"roster-lineup" + (compact ? " roster-lineup-compact" : "")}>
       <div className="roster-starters" role="group" aria-label="Titulares">
-        <p className="roster-role">{members.filter((m) => m.role !== "Suplente").length} titulares · sin posiciones asignadas</p>
+        <p className="roster-role">{compact ? "Titulares" : members.filter((m) => m.role !== "Suplente").length + " titulares · sin posiciones asignadas"}</p>
         <ul>{members.filter((m) => m.role !== "Suplente").map(card)}</ul>
       </div>
       <div className="roster-substitute" role="group" aria-label="Suplentes">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PublicMatchClock } from "@/components/public-match-clock";
-import type { CompetitionFeed } from "@/lib/live";
+import type { MatchDetailFeed } from "@/lib/match-lineups";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { publicCompetition } from "@/lib/public-competition";
@@ -47,13 +47,13 @@ export default async function MatchPage({ params }: Props) {
     d = await publicCompetition(id),
     m = d?.matches.find((x) => x.id === matchId);
   if (!d || !m) notFound();
-  const client = await createClient(),
-    { data: evidence, error: evidenceError } = await client.rpc(
-      "cfp_public_evidence",
-      { e: id },
-    );
-  const feed = await client.rpc("cfp_match_feed", { e: id, scope: "score" });
-  const initial = (feed.data as CompetitionFeed | null) ?? { now: new Date().toISOString(), live: null };
+  const client = await createClient();
+  const [evidenceResult, feed] = await Promise.all([
+    client.rpc("cfp_public_evidence", { e: id }),
+    client.rpc("cfp_match_detail", { e: id, mid: matchId, admin: false }),
+  ]);
+  const { data: evidence, error: evidenceError } = evidenceResult;
+  const initial = (feed.data as MatchDetailFeed | null) ?? { now: new Date().toISOString(), live: null };
   const clip = !evidenceError
     ? (evidence as { match_id: string; url: string }[] | null)?.find(
         (x) => x.match_id === m.id,
@@ -68,8 +68,8 @@ export default async function MatchPage({ params }: Props) {
           {d.event.name} · {m.phase}
         </p>
         <h1>Detalle del partido</h1>
-        <PublicMatchClock eventId={id} initial={initial} matchId={m.id}
-          pendingTools={unresolved(m.kind) ? <NextMatch eventId={id} match={m} /> : undefined}
+        <PublicMatchClock eventId={id} initial={initial} matchId={m.id} homeId={m.home} awayId={m.away}
+          pendingTools={unresolved(m.kind) ? <NextMatch eventId={id} match={m} onMatchPage /> : undefined}
           fallback={{ home_name: m.homeName, away_name: m.awayName, home_crest: m.homeCrest ?? null,
             away_crest: m.awayCrest ?? null, kind: m.kind, hg: m.hg, ag: m.ag }} />
         {m.reprogrammed && <p>Partido reprogramado.</p>}

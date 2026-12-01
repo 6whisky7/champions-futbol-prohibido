@@ -7,17 +7,19 @@ export type ApplicationPayload = {
   captain: string;
   members: Member[];
 };
+export type MemberChecks = { follow: boolean; group: boolean; friend: boolean };
 export type Application = {
   id: string;
   created_at: string;
   review_version: number;
+  roster_review_pending?: boolean;
   anonymized_at?: string | null;
   payload: ApplicationPayload;
   state: string;
   expires_at: string | null;
   captain_confirmed: boolean;
   requirements_checked: boolean;
-  member_checks?: {follow:boolean;group:boolean;friend:boolean}[];
+  member_checks?: MemberChecks[];
   accepted_privacy_version?: string | null;
   accepted_privacy_at?: string | null;
   history: {
@@ -27,10 +29,12 @@ export type Application = {
     reason: string;
     before_payload?: ApplicationPayload;
     after_payload?: ApplicationPayload;
-    before_checks?: {follow:boolean;group:boolean;friend:boolean}[];
-    after_checks?: {follow:boolean;group:boolean;friend:boolean}[];
+    before_checks?: MemberChecks[];
+    after_checks?: MemberChecks[];
   }[];
 };
+export type SavedChecks = Pick<Application, "id" | "review_version" | "member_checks" | "requirements_checked" | "roster_review_pending">;
+
 export const stateLabels: Record<string, string> = {
   pending: "Pendiente",
   approved: "Aprobado",

@@ -1,47 +1,50 @@
 "use server";
+
 import { requireOwner } from "@/lib/owner";
 import { revalidatePath } from "next/cache";
-import { validateApplication } from "@/lib/application-validation";
-import { rosterSettings, type ApplicationPayload } from "@/lib/applications";
-export async function reviewApplication(
-  id: string,
-  decision: string,
-  reason: string,
-  p: ApplicationPayload | null = null,
-) {
+import type { Application, MemberChecks, SavedChecks } from "@/lib/applications";
+import type { RosterDraft } from "@/lib/match-lineups";
+
+export async function reviewApplication(id: string, decision: string, revision: number, reason = "") {
   const client = await requireOwner();
-  const { error } = await client.rpc("cfp_review_application", {
-    aid: id,
-    decision,
-    reason,
-    p,
+  const { error } = await client.rpc("cfp_review_application_versioned", {
+    aid: id, decision, expected: revision, reason,
   });
-  if (error) return error.message;
-  revalidatePath("/admin/solicitudes");
+  if (error) return error.code === "P0001" ? error.message : "No se pudo confirmar la decisión. Consulta el estado de la solicitud.";
+  revalidatePath("/admin", "layout");
   revalidatePath("/eventos", "layout");
   return "Guardado.";
 }
-export async function setRequirement(id:string,member_index:number,requirement:string,checked:boolean,reason:string){
-  const c=await requireOwner();
-  const {error}=await c.rpc("cfp_set_requirement",{aid:id,member_index,requirement,checked,reason});
-  if(error)return error.message;
-  revalidatePath("/admin/solicitudes");revalidatePath("/admin");
-  return "Comprobación guardada.";
+
+export async function saveRequirements(id: string, revision: number, checks: MemberChecks[]) {
+  const client = await requireOwner();
+  const { data, error } = await client.rpc("cfp_save_roster_checks", { aid: id, expected: revision, checks });
+  if (error || !data) return { error: error?.code === "P0001" ? error.message : "No se pudo confirmar el guardado. Puedes reintentar." };
+  revalidatePath("/admin", "layout");
+  return { result: data as SavedChecks };
 }
 
-
-export async function editTeam(eventId: string, id: string, payload: ApplicationPayload, revision: number, reason: string) {
+export async function editTeam(eventId: string, id: string, draft: RosterDraft, revision: number, requestId: string, matchId?: string, reason = "") {
   const client = await requireOwner();
-  if (![eventId, id].every((key) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)) ||
-    !Number.isInteger(revision) || revision < 0 || typeof reason !== "string" ||
-    reason.trim().length < 3 || reason.trim().length > 1000)
-    return "Indica un motivo y abre la versión vigente de la ficha.";
-  const event = await client.from("cfp_events").select("competition_setup").eq("id", eventId).maybeSingle();
-  if (!event.data || event.error) return "No se pudo comprobar la configuración de la edición.";
-  const issues = validateApplication(payload, { strictSpaces: false, roster: rosterSettings(event.data.competition_setup) });
-  if (issues.length) return issues[0].message;
-  const { error } = await client.rpc("cfp_edit_team", { e: eventId, aid: id, p: payload, expected: revision, reason: reason.trim() });
-  if (error) return error.code === "P0001" ? error.message : "No se pudo confirmar la corrección. Actualiza la ficha para comprobar el estado.";
+  const { error } = await client.rpc("cfp_save_team_roster", {
+    e: eventId, aid: id, mid: matchId ?? null, members: draft.members,
+    captain: draft.captain, origins: draft.origins, expected: revision, request_id: requestId, reason,
+  });
+  if (error) return error.code === "P0001" ? error.message : "No se pudo confirmar la corrección. Puedes reintentar el mismo guardado.";
+  revalidatePath("/admin", "layout");
+  revalidatePath("/eventos", "layout");
+  return "Guardado.";
+}
+
+export async function editTeamIdentity(eventId: string, id: string, revision: number, name: string, crest: string) {
+  const client = await requireOwner();
+  const { data, error: loadError } = await client.rpc("cfp_admin_applications", { e: eventId });
+  const current = (data as Application[] | null)?.find((application) => application.id === id);
+  if (loadError || !current || current.review_version !== revision) return "La ficha cambió. Abre la versión actual antes de guardar.";
+  const { error } = await client.rpc("cfp_edit_team", {
+    e: eventId, aid: id, p: { ...current.payload, name, crest }, expected: revision, reason: "Nombre o escudo corregidos",
+  });
+  if (error) return error.code === "P0001" ? error.message : "No se pudo confirmar el guardado.";
   revalidatePath("/admin", "layout");
   revalidatePath("/eventos", "layout");
   return "Guardado.";
