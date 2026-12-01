@@ -11,5 +11,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { data, error } = await client.rpc("cfp_match_feed", { e: id, scope });
   if (error) return new Response(null, { status: 503 });
   if (!data) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-  return Response.json(data, { headers: { "Cache-Control": "public, max-age=0, s-maxage=1" } });
+  return Response.json(data, { headers: { "Cache-Control": "no-store" } });
 }

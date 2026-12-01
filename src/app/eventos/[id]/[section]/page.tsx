@@ -3,7 +3,7 @@ import type { CompetitionFeed } from "@/lib/live";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { publicEventFilter } from "@/lib/events";
+import { publicEvent } from "@/lib/public-competition";
 import { PublicEventNavigation } from "@/components/public-event-navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -16,11 +16,9 @@ export default async function PublicCompetition({ params }: {
   const { id, section } = await params;
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
       !["calendario", "resultados", "clasificacion", "eliminatorias"].includes(section)) notFound();
-  const client = await createClient();
-  const { data: event, error } = await client.from("cfp_events").select("id,name").or(publicEventFilter)
-    .eq("id", id).in("status", ["published", "finished"]).maybeSingle();
-  if (error) throw new Error("No se pudo consultar el evento.");
+  const event = await publicEvent(id);
   if (!event) notFound();
+  const client = await createClient();
 
   const competition = await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" ? "bracket" : "competition" });
   if (competition.error || !competition.data) throw new Error("No se pudo consultar la competición.");

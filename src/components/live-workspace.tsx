@@ -22,9 +22,11 @@ import { LiveOwnerTools } from "@/components/live-owner-tools";
 export function LiveWorkspace({
   initial,
   admin,
+  publicAvailable = true,
 }: {
   initial: LiveDocument;
   admin?: LiveAdmin;
+  publicAvailable?: boolean;
 }) {
   const [doc, setDoc] = useState(initial),
     [selected, setSelected] = useState(
@@ -207,17 +209,18 @@ export function LiveWorkspace({
           ? "Propietario · los resultados oficiales requieren una confirmación separada."
           : "Ayudante de este evento · solo puedes editar el marcador de trabajo."}
       </p>
-      <nav className="admin-tabs" aria-label="Herramientas de LIVE">
-        <a href="#live-score">Marcador</a>
-        <a href="#live-wait">Espera</a>
+      <nav className="admin-tabs live-sections" aria-label="Herramientas de LIVE">
+        <a href="#live-control">Control de partidos</a>
         {doc.role === "owner" && (
           <>
-            <a href="#live-presentation">OBS y exportación</a>
-            <a href="#live-helpers">Ayudantes</a>
-            <a href="#live-evidence">Clip</a>
+            <a href="#live-presentation">Transmisión</a>
+            <a href="#live-helpers">Personal autorizado</a>
+            <a href="#live-history">Historial y evidencias</a>
           </>
         )}
       </nav>
+      <section id="live-control" className="live-tools-group" aria-labelledby="live-control-title">
+      <h2 id="live-control-title">Control de partidos</h2>
       <label className="live-match-selector" htmlFor="live-match">
         Partido
         <select
@@ -305,7 +308,11 @@ export function LiveWorkspace({
           ))}
         </div>
         {m.control && <MatchClock control={m.control} now={doc.now} received={null} />}
-        {editable && m.control && doc.role === "owner" && <Link className="action-link" href={"/admin/partidos/" + m.id + "?evento=" + e}>Abrir control del partido</Link>}
+        {editable && m.kind !== "blocked" && doc.role === "owner" && (
+          <Link className="action-link" href={"/admin/partidos/" + m.id + "?evento=" + e}>
+            {m.control ? "Abrir control del partido" : "Iniciar con cronómetro"}
+          </Link>
+        )}
         {editable && !m.control && (
           <Button
             variant="outline"
@@ -358,18 +365,19 @@ export function LiveWorkspace({
         act={act}
         official={official}
       />
+      </section>
       {doc.role === "owner" && (
         <section
           id="live-presentation"
           tabIndex={-1}
           className="admin-surface live-panel"
         >
-          <h2>Presentación pública</h2>
+          <h2>Herramientas de transmisión</h2>
           <p>
             OBS recibe solo datos públicos. El marcador provisional se
             identifica como trabajo; no muestra cuentas de ayudantes ni notas.
           </p>
-          <div className="live-obs-links">
+          {publicAvailable ? <div className="live-obs-links">
             {["marcador", "clasificacion", "cuadro"].map((view) => (
               <CopyObsLink
                 key={view}
@@ -383,13 +391,14 @@ export function LiveWorkspace({
                 }
               />
             ))}
-          </div>
-          <p className="admin-note">
-            Clasificación muestra doce equipos por página: añade ?pagina=2 al
+          </div> : <p>Las fuentes públicas requieren una edición visible por enlace.</p>}
+          {publicAvailable && <p className="admin-note">
+            Añade una fuente de navegador en OBS y pega el enlace de la vista que quieras transmitir. La
+            clasificación muestra doce equipos por página: añade ?pagina=2 al
             enlace para la siguiente. Para mostrar solo una ronda del cuadro
             añade ?ronda=1; repesca es ronda 0. Ajusta el tamaño de la fuente de
             navegador en OBS a tu composición.
-          </p>
+          </p>}
           <div className="admin-tabs">
             <Link href={`/eventos/${e}/revelacion`}>
               Revelación pública del calendario guardado
@@ -411,10 +420,12 @@ export function LiveWorkspace({
 }
 function CopyObsLink({ href, label }: { href: string; label: string }) {
   const [message, setMessage] = useState("");
+  const [preview, showPreview] = useState(false);
   return (
     <div>
+      <h3>{label}</h3>
       <Link href={href} target="_blank" rel="noopener noreferrer">
-        Abrir {label} para OBS
+        Abrir fuente de {label}
       </Link>
       <Button
         variant="outline"
@@ -431,6 +442,10 @@ function CopyObsLink({ href, label }: { href: string; label: string }) {
       >
         Copiar enlace de {label}
       </Button>
+      <details className="obs-preview" onToggle={(event) => showPreview(event.currentTarget.open)}>
+        <summary>Vista previa de {label.toLowerCase()}</summary>
+        {preview && <iframe src={href} title={"Vista previa OBS · " + label} loading="lazy" />}
+      </details>
       <p role="status">{message}</p>
     </div>
   );

@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   // Explicitly published, including for an owner following a public link.
   const events = await c
     .from("cfp_events")
-    .select("id,name,capacity,registration_status").or(publicEventFilter)
+    .select("id,name,capacity,registration_status").or(publicEventFilter).eq("public_visibility", "listed").neq("management_bucket", "trash")
     .eq("status", "published")
     .order("starts_at");
   if (events.error)
@@ -24,8 +24,10 @@ export async function GET(request: Request) {
   const options = (events.data ?? []).map(({ id, name }) => ({ id, name }));
   if (!selected)
     return Response.json({ events: options, selected: null }, { headers });
-  const e = events.data?.find((e) => e.id === selected);
-  if (!e)
+  const direct = await c.rpc("cfp_public_event", { e: selected });
+  if (direct.error) return Response.json({ error: "No pudimos consultar el evento." }, { status: 503, headers });
+  const e = direct.data;
+  if (!e || e.status !== "published")
     return Response.json(
       { error: "Evento no disponible." },
       { status: 404, headers },

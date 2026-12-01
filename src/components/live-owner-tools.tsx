@@ -36,7 +36,7 @@ export function LiveOwnerTools({
         tabIndex={-1}
         className="admin-surface live-owner-tools"
       >
-        <h2>Ayudantes del evento</h2>
+        <h2>Personal autorizado</h2>
         <p>
           Solo editan el marcador de trabajo de este evento publicado. No pueden
           convocar, guardar resultados oficiales, revisar solicitudes ni acceder
@@ -118,6 +118,8 @@ export function LiveOwnerTools({
         )}
         <p role="status">{message}</p>
       </section>
+      <section id="live-history" aria-labelledby="live-history-title" className="live-tools-group">
+      <h2 id="live-history-title">Historial y evidencias</h2>
       {match && (
         <EvidenceForm
           key={match.id}
@@ -126,7 +128,7 @@ export function LiveOwnerTools({
           initial={admin.evidence.find((x) => x.match_id === match.id)}
         />
       )}
-      <details id="live-history" className="admin-surface live-owner-tools">
+      <details className="admin-surface live-owner-tools">
         <summary>Historial privado de LIVE y permisos</summary>
         <button className="trophy-button" onClick={() => router.refresh()}>
           Actualizar historial privado
@@ -180,6 +182,7 @@ export function LiveOwnerTools({
           ))}
         </ul>
       </details>
+      </section>
     </>
   );
 }

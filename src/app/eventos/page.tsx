@@ -15,7 +15,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
   const client = await createClient();
   const [policy, { data, error }] = await Promise.all([
     client.rpc("cfp_registration_status"),
-    client.from("cfp_events").select(eventColumns).or(publicEventFilter)
+    client.from("cfp_events").select(eventColumns).or(publicEventFilter).eq("public_visibility", "listed").neq("management_bucket", "trash")
       .in("status", ["published", "finished"]).order("starts_at"),
   ]);
   const available = !policy.error && !!policy.data?.enabled && !!policy.data?.version;

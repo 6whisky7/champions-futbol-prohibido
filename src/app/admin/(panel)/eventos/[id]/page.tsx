@@ -27,6 +27,8 @@ export default async function EditEvent({
   if (error) throw new Error("No se pudo consultar el evento.");
   if (!data) return <main><SelectAdminEvent invalid /></main>;
   const event = data as TournamentEvent;
+  if (event.management_bucket === "trash") return <main className="admin-surface"><h2>Evento en papelera</h2>
+    <Link href={"/admin/eventos/" + id + "/gestion"}>Restaurar o consultar el historial</Link></main>;
   const [l, k] = await Promise.all([
     client.rpc("cfp_league_read", { e: id, admin: true }),
     client.rpc("cfp_knockout_read", { e: id, admin: true }),
@@ -45,7 +47,8 @@ export default async function EditEvent({
     registrationAllowed={privacy?.data?.enabled === true} rosterLocked={data.roster_locked} />;
   return (
     <main className="admin-editor">
-      <Link href="/admin/eventos">← Eventos</Link>
+      <nav className="admin-tabs" aria-label="Administración de la edición"><Link href="/admin/eventos">← Eventos</Link>
+        <Link href={"/admin/eventos/" + id + "/gestion"}>Visibilidad, archivo y copia</Link></nav>
       {(await searchParams).guardado && <p role="status">Evento guardado.</p>}
       {event.is_test && <p className="admin-note">Evento de prueba privado</p>}
       {event.status !== "cancelled" ? (
@@ -81,7 +84,7 @@ export default async function EditEvent({
         <nav className="admin-tabs" aria-label="Opciones del evento">
           <Link href={"/admin/solicitudes?evento=" + id + "&vista=approved"}>{event.is_test ? "Ver equipos del ensayo" : "Ver equipos aprobados"}</Link>
           {event.is_test && <Link href={"/admin/eventos/" + id + "/exportar"}>Exportar el ensayo</Link>}
-          {event.status === "published" && !event.is_test && <Link href={"/eventos/" + id}>Ver página pública</Link>}
+          {event.status === "published" && !event.is_test && event.public_visibility !== "private" && <Link href={"/eventos/" + id}>Ver página pública</Link>}
           <Link href={"/admin?evento=" + id + "&vista=actividad"}>Ver actividad de inscripciones</Link>
         </nav>
         {(!configIsNext || terminal) && wizard}

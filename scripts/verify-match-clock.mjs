@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { projectBracket, projectedTeam } from "../src/lib/league/project-bracket.ts";
 import { Client, cfg, fixture, owner, rejects } from "./knockout-fixture.mjs";
 
-assert.match(cfg.database, /^cfp_fases_5_6_/);
+assert.match(cfg.database, /^cfp_fases_(5_6|7_8)_/);
 const client = new Client(cfg);
 const query = (sql, args) => client.query(sql, args);
 const scalar = async (sql, args) => (await query(sql, args)).rows[0]?.v;

@@ -9,6 +9,8 @@ export function useMatchFeed<T extends Timed>(
   url: string,
   initial: T,
   frequent: (data: T) => boolean,
+  activeInterval = 1500,
+  idleInterval = 4500,
 ) {
   const [result, setResult] = useState<{ url: string; sample: TimedSample<T> }>();
   const [unavailable, setUnavailable] = useState(false);
@@ -27,7 +29,7 @@ export function useMatchFeed<T extends Timed>(
       const request = new AbortController();
       running = request;
       const sent = performance.now();
-      let delay = 4500;
+      let delay = idleInterval;
       try {
         const response = await fetch(url, { signal: request.signal, credentials: "same-origin" });
         if (response.status === 404) {
@@ -38,7 +40,7 @@ export function useMatchFeed<T extends Timed>(
         const data: T = await response.json();
         if (typeof data.now !== "string" || !Number.isFinite(Date.parse(data.now))) throw new Error("Hora de servidor inválida");
         if (request.signal.aborted || disposed) return;
-        delay = frequent(data) ? 1500 : 4500;
+        delay = frequent(data) ? activeInterval : idleInterval;
         if (data.now > latest) {
           latest = data.now;
           const received = (performance.now() + sent) / 2;
@@ -82,7 +84,7 @@ export function useMatchFeed<T extends Timed>(
       window.removeEventListener("online", wake);
       window.removeEventListener("offline", disconnect);
     };
-  }, [url, frequent]);
+  }, [url, frequent, activeInterval, idleInterval]);
 
   return { sample, offline, unavailable };
 }

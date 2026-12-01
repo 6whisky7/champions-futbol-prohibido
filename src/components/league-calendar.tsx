@@ -204,6 +204,9 @@ export function LeagueCalendar({
             {rounds.map((j) => <option key={j} value={j}>Jornada {j} de {data.rounds}</option>)}
           </select>
         </label>}
+        {data.state !== "preview" && <Link className="trophy-button" href={"/admin/eventos/" + eventId + "/jornadas?jornada=" + round}>
+          {pending.length ? "Revisar jornada" : "Finalizar jornada"}
+        </Link>}
         <button className="trophy-button" disabled={locked || round >= data.rounds} onClick={() => setRound(round + 1)}>Jornada siguiente</button>
       </nav>
       <section className="league-round" aria-label={"Partidos de la jornada " + round}>{rows(round)}</section>

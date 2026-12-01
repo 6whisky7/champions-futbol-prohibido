@@ -20,7 +20,7 @@ export async function submitApplication(e:string,p:ApplicationPayload,k:string,w
   if (Buffer.byteLength(raw_payload)>6000) return {error:"Revisa la longitud de los datos."};
   // Same canonical comparisons as SQL; the original JSON remains signed and stored unchanged.
   const c=await createClient();
-  const event = await c.from("cfp_events").select("competition_setup").eq("id", e).maybeSingle();
+  const event = await c.rpc("cfp_public_event", { e });
   if (event.error) return { error: uncertainMessage, uncertain: true };
   if (!event.data) return { error: "Las inscripciones están cerradas." };
   const issues=validateApplication(p,{strictSpaces:false,roster:rosterSettings(event.data.competition_setup)});

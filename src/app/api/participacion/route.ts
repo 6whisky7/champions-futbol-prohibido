@@ -16,7 +16,7 @@ export async function GET() {
     );
   const { data, error } = await client
     .from("cfp_events")
-    .select("id,name,capacity,registration_status").or(publicEventFilter)
+    .select("id,name,capacity,registration_status").or(publicEventFilter).eq("public_visibility", "listed").neq("management_bucket", "trash")
     .eq("status", "published")
     .order("starts_at");
   if (error)

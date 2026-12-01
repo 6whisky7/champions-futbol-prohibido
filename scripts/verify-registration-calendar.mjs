@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
 import { ingressArgs, unwrapIngress } from "./local-ingress.mjs";
 
-assert.match(cfg.database, /^cfp_fases_(3_4|5_6)_/);
+assert.match(cfg.database, /^cfp_fases_(3_4|5_6|7_8)_/);
 const c = new Client(cfg);
 await c.connect();
 const setup = {

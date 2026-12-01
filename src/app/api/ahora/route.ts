@@ -1,10 +1,17 @@
-import { publishedEvents, publicCompetition } from "@/lib/public-competition";
+import { publishedEvents, publicCompetition, publicEvent } from "@/lib/public-competition";
 import { nextPublicMatch } from "@/lib/public-matches";
 import { createClient } from "@/lib/supabase/server";
 import type { PublicLive } from "@/lib/live";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
-  const id = new URL(request.url).searchParams.get("evento"),
+  const query = new URL(request.url).searchParams;
+  if (query.get("vista") === "portada" && !query.has("evento")) {
+    const client = await createClient();
+    const { data, error } = await client.rpc("cfp_home_spotlight");
+    return error ? Response.json({ error: "Portada sin actualización" }, { status: 503 })
+      : Response.json(data, { headers: { "Cache-Control": "no-store" } });
+  }
+  const id = query.get("evento"),
     headers = { "Cache-Control": "no-store" };
   if (id && !/^[a-f0-9-]{36}$/i.test(id))
     return Response.json(
@@ -12,8 +19,8 @@ export async function GET(request: Request) {
       { status: 404, headers },
     );
   try {
-    const events = await publishedEvents();
-    const chosen = id ? events.filter((e) => e.id === id) : events;
+    const direct = id ? await publicEvent(id) : null;
+    const chosen = id ? (direct ? [direct] : []) : await publishedEvents();
     if (id && !chosen.length)
       return Response.json(
         { error: "Evento no disponible" },
