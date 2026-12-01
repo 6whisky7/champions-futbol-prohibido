@@ -1,5 +1,5 @@
 "use client";
-import type { Application } from "@/lib/applications";
+import { memberRole, type Application, type RosterSettings } from "@/lib/applications";
 const keys = [
   { key: "follow", label: "Seguimiento" },
   { key: "group", label: "La Chapizza" },
@@ -8,10 +8,12 @@ const keys = [
 export function RequirementChecks({
   application: a,
   disabled,
+  roster,
   save,
 }: {
   application: Application;
   disabled: boolean;
+  roster: RosterSettings;
   save: (member: number, key: string, checked: boolean) => void;
 }) {
   const detailed = a.member_checks?.length === a.payload.members.length;
@@ -52,7 +54,7 @@ export function RequirementChecks({
         a.payload.members.map((m, i) => (
           <fieldset key={m.roblox}>
             <legend>
-              {m.roblox} · {i === 3 ? "Suplente" : "Titular"}
+              {m.roblox} · {memberRole(i, roster)}
               {String(i) === a.payload.captain ? " · Capitán" : ""}
             </legend>
             <div className="requirement-grid">

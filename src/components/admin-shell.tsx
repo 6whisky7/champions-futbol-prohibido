@@ -83,6 +83,9 @@ export function AdminShell({
           ? path.split("/")[3]
           : requested.length === 1 ? requested[0] : undefined),
     );
+  const selectable = events.filter((item) => item.id === event?.id || (
+    (item.management_bucket ?? "current") === "current" && (item.public_visibility ?? "listed") === "listed"
+  ));
   const [counts, setCounts] = useState<{
     evento: string;
     values: Record<string, number>;
@@ -120,7 +123,7 @@ export function AdminShell({
     ? "Crear evento"
     : path.startsWith("/admin/eventos/")
       ? event?.name ?? "Evento"
-      : current?.label ?? "Eventos";
+      : path.startsWith("/admin/partidos/") ? "Control del partido" : current?.label ?? "Eventos";
   function href(p: string) {
     if (p === "/admin" && event) return "/admin/eventos/" + event.id;
     const q = new URLSearchParams();
@@ -233,7 +236,7 @@ export function AdminShell({
           <select
             id="workspace-event"
             value={event?.id ?? ""}
-            disabled={!events.length}
+            disabled={!selectable.length}
             onChange={(e) => {
               const q = new URLSearchParams(params);
               const id = e.target.value;
@@ -251,8 +254,8 @@ export function AdminShell({
               );
             }}
           >
-            <option value="" disabled>{events.length ? "Selecciona un evento" : "Sin eventos todavía"}</option>
-            {events.map((e) => (
+            <option value="" disabled>{selectable.length ? "Selecciona un evento" : "Sin eventos todavía"}</option>
+            {selectable.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.is_test === null ? "ANTERIOR · " : e.is_test ? "PRUEBA · " : ""}{e.name}
               </option>

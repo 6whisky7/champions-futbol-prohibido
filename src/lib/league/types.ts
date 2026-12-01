@@ -1,3 +1,5 @@
+import type { Draw, MatchControl } from "../live";
+
 export type LeagueTeam = {
   id: string;
   name: string;
@@ -14,6 +16,10 @@ export type LeagueMatch = {
   hg: number;
   ag: number;
   scheduled_at: string | null;
+  room?: number | null;
+  slot_minutes?: number | null;
+  reprogrammed?: boolean;
+  control?: MatchControl | null;
   version: number;
 };
 export type LeagueRow = LeagueTeam & {
@@ -44,11 +50,24 @@ export type League = {
   teams: LeagueTeam[];
   matches: LeagueMatch[];
   table: LeagueRow[];
+  live_count?: number;
+  draws?: Draw[];
   readiness?: {
     ready: boolean;
     reasons: string[];
     participants: number;
     qualified: number;
+  };
+  source_stale?: boolean;
+  schedule_defaults?: { first_match_at: string | null; interval_minutes: number; duration: number; setup_minutes: number; rooms: number; parallel_matches: number; starts_at: string; ends_at: string | null };
+  eligibility?: {
+    admitted: number;
+    approved: number;
+    active: number;
+    disqualified: number;
+    eligible: number;
+    required: number;
+    missing: number;
   };
   history?: {
     at: string;

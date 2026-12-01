@@ -36,7 +36,7 @@ export function LiveOwnerTools({
         tabIndex={-1}
         className="admin-surface live-owner-tools"
       >
-        <h2>Ayudantes del evento</h2>
+        <h2>Personal autorizado</h2>
         <p>
           Solo editan el marcador de trabajo de este evento publicado. No pueden
           convocar, guardar resultados oficiales, revisar solicitudes ni acceder
@@ -118,6 +118,8 @@ export function LiveOwnerTools({
         )}
         <p role="status">{message}</p>
       </section>
+      <section id="live-history" aria-labelledby="live-history-title" className="live-tools-group">
+      <h2 id="live-history-title">Historial y evidencias</h2>
       {match && (
         <EvidenceForm
           key={match.id}
@@ -141,6 +143,13 @@ export function LiveOwnerTools({
               <strong>
                 {(
                   {
+                    clock_start: "Cuenta regresiva iniciada",
+                    clock_pause: "Cronómetro pausado",
+                    clock_resume: "Cronómetro reanudado",
+                    clock_add: "Gol registrado en vivo",
+                    clock_subtract: "Gol corregido en vivo",
+                    clock_finish: "Resultado confirmado en el panel",
+                    clock_auto: "Cierre automático del cronómetro",
                     score: "Marcador de trabajo",
                     call: "Convocatoria con sala disponible",
                     reset: "Reinicio de trabajo y espera",
@@ -173,6 +182,7 @@ export function LiveOwnerTools({
           ))}
         </ul>
       </details>
+      </section>
     </>
   );
 }

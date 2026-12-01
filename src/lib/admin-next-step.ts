@@ -31,6 +31,7 @@ export function adminNextStep(event: TournamentEvent & { roster_locked: boolean 
       : step(4, "La clasificación final está confirmada.", "Preparar " + stage, href("eliminatorias"));
   }
   if (league?.state === "active") {
+    if (league.eligibility?.missing) return step(3, "Faltan " + league.eligibility.missing + " equipos elegibles para completar el cuadro.", "Revisar elegibilidad", href("clasificacion"));
     const next = league.matches.filter((m) => unresolved(m.kind)).sort((a, b) => a.round - b.round)[0];
     if (!next) return step(3, league.table.some((r) => r.tie_pending)
       ? "Todos los partidos de liguilla están finalizados. Quedan desempates por resolver."

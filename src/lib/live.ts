@@ -1,3 +1,45 @@
+import type { League } from "./league/types";
+import type { Knockout } from "./knockout";
+
+export type MatchControl = {
+  revision: number;
+  kickoff_at: string;
+  running_since: string;
+  elapsed_ms: number;
+  duration_ms: number;
+  paused: boolean;
+  last_chance: boolean;
+  finished_at: string | null;
+  finish_reason: string | null;
+  state: "countdown" | "playing" | "paused" | "last_chance" | "golden_goal" | "awaiting_finish" | "finished";
+  hg: number;
+  ag: number;
+};
+
+export type ClockOperation = "start" | "pause" | "resume" | "add" | "subtract" | "finish";
+export type ScoreSide = "home" | "away";
+export type Draw = { id: string; at: string; teams: { id: string; name: string; crest: string }[] };
+export type CompetitionFeed = { now: string; live: PublicLive | null; league?: League | null; knockout?: Knockout | null; draws?: Draw[] };
+
+export function readClock(control: MatchControl, now: number) {
+  const beforeKickoff = Date.parse(control.kickoff_at) - now;
+  const elapsed = control.elapsed_ms + (control.paused || control.finished_at ? 0 : Math.max(0, now - Date.parse(control.running_since)));
+  const state = control.finished_at ? "finished" : beforeKickoff > 0 ? "countdown"
+    : control.paused ? "paused" : elapsed < control.duration_ms ? "playing"
+      : control.hg === control.ag ? "golden_goal" : control.last_chance && Math.abs(control.hg - control.ag) === 1 ? "last_chance" : "awaiting_finish";
+  const effectiveElapsed = state === "awaiting_finish" ? Math.max(control.elapsed_ms, control.duration_ms) : elapsed;
+  return {
+    state,
+    countdown: Math.min(10, Math.max(0, Math.ceil(beforeKickoff / 1000))),
+    remaining: Math.max(0, Math.ceil((control.duration_ms - effectiveElapsed) / 1000)),
+    played: Math.floor(effectiveElapsed / 1000),
+    extra: Math.max(0, Math.floor((effectiveElapsed - control.duration_ms) / 1000)),
+  } as const;
+}
+export function clockDigits(seconds: number) {
+  return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+}
+
 export type LiveWorking = {
   revision: number;
   needs_reset: boolean;
@@ -24,6 +66,7 @@ export type LiveMatch = {
   active: boolean;
   official_revision: number;
   working: LiveWorking | null;
+  control?: MatchControl | null;
 };
 export type PublicLive = {
   event: { id: string; name: string };

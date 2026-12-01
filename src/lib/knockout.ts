@@ -1,3 +1,5 @@
+import type { MatchControl } from "./live";
+
 export type KnockoutTeam = {
   id: string;
   seed: number;
@@ -24,6 +26,7 @@ export type KnockoutMatch = {
   ag: number | null;
   attempt: number;
   scheduled_at: string | null;
+  control?: MatchControl | null;
 };
 export type Champion = {
   team: KnockoutTeam;

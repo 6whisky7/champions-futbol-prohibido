@@ -4,7 +4,7 @@
 
 Inscripción pública sin cuenta desde `/eventos/[id]`, únicamente si el evento está publicado y abierto. El propietario administra solicitudes, equipos y espera desde `/admin/solicitudes`; conserva el acceso por enlace de correo ya configurado. Los eventos reales se mantienen cerrados en esta entrega hasta que el propietario decida abrirlos.
 
-El formulario recoge nombre, escudo, tres titulares, capitán entre esos titulares y suplente opcional. Cada integrante declara Roblox y TikTok y puede indicar un número privado del 01 al 99. El resumen permite revisar antes de enviar; errores conservan los campos. La confirmación incluye referencia, vencimiento e instrucciones para que el capitán contacte desde el TikTok declarado. Enviar no equivale a aprobación.
+El asistente recoge nombre, escudo, titulares y suplentes según la edición y capitán entre los titulares. Una edición histórica usa tres titulares y un suplente opcional. Cada integrante declara Roblox y TikTok y puede indicar un número privado del 01 al 99. El resumen permite revisar antes de enviar; errores conservan los campos. La confirmación incluye referencia, vencimiento e instrucciones para que el capitán contacte desde el TikTok declarado. Enviar no equivale a aprobación.
 
 ## Reservas y estados
 
@@ -19,7 +19,7 @@ El número opcional puede repetirse entre jugadores. Los números de equipo hist
 
 El plazo inicial es de 48 horas; `review_hours` admite 1–720 y afecta reservas nuevas. Cerrar impide nuevos envíos y promociones; las pendientes conservan sus vencimientos y pueden resolverse. Promover requiere evento publicado y abierto, vuelve a validar todos los conflictos y crea una nueva reserva con el plazo configurado. El administrador elige manualmente la solicitud; no existe prioridad automática de espera.
 
-El primer cierre fija las plantillas mediante `roster_locked`; reabrir para promociones no habilita corregirlas. Antes del cierre, una corrección vuelve a comprobar la disponibilidad y reinicia la confirmación/revisión; si el equipo estaba aprobado pasa a pendiente. El sorteo exige resolver todas las pendientes. Su revisión y confirmación están implementadas en [Liguilla](liguilla.md).
+El primer cierre fija el flujo público mediante `roster_locked`. El propietario puede editar la ficha sin reabrir inscripciones hasta confirmar la liguilla. Los cambios de identidad o capitán reinician las comprobaciones que correspondan. El sorteo exige resolver todas las pendientes. Su revisión y confirmación están implementadas en [Liguilla](liguilla.md).
 
 ## Validación y concurrencia
 

@@ -7,13 +7,18 @@ export const eventFormats = {
   round32: { label: "Dieciseisavos clásicos", minimum: 32, opponents: 8, qualified: 32 },
   repechage: { label: "Champions con repesca", minimum: 24, opponents: 8, qualified: 24 },
 } as const;
+export type EventVisibility = "listed" | "unlisted" | "private";
+export type EventBucket = "current" | "archived" | "trash";
 export type EventFormat = keyof typeof eventFormats;
 export interface TournamentEvent {
+  public_visibility?: EventVisibility;
+  management_bucket?: EventBucket;
+  competition_setup?: import("./event-setup").EventSetup | null;
   id: string; name: string; description: string; starts_at: string; ends_at: string | null;
   capacity: number; format: EventFormat; eliminate_after_league: boolean;
   status: "draft" | "published" | "finished" | "cancelled"; registration_status: "closed" | "open"; review_hours: number; updated_at: string; is_test: boolean | null; finished_at: string | null; cancelled_at: string | null;
 }
-export const eventColumns = "id,name,description,starts_at,ends_at,capacity,format,eliminate_after_league,status,registration_status,review_hours,updated_at,is_test,finished_at,cancelled_at";
+export const eventColumns = "id,name,description,starts_at,ends_at,capacity,format,eliminate_after_league,status,registration_status,review_hours,updated_at,is_test,finished_at,cancelled_at,competition_setup,public_visibility,management_bucket";
 export function eventDate(date: string) {
   return new Intl.DateTimeFormat("es-CR", { timeZone: "America/Costa_Rica", dateStyle: "long", timeStyle: "short" }).format(new Date(date));
 }

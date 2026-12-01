@@ -2,6 +2,8 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { clockStates, MatchState } from "./match-control-panel";
+import { VisitorTime } from "./visitor-time";
 import { BracketConnections } from "./bracket-connections";
 import { ConfirmAction } from "./confirm-action";
 import { SaveStatus } from "./save-status";
@@ -317,11 +319,14 @@ export function KnockoutView({
             {selectedMatch.attempt}
           </p>
           <p>
-            Cinco minutos; si empatan, siguiente gol. Cuatro goles de diferencia
+            El cronómetro usa la duración configurada para el evento. Cuatro goles de diferencia
             terminan el partido. Un pase por clasificación no añade goles.
           </p>
           {admin && data.state === "active" && (
             <>
+              {selectedMatch.home && selectedMatch.away && ["pending", "postponed", "replay"].includes(selectedMatch.kind) && (
+                <Link className="action-link" href={"/admin/partidos/" + selectedMatch.id + "?evento=" + eventId}>Abrir control del partido</Link>
+              )}
               {selectedMatch.home && selectedMatch.away && selectedMatch.kind !== "blocked" && (
                 selectedPlayed && correction !== selectedMatch.id ? (
                   <Button variant="outline" disabled={busy} onClick={() => setCorrection(selectedMatch.id)}>Corregir resultado</Button>
@@ -512,7 +517,7 @@ export function KnockoutView({
                         }
                       >
                         {participant(m.home, m.home_source)}
-                        <strong>{m.hg ?? "—"}</strong>
+                        <strong>{m.control && !m.control.finished_at ? m.control.hg : m.hg ?? "—"}</strong>
                       </div>
                       <div
                         className={
@@ -520,13 +525,13 @@ export function KnockoutView({
                         }
                       >
                         {participant(m.away, m.away_source)}
-                        <strong>{m.ag ?? "—"}</strong>
+                        <strong>{m.control && !m.control.finished_at ? m.control.ag : m.ag ?? "—"}</strong>
                       </div>
                       <p>
-                        {!admin && m.kind === "sport" ? "Finalizado" : knockoutLabels[m.kind]}
+                        {m.control && !m.control.finished_at ? <MatchState state={clockStates[m.control.state]} /> : !admin && m.kind === "sport" ? "Finalizado" : knockoutLabels[m.kind]}
                         {(admin || m.attempt > 1) && " · Intento " + m.attempt}
                       </p>
-                      {m.scheduled_at && <p>{knockoutDate(m.scheduled_at)}</p>}
+                      {m.scheduled_at && <p>{admin ? knockoutDate(m.scheduled_at) : <VisitorTime date={m.scheduled_at} />}</p>}
                       {m.winner && <p>Avanza: {team(m.winner)?.name}</p>}
                       {next && (
                         <a

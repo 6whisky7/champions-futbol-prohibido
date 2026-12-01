@@ -12,11 +12,13 @@ export default async function AdminLive({
     { evento } = await searchParams,
     { data: events, error } = await c
       .from("cfp_events")
-      .select("id,name,status")
+      .select("id,name,status,is_test,public_visibility,management_bucket")
       .order("starts_at");
   if (error) throw Error("No se pudieron consultar los eventos.");
   const event = events?.find((e) => e.id === evento);
   if (!event) return <main><SelectAdminEvent invalid={Boolean(evento)} /></main>;
+  if (event.management_bucket === "trash") return <main className="admin-empty"><h2>Evento en papelera</h2>
+    <Link href={"/admin/eventos/" + event.id + "/gestion"}>Gestionar evento</Link></main>;
   if (event.status !== "published")
     return (
       <main className="admin-empty">
@@ -41,6 +43,7 @@ export default async function AdminLive({
         key={event.id}
         initial={live.data as LiveDocument}
         admin={admin.data as LiveAdmin}
+        publicAvailable={!event.is_test && event.public_visibility !== "private"}
       />
     </main>
   );

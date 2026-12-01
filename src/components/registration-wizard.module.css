@@ -1,0 +1,158 @@
+.wizard {
+  max-width: 850px;
+  padding: clamp(13px, 3vw, 28px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.wizard h3 {
+  font-size: clamp(27px, 4vw, 38px);
+  overflow-wrap: anywhere;
+}
+
+.progress {
+  display: grid;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-weight: 750;
+}
+
+.progress progress {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--secondary);
+}
+
+.progress progress::-webkit-progress-bar { background: var(--secondary); }
+.progress progress::-webkit-progress-value { background: var(--primary); }
+.progress progress::-moz-progress-bar { background: var(--primary); }
+
+.progress ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: .82rem;
+}
+
+.progress [aria-current] { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
+
+form.wizard:is(.wizard) input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
+.wizard:is(.wizard) select {
+  background: #f4f7ff;
+  color: #0c1930;
+  border-color: #a8bfdc;
+  color-scheme: light;
+}
+
+.wizard :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.waiting {
+  display: block;
+  margin-block: 10px;
+}
+
+.crestChoice {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.crestChoice legend { font-weight: 750; }
+
+.crests {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(96px, 100%), 1fr));
+  gap: 8px;
+}
+
+.wizard .crest {
+  position: relative;
+  display: grid;
+  grid-template-rows: 54px minmax(2.1em, auto) auto;
+  justify-items: center;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 118px;
+  margin: 0;
+  padding: 7px 4px;
+  text-align: center;
+  font-size: .79rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.crest input {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  accent-color: var(--primary);
+}
+
+.crest small { color: var(--muted-foreground); }
+.crest img { object-fit: contain; }
+.crest:has(:checked) {
+  background: var(--secondary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.crest:has(:disabled) { cursor: default; }
+.crest:has(:disabled) img { opacity: .55; }
+.crest:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.selection {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.selection img { object-fit: contain; }
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.wizard :global(.member-fields) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.wizard :global(.application-error-summary) button {
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 400px) {
+  .actions button { flex: 1; }
+  .progress ol { column-gap: 10px; }
+}

@@ -1,6 +1,8 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { MatchState } from "./match-control-panel";
 import type { League } from "@/lib/league/types";
 import { classificationZone } from "@/lib/public-matches";
 import { teamForm } from "@/lib/team-form";
@@ -15,6 +17,34 @@ const statistics = [
 
 export function LeagueTable({ data, played, eventId }: { data: League; played: number; eventId?: string }) {
   const [expanded, setExpanded] = useState(false);
+  const [changes, setChanges] = useState<Record<string, number>>({});
+  const rows = useRef<HTMLTableSectionElement>(null);
+  const positions = useRef(new Map<string, { index: number; top: number }>());
+  const order = data.table.map((row) => row.id).join(",");
+  useLayoutEffect(() => {
+    const previous = positions.current;
+    const current = new Map<string, { index: number; top: number }>();
+    const movement: Record<string, number> = {};
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rows.current?.querySelectorAll<HTMLElement>("[data-team-row]").forEach((row, index) => {
+      const id = row.dataset.teamRow!;
+      const top = row.offsetTop;
+      current.set(id, { top, index });
+      const last = previous.get(id);
+      if (last && last.index !== index) {
+        movement[id] = last.index - index;
+        if (!reduced) {
+          row.getAnimations().forEach((animation) => animation.cancel());
+          row.animate([{ transform: "translateY(" + (last.top - top) + "px)" }, { transform: "translateY(0)" }],
+            { duration: 260, easing: "cubic-bezier(.2,.75,.25,1)" });
+        }
+      }
+    });
+    positions.current = current;
+    const update = window.setTimeout(() => setChanges(movement), 0);
+    const clear = window.setTimeout(() => setChanges({}), 4200);
+    return () => { window.clearTimeout(update); window.clearTimeout(clear); };
+  }, [order, expanded]);
   const total = data.matches.length;
   const qualifier = data.format === "repechage" ? "Top 8 a octavos · 9–24 a repesca"
     : "Top " + data.qualified + " pasan a " + (data.format === "quarters" ? "cuartos" : data.format === "round16" ? "octavos" : "dieciseisavos");
@@ -22,7 +52,8 @@ export function LeagueTable({ data, played, eventId }: { data: League; played: n
   return (
     <div className="competition-rankings">
       <header className="rank-header">
-        <h2 id="league-table">Clasificación {data.state === "closed" ? "final" : "provisional"}</h2>
+        <div className="rank-title"><h2 id="league-table">Clasificación{data.state === "closed" ? " final" : ""}</h2>
+          {Boolean(data.live_count) && <MatchState state="En vivo" />}</div>
         <div className="rank-summary">
           <div className="rank-progress">
             <p>{played} de {total} partidos jugados</p>
@@ -52,7 +83,7 @@ export function LeagueTable({ data, played, eventId }: { data: League; played: n
             <th scope="col" className="rank-form">Racha</th>
           </tr>
         </thead>
-        <tbody id="league-ranking-rows">
+        <tbody id="league-ranking-rows" ref={rows}>
           {data.table.map((row, index) => {
             const zone = classificationZone(row, data);
             const form = teamForm(data.matches, row.id);
@@ -71,10 +102,15 @@ export function LeagueTable({ data, played, eventId }: { data: League; played: n
 
             return (
               <Fragment key={row.id}>
-                <tr className="rank-team-row" data-cut={cutoff || undefined}>
+                <tr className="rank-team-row" data-cut={cutoff || undefined} data-team-row={row.id}>
                   <td><span className="rank-position" data-leader={row.position === 1 && !row.tie_pending && !row.dq || undefined}>
                     {row.tie_pending && <span aria-label="Empatado">=</span>}{row.position}
-                  </span></td>
+                  </span>
+                    {!!changes[row.id] && <span className="rank-movement" data-direction={changes[row.id] > 0 ? "up" : "down"}>
+                      {changes[row.id] > 0 ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
+                      <span className="sr-only">{changes[row.id] > 0 ? "Subió " : "Bajó "}{Math.abs(changes[row.id])} {Math.abs(changes[row.id]) === 1 ? "puesto" : "puestos"}</span>
+                    </span>}
+                  </td>
                   <th scope="row">
                     <TeamIdentity name={row.name} crest={row.crest}
                       href={eventId ? "/eventos/" + eventId + "/equipos/" + row.id : undefined} />

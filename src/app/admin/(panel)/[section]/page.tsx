@@ -2,9 +2,12 @@ import { SelectAdminEvent } from "@/components/select-admin-event";
 import { KnockoutView } from "@/components/knockout-view";
 import type { Knockout } from "@/lib/knockout";
 import Link from "next/link";
+import { OwnerCompetitionRefresh } from "@/components/competition-live";
+import { ProjectedBracket } from "@/components/projected-bracket";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/owner";
 import { LeagueView } from "@/components/league-view";
+import { LeagueEligibility } from "@/components/league-eligibility";
 import { knockoutMatchChoices } from "@/lib/admin-match-choices";
 import type { LiveDocument } from "@/lib/live";
 import type { League } from "@/lib/league/types";
@@ -32,13 +35,16 @@ export default async function Competition({
   const event = events?.find((e) => e.id === evento);
   if (!event) return <main><SelectAdminEvent invalid={Boolean(evento)} /></main>;
   const { data, error: err } = await client.rpc("cfp_league_read", { e: event.id, admin: true });
-  const league = data as League | null;
+  let league = data as League | null;
   if (section === "eliminatorias") {
     if (err) throw new Error("No se pudo cargar la competición");
     if (league?.state !== "closed") return (
       <main className="admin-empty">
+        <OwnerCompetitionRefresh active={Boolean(league && league.state !== "preview")} />
+        {league && <ProjectedBracket league={league} />}
         <h2>Cierra primero la liguilla</h2>
-        <p>Confirma la clasificación final antes de preparar las eliminatorias.</p>
+        <p>Necesitas fijar la clasificación antes de preparar el cuadro.</p>
+        {league?.eligibility && league.eligibility.missing > 0 && <LeagueEligibility data={league} eventId={event.id} />}
         <Link className="action-link" href={"/admin/clasificacion?evento=" + event.id}>Ver clasificación</Link>
       </main>
     );
@@ -48,7 +54,7 @@ export default async function Competition({
     const selected = knockout?.matches.find((match) => match.id === partido)?.id;
     return (
       <main>
-        <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} admin />
+        {!knockout && (league.eligibility?.missing ?? 0) > 0 ? <LeagueEligibility data={league} eventId={event.id} /> : <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} admin />}
       </main>
     );
   }
@@ -59,12 +65,17 @@ export default async function Competition({
     hasPicker ? client.rpc("cfp_live_read", { e: event.id }) : null,
   ]);
   if (pickerBracket?.error) throw new Error("No se pudieron cargar los partidos de eliminatorias");
+  if (league && live?.data) {
+    const controls = new Map((live.data as LiveDocument).matches.map((match) => [match.id, match.control]));
+    league = { ...league, matches: league.matches.map((match) => ({ ...match, control: controls.get(match.id) })) };
+  }
   const liveMatches = ((live?.data as LiveDocument | null)?.matches ?? [])
     .filter(({ active, working }) => active && working?.called_at && !working.needs_reset &&
       ((working.hg ?? 0) > 0 || (working.ag ?? 0) > 0))
     .map(({ id }) => id);
   return (
     <main>
+      <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state !== "closed"} />
       <LeagueView
         key={event.id + ":" + section}
         eventId={event.id}

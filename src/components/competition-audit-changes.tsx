@@ -1,3 +1,4 @@
+import { localDate } from "@/lib/events";
 import { matchLabels } from "@/lib/league/types";
 import { knockoutLabels } from "@/lib/knockout";
 const object=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
@@ -13,7 +14,12 @@ export function CompetitionAuditChanges({before,after,teams}:{before:unknown;aft
   const previous=rows(a.matches),current=rows(b.matches);
   for(const m of current){const old=previous.find(x=>x.id===m.id);if(!old){changes.push(`Nuevo cruce: ${name(m.home)} contra ${name(m.away)}`);continue;}
     if(["kind","hg","ag","home","away","winner","attempt"].some(key=>old[key]!==m[key]))changes.push(`${name(m.home)} contra ${name(m.away)}: ${label(old)} → ${label(m)}`);
-    if(old.scheduled_at!==m.scheduled_at){const date=m.scheduled_at?new Date(Date.parse(String(m.scheduled_at))-6*3600000).toISOString().slice(0,16).replace("T"," ")+" · Costa Rica":"Sin fecha";changes.push(`Horario de ${name(m.home)} contra ${name(m.away)}: ${date}`);}
+    if (old.scheduled_at !== m.scheduled_at || old.room !== m.room) {
+      const timing = (r: Record<string, unknown>) => r.scheduled_at
+        ? localDate(String(r.scheduled_at)).replace("T", " ") + " · Costa Rica" + (r.room ? " · Sala " + r.room : "")
+        : "Sin horario";
+      changes.push(`Horario de ${name(m.home)} contra ${name(m.away)}: ${timing(old)} → ${timing(m)}`);
+    }
   }
   for(const t of rows(b.teams)){const old=rows(a.teams).find(x=>x.id===t.id);if(old&&old.dq!==t.dq)changes.push(`${name(t.id)}: ${t.dq?"inhabilitado":"habilitado"}`);}
   for(const [key,order] of Object.entries(object(b.lots))){if(JSON.stringify(object(a.lots)[key])!==JSON.stringify(order)&&Array.isArray(order))changes.push(`Orden del desempate guardado: ${order.map(name).join(" → ")}`);}

@@ -8,8 +8,9 @@ import { SaveStatus } from "./save-status";
 import { ApplicationForm } from "./application-form";
 import Image from "next/image";
 import { crests } from "@/lib/crests";
-import { type Application, stateLabels } from "@/lib/applications";
+import { type Application, type RosterSettings, stateLabels } from "@/lib/applications";
 import {
+  editTeam,
   reviewApplication,
   setRequirement,
 } from "@/app/admin/solicitudes/actions";
@@ -22,6 +23,7 @@ const actionLabels: Record<string, string> = {
   approve: "Equipo aprobado",
   reject: "Solicitud rechazada",
   correct: "Datos corregidos",
+  edit_team: "Ficha del equipo actualizada",
   promote: "Promoción desde espera",
   pending: "Solicitud recibida",
   waiting: "Ingreso a espera",
@@ -41,6 +43,7 @@ export function ApplicationManager({
   capacity,
   open,
   locked,
+  roster,
   initialFilter = "pending",
   initialSelected,
 }: {
@@ -49,6 +52,7 @@ export function ApplicationManager({
   capacity: number;
   open: boolean;
   locked: boolean;
+  roster: RosterSettings;
   initialFilter?: string;
   initialSelected?: string;
 }) {
@@ -58,11 +62,13 @@ export function ApplicationManager({
     [reason, setReason] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [editing, setEditing] = useState(false);
+    [editing, setEditing] = useState(false),
+    [editRevision, setEditRevision] = useState(0);
   const router = useRouter();
   const pending = items.filter((a) => a.state === "pending").length,
     approved = items.filter((a) => a.state === "approved").length;
   const a = items.find((a) => a.id === selected);
+  const canEdit = Boolean(a && !locked && !a.anonymized_at && ["waiting", "pending", "approved"].includes(a.state));
   async function act(decision: string) {
     if (!a) return;
     setBusy(true);
@@ -135,8 +141,10 @@ export function ApplicationManager({
                     {stateLabels[a.state]}
                   </span>{" "}
                   · Capitán:{" "}
-                  {a.payload.members[Number(a.payload.captain)]?.roblox}
+                  {a.payload.members[Number(a.payload.captain)]?.roblox || "Sin datos"} · {a.payload.members.length} integrantes
                 </p>
+                <p>Solicitud: {formatTime(a.created_at)} · {a.requirements_checked ? "Requisitos revisados" : "Requisitos por revisar"}</p>
+                <p className="admin-note">{a.state === "pending" ? "Siguiente: " + (!a.captain_confirmed ? "confirmar capitán" : !a.requirements_checked ? "comprobar requisitos" : "decidir aprobación") : a.state === "waiting" ? open ? "Promoción si queda cupo" : "Espera con inscripciones cerradas" : "Consultar ficha e historial"}</p>
                 {a.expires_at && a.state === "pending" && (
                   <ExpiryTime at={a.expires_at} />
                 )}
@@ -183,13 +191,14 @@ export function ApplicationManager({
             Equipo · {a.payload.name}
           </h2>
           <p>
-            {stateLabels[a.state]}
+            {stateLabels[a.state]} · Solicitud del {formatTime(a.created_at)}
           </p>
+          <Image src={"/escudos-mini/" + a.payload.crest + ".png"} width={84} height={84} alt="Escudo del equipo" unoptimized />
           <h3>Jugadores</h3>
           <RosterLineup
             members={a.payload.members.map((m, i) => ({
               ...m,
-              role: i === 3 ? "Suplente" : "Titular",
+              role: i < roster.starters ? "Titular" : "Suplente",
               captain: String(i) === a.payload.captain,
             }))}
           />
@@ -230,6 +239,7 @@ export function ApplicationManager({
           </div>
           {!a.history.some(h => h.action === "test_fixture") && <RequirementChecks
             application={a}
+            roster={roster}
             disabled={busy || reason.trim().length < 3}
             save={(i, k, checked) => {
               setBusy(true);
@@ -296,13 +306,13 @@ export function ApplicationManager({
             )}
           </div>
           <details className="guided-options">
-            <summary>Más opciones del equipo</summary>
+            <summary>Rechazar solicitud o editar equipo</summary>
             <p className="admin-note">Rechazar libera la plaza, el nombre, los jugadores y el escudo.</p>
             {["waiting", "pending", "approved"].includes(a.state) && (
               <>
                 <button
                   className="trophy-button"
-                  disabled={busy || reason.trim().length < 3}
+                  disabled={busy || locked || reason.trim().length < 3}
                   data-action="reject"
                   onClick={() => void act("reject")}
                 >
@@ -310,48 +320,37 @@ export function ApplicationManager({
                 </button>
                 <button
                   className="trophy-button"
-                  disabled={!open || locked}
-                  onClick={() => setEditing(!editing)}
+                  disabled={!canEdit}
+                  onClick={() => { setEditRevision(a.review_version); setEditing(!editing); }}
                 >
-                  Corregir datos
+                  {editing ? "Cerrar editor" : "Editar equipo"}
                 </button>
               </>
             )}
           </details>
           <SaveStatus busy={busy} message={message} />
-          {!open && (
-            <p>
-              Inscripciones cerradas: no se permiten promociones ni cambios de
-              plantilla.
-            </p>
-          )}
-          {locked && (
-            <p>
-              La plantilla quedó fijada al cerrar las inscripciones. Reabrir
-              permite promociones, pero no corregir plantillas.
-            </p>
-          )}
-          {editing && !locked && (
+          {!open && <p>Inscripciones cerradas. La espera se mantiene; la edición autorizada puede hacerse antes de confirmar la liguilla.</p>}
+          {locked && <p>La edición ha fijado sus equipos. Se conservan los datos deportivos y las plantillas históricas.</p>}
+          {editing && canEdit && <>
+            <p className="admin-note">Indica el motivo arriba. Un reemplazo o cambio de capitán puede requerir revisar de nuevo el equipo. Las inscripciones mantienen su estado.</p>
             <ApplicationForm
               key={a.id}
               eventId={eventId}
+              roster={roster}
               reserved={[]}
               initial={a.payload}
-              onSave={async (p) => {
-                const message = await reviewApplication(
-                  a.id,
-                  "correct",
-                  reason,
-                  p,
-                );
-                if (message === "Guardado.") {
+              onSave={async (payload) => {
+                const result = await editTeam(eventId, a.id, payload, editRevision, reason);
+                if (result === "Guardado.") {
+                  setEditing(false);
+                  setMessage("Equipo actualizado. Si hay nuevas cuentas, revisa los requisitos pendientes.");
                   router.refresh();
                   window.dispatchEvent(new Event("cfp-admin-refresh"));
                 }
-                return message;
+                return result;
               }}
             />
-          )}
+          </>}
           <details className="guided-options">
             <summary>Historial privado</summary>
             {a.payload.number && <p className="admin-note">Número de equipo guardado en la solicitud anterior: {a.payload.number}</p>}
@@ -414,18 +413,19 @@ export function ApplicationManager({
                 {h.before_payload && (
                   <details>
                     <summary>Consultar datos anteriores y nuevos</summary>
+                    <p>Capitán: {Number(h.before_payload.captain) + 1} → {h.after_payload ? Number(h.after_payload.captain) + 1 : "—"}.</p>
                     <p>
                       Antes: {h.before_payload.name} · Escudo{" "}
                       {h.before_payload.crest} ·{" "}
                       {h.before_payload.members
-                        .map((m) => `${m.roblox} / ${m.tiktok}`)
+                        .map((m) => `${m.roblox} / ${m.tiktok}${m.number ? " · Nº " + m.number : ""}`)
                         .join(", ")}
                     </p>
                     <p>
                       Después: {h.after_payload?.name} · Escudo{" "}
                       {h.after_payload?.crest} ·{" "}
                       {h.after_payload?.members
-                        .map((m) => `${m.roblox} / ${m.tiktok}`)
+                        .map((m) => `${m.roblox} / ${m.tiktok}${m.number ? " · Nº " + m.number : ""}`)
                         .join(", ")}
                     </p>
                   </details>

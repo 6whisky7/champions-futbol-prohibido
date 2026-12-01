@@ -1,10 +1,11 @@
 import Link from "next/link";
-import Image from "next/image";
+import { PublicMatchClock } from "@/components/public-match-clock";
+import type { CompetitionFeed } from "@/lib/live";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { publicCompetition } from "@/lib/public-competition";
 import { unresolved } from "@/lib/public-matches";
-import { getCrest } from "@/lib/crests";
+import { VisitorTime } from "@/components/visitor-time";
 import { NextMatch } from "@/components/next-match";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -51,6 +52,8 @@ export default async function MatchPage({ params }: Props) {
       "cfp_public_evidence",
       { e: id },
     );
+  const feed = await client.rpc("cfp_match_feed", { e: id, scope: "score" });
+  const initial = (feed.data as CompetitionFeed | null) ?? { now: new Date().toISOString(), live: null };
   const clip = !evidenceError
     ? (evidence as { match_id: string; url: string }[] | null)?.find(
         (x) => x.match_id === m.id,
@@ -60,49 +63,18 @@ export default async function MatchPage({ params }: Props) {
     <>
       <SiteHeader />
       <main className="management-page page-width">
-        <Link href={`/eventos/${id}/resultados`}>Volver a resultados</Link>
+        <Link href={`/eventos/${id}/calendario`}>Volver al calendario</Link>
         <p className="eyebrow">
           {d.event.name} · {m.phase}
         </p>
         <h1>Detalle del partido</h1>
-        <section className="admin-surface public-score">
-          <div>
-            {m.homeCrest && (
-              <Image
-                src={getCrest(m.homeCrest).src}
-                alt=""
-                width={96}
-                height={96}
-              />
-            )}
-            <h2>{m.homeName}</h2>
-          </div>
-          <strong>
-            {unresolved(m.kind)
-              ? "Por jugar"
-              : m.hg === null || m.ag === null
-                ? "Sin goles asignados"
-                : `${m.hg} – ${m.ag}`}
-          </strong>
-          <div>
-            {m.awayCrest && (
-              <Image
-                src={getCrest(m.awayCrest).src}
-                alt=""
-                width={96}
-                height={96}
-              />
-            )}
-            <h2>{m.awayName}</h2>
-          </div>
-        </section>
-        <p>
-          {unresolved(m.kind)
-            ? "Pendiente de resolución oficial"
-            : m.kind === "sport"
-              ? "Resultado deportivo oficial"
-              : "Resolución administrativa. No cuenta como récord deportivo."}
-        </p>
+        <PublicMatchClock eventId={id} initial={initial} matchId={m.id}
+          pendingTools={unresolved(m.kind) ? <NextMatch eventId={id} match={m} /> : undefined}
+          fallback={{ home_name: m.homeName, away_name: m.awayName, home_crest: m.homeCrest ?? null,
+            away_crest: m.awayCrest ?? null, kind: m.kind, hg: m.hg, ag: m.ag }} />
+        {m.reprogrammed && <p>Partido reprogramado.</p>}
+        {m.room && <p>Sala {m.room}</p>}
+        {!unresolved(m.kind) && m.scheduled_at && <p><VisitorTime date={m.scheduled_at} /></p>}
         {clip && (
           <p>
             <a href={clip.url} target="_blank" rel="noopener noreferrer">
@@ -110,9 +82,7 @@ export default async function MatchPage({ params }: Props) {
             </a>
           </p>
         )}
-        {unresolved(m.kind) ? (
-          <NextMatch eventId={id} match={m} />
-        ) : (
+        {!unresolved(m.kind) && (
           <section className="admin-surface">
             <h2>Comparte el resultado</h2>
             <p>

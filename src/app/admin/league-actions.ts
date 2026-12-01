@@ -1,6 +1,6 @@
 "use server";
 import { matchLabels, type League, type LeagueMatch } from "@/lib/league/types";
-import { localDate } from "@/lib/events";
+import { costaRicaInstant } from "@/lib/event-setup";
 import { unresolved } from "@/lib/public-matches";
 import { requireOwner } from "@/lib/owner";
 import { revalidatePath } from "next/cache";
@@ -41,7 +41,7 @@ export async function leagueAction(
 type MatchEdit =
   | { mode: "score"; home: number; away: number; reason: string }
   | { mode: "decision"; kind: string; reason: string }
-  | { mode: "schedule"; date: string };
+  | { mode: "schedule"; date: string; room: number; reason: string; requestKey: string };
 
 export async function saveLeagueMatch(
   eventId: string,
@@ -65,9 +65,30 @@ export async function saveLeagueMatch(
   const current = await read();
   if (!current || current.state !== "active") return fail("No se pudo abrir este partido de la liguilla.");
   const match = current.matches.find((row) => row.id === matchId);
-  if (!match || match.version !== version || current.revision !== revision) return fail(stale);
+  if (!match) return fail(stale);
+  if (edit.mode === "schedule") {
+    const date = costaRicaInstant(edit.date);
+    if (!date || !Number.isInteger(edit.room) || edit.room < 1 || edit.room > 24)
+      return fail("Elige una fecha y sala válidas.");
+    if (edit.reason.trim().length < 3 || edit.reason.length > 900)
+      return fail("Escribe el motivo de la reprogramación (de 3 a 900 caracteres).");
+    const saved = await client.rpc("cfp_save_round_schedule", {
+      e: eventId, target_round: match.round, expected: revision, reason: edit.reason.trim(), request_key: edit.requestKey,
+      rows: { single: true, matches: [{ id: matchId, date, room: edit.room }] },
+    });
+    if (saved.error) return fail(saved.error.code === "P0001" ? saved.error.message :
+      "No pudimos confirmar la reprogramación. Reintenta con los mismos datos.");
+    revalidatePath("/admin", "layout");
+    revalidatePath("/eventos", "layout");
+    const league = await read();
+    const row = league?.matches.find((item) => item.id === matchId);
+    return league && row ? { ok: true, league, match: row } :
+      fail("Se guardó la operación. Recarga para ver la última versión del partido.");
+  }
+  if (match.version !== version || current.revision !== revision) return fail(stale);
 
-  let { kind, hg, ag, scheduled_at } = match;
+  let kind: string, hg: number, ag: number;
+  const { scheduled_at } = match;
   let reason: string;
   switch (edit.mode) {
     case "score":
@@ -88,14 +109,6 @@ export async function saveLeagueMatch(
       ag = kind === "absence_home" ? 3 : kind === "abandon_home" ? 4 : 0;
       reason = edit.reason.trim();
       break;
-    case "schedule": {
-      const date = new Date(edit.date + ":00-06:00");
-      if (edit.date && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(edit.date) || !Number.isFinite(date.getTime()) || localDate(date.toISOString()) !== edit.date))
-        return fail("Revisa la fecha y la hora del partido.");
-      scheduled_at = edit.date ? date.toISOString() : null;
-      reason = scheduled_at ? "Horario del partido programado o actualizado." : "Horario del partido retirado.";
-      break;
-    }
     default:
       return fail("Selecciona una acción para el partido.");
   }

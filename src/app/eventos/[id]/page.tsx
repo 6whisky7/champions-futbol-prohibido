@@ -2,6 +2,7 @@ import { publicCompetition } from "@/lib/public-competition";
 import { nextPublicMatch, unresolved } from "@/lib/public-matches";
 import Link from "next/link";
 import { ApplicationForm } from "@/components/application-form";
+import { rosterSettings } from "@/lib/applications";
 import { EventStatus, PublicEventNavigation } from "@/components/public-event-navigation";
 import { TeamIdentity } from "@/components/team-identity";
 import { crests } from "@/lib/crests";
@@ -9,7 +10,9 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { eventDate, eventFormats } from "@/lib/events";
+import { eventFormats } from "@/lib/events";
+import { CompetitionLive } from "@/components/competition-live";
+import { VisitorTime } from "@/components/visitor-time";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +39,7 @@ export default async function PublicEvent({ params, searchParams }: {
   const client = await createClient();
   const privacy = event.registration_status === "open" ? await client.rpc("cfp_registration_status") : null;
   const privacyVersion = privacy && !privacy.error && privacy.data?.enabled ? privacy.data.version as string : null;
-  const open = event.status === "published" && !!privacyVersion;
+  const open = event.status === "published" && event.registration_status === "open" && !!privacyVersion;
   const free = Math.max(0, event.capacity - teams.length);
   const reserved = teams.map(({ crest }) => crest);
   const initialCrest = requestedCrest && crests.some((crest) => crest.id === requestedCrest) &&
@@ -44,7 +47,7 @@ export default async function PublicEvent({ params, searchParams }: {
   const hasResults = matches.some((match) => !unresolved(match.kind));
   const tabs = ["calendario", "clasificacion",
     ...(hasResults ? ["resultados"] : []),
-    ...(knockout || league?.state === "closed" ? ["eliminatorias"] : []),
+    "eliminatorias",
   ];
 
   return (
@@ -57,8 +60,8 @@ export default async function PublicEvent({ params, searchParams }: {
           <h1 id="public-event-title">{event.name}</h1>
           {event.description && <p className="event-description">{event.description}</p>}
           <dl className="public-event-facts">
-            <div><dt>Inicio en Costa Rica</dt><dd><time dateTime={event.starts_at}>{eventDate(event.starts_at)}</time></dd></div>
-            {event.ends_at && <div><dt>Fin previsto</dt><dd><time dateTime={event.ends_at}>{eventDate(event.ends_at)}</time></dd></div>}
+            <div><dt>Inicio</dt><dd><VisitorTime date={event.starts_at} /></dd></div>
+            {event.ends_at && <div><dt>Fin previsto</dt><dd><VisitorTime date={event.ends_at} /></dd></div>}
             <div><dt>Formato</dt><dd>{eventFormats[event.format].label}</dd></div>
             <div><dt>Cupo</dt><dd>{event.capacity} equipos</dd></div>
             {open && <div><dt>Plazas disponibles</dt><dd>{free}</dd></div>}
@@ -67,6 +70,7 @@ export default async function PublicEvent({ params, searchParams }: {
         </section>
         <PublicEventNavigation eventId={id} visible={tabs}
           featured={open || champion ? undefined : knockout ? "eliminatorias" : hasResults ? "clasificacion" : league ? "calendario" : undefined} />
+        {event.status !== "finished" && <CompetitionLive eventId={id} section="resumen" initial={{ now: new Date().toISOString(), live: null, draws: league?.draws }} />}
         {champion && (
           <section className="public-event-highlight" aria-label="Campeón del evento">
             <div>
@@ -81,7 +85,7 @@ export default async function PublicEvent({ params, searchParams }: {
             <div>
               <h2>Próximo partido</h2>
               <p>{next.homeName} vs {next.awayName}</p>
-              <time dateTime={next.scheduled_at}>{eventDate(next.scheduled_at)} · Costa Rica</time>
+              <VisitorTime date={next.scheduled_at} />
             </div>
             <Link href={"/eventos/" + id + "/partidos/" + next.id}>Ver partido →</Link>
           </section>
@@ -91,7 +95,7 @@ export default async function PublicEvent({ params, searchParams }: {
             <h2>{free ? "Inscribe a tu equipo" : "Lista de espera"}</h2>
             <p>{free ? "Confirma tu solicitud en " + event.review_hours + " horas." : "El cupo está completo. La espera no reserva plaza."}</p>
             <ApplicationForm eventId={id} initialCrest={initialCrest} privacyVersion={privacyVersion}
-              defaultWaiting={free === 0} reserved={reserved} />
+              defaultWaiting={free === 0} forceWaiting={free === 0} reserved={reserved} roster={rosterSettings(event.competition_setup)} />
           </section>
         )}
         {!!teams.length && (
