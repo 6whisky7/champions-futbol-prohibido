@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { readMatchPanel } from "@/lib/read-match-panel";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { url, publishableKey } = getSupabaseConfig();
   const client = createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const { data, error } = match
-    ? await client.rpc("cfp_match_detail", { e: id, mid: match, admin: false })
+    ? await readMatchPanel(client, id, match)
     : await client.rpc("cfp_match_feed", { e: id, scope });
   if (error) return new Response(null, { status: 503 });
   if (!data) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });

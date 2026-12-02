@@ -16,6 +16,12 @@ export type MatchControl = {
   ag: number;
 };
 
+export const clockStates = {
+  countdown: "Cuenta regresiva", playing: "En juego", paused: "Pausado",
+  golden_goal: "Tiempo adicional · gol de oro", last_chance: "Tiempo adicional · última oportunidad",
+  awaiting_finish: "Pendiente de finalización", finished: "Finalizado",
+} as const;
+
 export type ClockOperation = "start" | "pause" | "resume" | "add" | "subtract" | "finish";
 export type ScoreSide = "home" | "away";
 export type Draw = { id: string; at: string; teams: { id: string; name: string; crest: string }[] };

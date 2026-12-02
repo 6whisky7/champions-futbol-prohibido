@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { readMatchPanel } from "@/lib/read-match-panel";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (auth.error || !auth.data.user)
     return Response.json({ error: "Acceso requerido" }, { status: 401 });
   const { data, error } = match
-    ? await c.rpc("cfp_match_detail", { e, mid: match, admin: true })
+    ? await readMatchPanel(c, e, match, true)
     : await c.rpc("cfp_live_read", { e });
   if (error)
     return Response.json(

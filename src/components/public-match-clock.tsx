@@ -5,6 +5,7 @@ import type { LiveMatch } from "@/lib/live";
 import { matchupActive, type MatchDetailFeed } from "@/lib/match-lineups";
 import { MatchLineupCards } from "./match-lineups";
 import { MiniStandings } from "./mini-standings";
+import { MatchNeighbors, RoundSchedule } from "./match-round";
 import { unresolved } from "@/lib/public-matches";
 import { MatchClock, MatchDisplay, MatchState } from "./match-control-panel";
 import { DrawResults } from "./standings-roulette";
@@ -29,6 +30,10 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
     <p className="clock-caption">{!official ? control ? "Marcador provisional" : "Pendiente de resolución oficial" : match.kind === "sport" ? "Resultado deportivo oficial" : "Resolución administrativa · fuera del récord deportivo"}</p>
     {offline && <p className="clock-caption" role="status">Sin actualización · última lectura disponible</p>}
     {official && unresolved(fallback.kind) && <a className="action-link" href={"./" + matchId + "/imagen?vertical=1"} download>Descargar tarjeta vertical (PNG)</a>}
+    <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={eventId} />
     <MatchLineupCards lineups={sample.data.lineups} home={match.home_name} away={match.away_name} />
-  </section><MiniStandings rows={sample.data.standings} eventId={eventId} home={current?.home ?? homeId} away={current?.away ?? awayId} /></div>{!official && !control && pendingTools}<DrawResults eventId={eventId} draws={sample.data.draws} baseline={initial.draws} /></>;
+  </section><div className="match-arena-sidebar">
+      <MiniStandings rows={sample.data.standings} eventId={eventId} home={current?.home ?? homeId} away={current?.away ?? awayId} />
+      <RoundSchedule round={sample.data.round} eventId={eventId} matchId={matchId} />
+    </div></div>{!official && !control && pendingTools}<DrawResults eventId={eventId} draws={sample.data.draws} baseline={initial.draws} /></>;
 }

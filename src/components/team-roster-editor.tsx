@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { editTeam } from "@/app/admin/solicitudes/actions";
 import { validateApplication } from "@/lib/application-validation";
 import { memberRole, type Member, type RosterSettings } from "@/lib/applications";
@@ -8,10 +8,11 @@ import type { EditableRoster } from "@/lib/match-lineups";
 import { notifyTeamUpdate } from "./team-update";
 
 const empty = (): Member => ({ roblox: "", tiktok: "", number: "" });
+export type RosterDraftState = { dirty: boolean; saving: boolean };
 type DraftRow = { key: number; member: Member; origin: number | null; replacing?: Member };
 
-export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved }: {
-  eventId: string; team: EditableRoster; roster: RosterSettings; matchId?: string; onSaved: () => void;
+export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDraftState }: {
+  eventId: string; team: EditableRoster; roster: RosterSettings; matchId?: string; onSaved: () => void; onDraftState?: (state: RosterDraftState) => void;
 }) {
   const prefix = useId();
   const [original] = useState(team);
@@ -23,11 +24,21 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved }: {
   const [message, setMessage] = useState("");
   const [issueField, setIssueField] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const next = useRef(rows.length);
   const request = useRef<string | undefined>(undefined);
   const running = useRef(false);
   const replacements = rows.flatMap((row) => row.replacing ? [row.replacing.roblox] : []);
   const maximum = Math.min(roster.roster_max, roster.starters + roster.substitutes);
+  const previous = original.payload.members;
+  const dirty = Boolean(note.trim()) || captain !== Number(original.payload.captain) || rows.length !== previous.length
+    || rows.some(({ origin, member }, index) => {
+      const saved = previous[index];
+      return origin !== index || !saved || member.roblox.trim() !== saved.roblox.trim()
+        || member.tiktok.trim() !== saved.tiktok.trim() || (member.number ?? "") !== (saved.number ?? "");
+    });
+  useEffect(() => { onDraftState?.({ dirty, saving: busy }); }, [onDraftState, dirty, busy]);
+  useEffect(() => () => { onDraftState?.({ dirty: false, saving: false }); }, [onDraftState]);
 
   function change(nextRows: DraftRow[]) {
     request.current = undefined;
@@ -65,7 +76,6 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved }: {
       setMessage("Confirma a quién sustituye el nuevo integrante.");
       return;
     }
-    const note = String(new FormData(event.currentTarget).get("reason") ?? "");
     const key = request.current ?? crypto.randomUUID();
     request.current = key;
     running.current = true;
@@ -148,7 +158,7 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved }: {
         Confirmo el reemplazo de {replacements.join(", ")}.
       </label>}
       <label htmlFor={prefix + "reason"}>Nota privada (opcional)</label>
-      <textarea id={prefix + "reason"} name="reason" maxLength={1000} onChange={() => { request.current = undefined; }} />
+      <textarea id={prefix + "reason"} name="reason" maxLength={1000} value={note} onChange={(event) => { request.current = undefined; setNote(event.target.value); }} />
     </fieldset>
     {message && <p role="alert">{message}</p>}
     <button type="submit" className="action-link" disabled={busy}>{busy ? "Guardando…" : "Guardar plantilla"}</button>
