@@ -22,3 +22,13 @@ La prueba SQL se ejecuta en una base local dedicada. Utiliza el auxiliar de las 
     node scripts/verify-match-lineups.mjs
 
 El directorio necesita el acceso de pruebas a PostgreSQL usado por el repositorio. El script exige la dirección de loopback, el puerto local de pruebas y el prefijo de base cfp_match_lineups_. La demostración del equipo usa PostgreSQL local para escrituras, revisiones, permisos e historial. La capa de Auth/REST puede simularse para el navegador. Su validez debe indicarse por separado al reportar resultados.
+
+## Navegación entre encuentros
+
+El control y el detalle público tienen enlaces al encuentro anterior y siguiente y una lista junto a la mini clasificación. La liguilla navega dentro de la jornada. En eliminatorias, la lista se limita a la ronda del encuentro, incluida la repesca. El orden usa hora programada, orden de calendario y el identificador como desempate. Los encuentros sin hora quedan al final.
+
+La tarjeta seleccionada corresponde a la URL de esa ventana. El estado, el marcador y la indicación del próximo encuentro se toman de la lectura de competición. Los goles de un partido activo son provisionales hasta su resolución. El evento conserva su marcador, cronómetro y selección de OBS al cambiar de URL.
+
+Los enlaces del control consultan el borrador de alineación antes de cambiar de partido. El diálogo permite volver al editor o descartar los cambios. Se mantiene un aviso nativo al recargar o cerrar la pestaña con cambios.
+
+El panel consulta los RPC existentes con una sola solicitud de actualización por ventana, usando los mismos intervalos y la misma pausa cuando la ventana está oculta. La ronda y la clasificación se proyectan de la misma lectura de competición. Esta entrega no introduce migraciones.
