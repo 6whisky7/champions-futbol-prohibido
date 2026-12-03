@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { memberRole, type Application, type MemberChecks, type RosterSettings, type SavedChecks } from "@/lib/applications";
 import { saveRequirements } from "@/app/admin/solicitudes/actions";
+import type { RosterDraftState } from "./team-roster-editor";
 import { notifyTeamUpdate } from "./team-update";
 
 const keys = [
@@ -12,8 +13,9 @@ const keys = [
 ] as const;
 const empty = (checked: boolean): MemberChecks => ({ follow: checked, group: checked, friend: checked });
 
-export function RequirementChecks({ application: a, eventId, roster, onSaved, readOnly }: {
-  application: Application; eventId: string; roster: RosterSettings; onSaved: (result: SavedChecks) => void; readOnly: boolean;
+export function RequirementChecks({ application: a, eventId, roster, onSaved, readOnly, manualOnly = false, onDraftState }: {
+  application: Pick<Application, "id" | "payload" | "state" | "anonymized_at" | "review_version" | "requirements_checked" | "member_checks">; eventId: string; roster: RosterSettings; onSaved: (result: SavedChecks) => void; readOnly: boolean;
+  manualOnly?: boolean; onDraftState?: (state: RosterDraftState) => void;
 }) {
   const [draft, setDraft] = useState<{ revision: number; checks: MemberChecks[] }>();
   const [busy, setBusy] = useState(false);
@@ -24,6 +26,10 @@ export function RequirementChecks({ application: a, eventId, roster, onSaved, re
   const checks = draft?.checks ?? stored;
   const stale = draft && draft.revision !== a.review_version;
   const completed = checks.reduce((sum, m) => sum + keys.filter((k) => m[k.key]).length, 0);
+
+  const dirty = Boolean(draft);
+  useEffect(() => { onDraftState?.({ dirty, saving: busy }); }, [dirty, busy, onDraftState]);
+  useEffect(() => () => { onDraftState?.({ dirty: false, saving: false }); }, [onDraftState]);
 
   function change(next: MemberChecks[]) {
     setDraft({ revision: draft?.revision ?? a.review_version, checks: next });
@@ -52,7 +58,7 @@ export function RequirementChecks({ application: a, eventId, roster, onSaved, re
     <p className="admin-note">Registra solo lo que ya comprobaste. Seguir Whisky ZC en Kick es opcional.</p>
     {!detailed && a.requirements_checked && !draft && <p className="admin-note">Revisión global anterior. Puedes registrar el detalle si compruebas cada cuenta.</p>}
     {stale && <p role="status">La ficha cambió en otra ventana. Descarta las marcas para revisar la versión actual.</p>}
-    {canCheck && !stale && <div className="review-actions">
+    {canCheck && !stale && !manualOnly && <div className="review-actions">
       <button type="button" className="trophy-button" disabled={busy} onClick={() => change(checks.map(() => empty(true)))}>Marcar todas</button>
       <button type="button" className="trophy-button" disabled={busy} onClick={() => change(checks.map(() => empty(false)))}>Desmarcar todas</button>
     </div>}
