@@ -1,9 +1,11 @@
 import { publicCompetition } from "@/lib/public-competition";
-import { nextPublicMatch, unresolved } from "@/lib/public-matches";
+import { unresolved } from "@/lib/public-matches";
 import Link from "next/link";
 import { ApplicationForm } from "@/components/application-form";
 import { rosterSettings } from "@/lib/applications";
 import { EventStatus, PublicEventNavigation } from "@/components/public-event-navigation";
+import { competitionPanel } from "@/lib/competition-panel";
+import { CompetitionPanel, TournamentProgress } from "@/components/competition-panel";
 import { TeamIdentity } from "@/components/team-identity";
 import { crests } from "@/lib/crests";
 import { notFound } from "next/navigation";
@@ -35,7 +37,8 @@ export default async function PublicEvent({ params, searchParams }: {
 
   const { event, teams, league, knockout, matches } = data;
   const champion = knockout?.champion;
-  const next = nextPublicMatch(matches);
+  const initial = { now: new Date().toISOString(), live: null, league, knockout, draws: league?.draws };
+  const panel = competitionPanel(event, initial);
   const client = await createClient();
   const privacy = event.registration_status === "open" ? await client.rpc("cfp_registration_status") : null;
   const privacyVersion = privacy && !privacy.error && privacy.data?.enabled ? privacy.data.version as string : null;
@@ -70,26 +73,14 @@ export default async function PublicEvent({ params, searchParams }: {
         </section>
         <PublicEventNavigation eventId={id} visible={tabs}
           featured={open || champion ? undefined : knockout ? "eliminatorias" : hasResults ? "clasificacion" : league ? "calendario" : undefined} />
-        {event.status !== "finished" && <CompetitionLive eventId={id} section="resumen" initial={{ now: new Date().toISOString(), live: null, draws: league?.draws }} />}
-        {champion && (
-          <section className="public-event-highlight" aria-label="Campeón del evento">
-            <div>
-              <h2>Campeón</h2>
-              <TeamIdentity name={champion.team.name} crest={champion.team.crest} />
-            </div>
-            <Link className="action-link" href={"/eventos/" + id + "/eliminatorias#campeon"}>Ver final y campeón</Link>
-          </section>
-        )}
-        {next?.scheduled_at && (
-          <section className="public-event-highlight">
-            <div>
-              <h2>Próximo partido</h2>
-              <p>{next.homeName} vs {next.awayName}</p>
-              <VisitorTime date={next.scheduled_at} />
-            </div>
-            <Link href={"/eventos/" + id + "/partidos/" + next.id}>Ver partido →</Link>
-          </section>
-        )}
+        <div className="event-competition">
+          {event.status !== "finished" ? <CompetitionLive eventId={id} section="resumen" event={event} initial={initial} />
+            : <CompetitionPanel data={panel} now={initial.now} received={null} />}
+        </div>
+        {event.status === "finished" && panel.progress && <section className="public-event-highlight event-progress" aria-label="Progreso del torneo">
+          <div><h2>Progreso del torneo</h2><TournamentProgress data={panel.progress} /></div>
+          <Link href={"/eventos/" + id + (panel.bracket ? "/eliminatorias" : "/calendario")}>{panel.bracket ? "Ver eliminatorias" : "Ver calendario"}</Link>
+        </section>}
         {open && (
           <section className="public-registration" id="inscripcion">
             <h2>{free ? "Inscribe a tu equipo" : "Lista de espera"}</h2>

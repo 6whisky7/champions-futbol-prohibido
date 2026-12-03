@@ -64,9 +64,11 @@ const sections = [
 ];
 export function AdminShell({
   events,
+  isolatedTest = false,
   children,
 }: {
   events: TournamentEvent[];
+  isolatedTest?: boolean;
   children: React.ReactNode;
 }) {
   const path = usePathname(),
@@ -283,6 +285,7 @@ export function AdminShell({
           )}
         </header>
         <div id="admin-content" tabIndex={-1}>
+          {(isolatedTest || event?.is_test === true) && <p className="test-environment">{isolatedTest ? "ENTORNO DE PRUEBA" : "DATOS DE PRUEBA"}</p>}
           {children}
         </div>
       </div>

@@ -12,7 +12,7 @@ import { leagueMatchChoices, type MatchChoice } from "@/lib/admin-match-choices"
 import { RoundSchedule } from "./round-schedule";
 import { matchLabels, type League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
-import { clockStates, MatchState } from "./match-control-panel";
+import { clockStates, MatchState } from "./match-display";
 import { VisitorTime } from "./visitor-time";
 
 const weekday = new Intl.DateTimeFormat("es-CR", {

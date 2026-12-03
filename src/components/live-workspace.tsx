@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { MatchClock } from "./match-control-panel";
+import { MatchClock } from "./match-display";
 import { Plus, Minus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCrest } from "@/lib/crests";

@@ -5,6 +5,8 @@ import { editTeam } from "@/app/admin/solicitudes/actions";
 import { validateApplication } from "@/lib/application-validation";
 import { memberRole, type Member, type RosterSettings } from "@/lib/applications";
 import type { EditableRoster } from "@/lib/match-lineups";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { notifyTeamUpdate } from "./team-update";
 
 const empty = (): Member => ({ roblox: "", tiktok: "", number: "" });
@@ -20,10 +22,13 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
   const [captain, setCaptain] = useState(Number(team.payload.captain));
   const [starter, setStarter] = useState("");
   const [substitute, setSubstitute] = useState("");
+  const [review, setReview] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(0);
   const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState("");
   const [issueField, setIssueField] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const [note, setNote] = useState("");
   const next = useRef(rows.length);
   const request = useRef<string | undefined>(undefined);
@@ -61,9 +66,8 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
     setStarter("");
     setSubstitute("");
   }
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (running.current) return;
+  async function save(approved = false) {
+    if (running.current || (!uncertain && team.review_version !== original.review_version)) return;
     const captainIndex = rows.findIndex(({ key }) => key === captain);
     const members = rows.map((row) => row.member);
     const issues = validateApplication({ ...original.payload, members, captain: String(captainIndex) }, { strictSpaces: false, roster });
@@ -72,7 +76,11 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
       setIssueField(issues[0].field);
       return;
     }
-    if (replacements.length && !confirmed) {
+    if (matchId && !approved) {
+      setReview(true);
+      return;
+    }
+    if (!matchId && replacements.length && !confirmed) {
       setMessage("Confirma a quién sustituye el nuevo integrante.");
       return;
     }
@@ -90,20 +98,23 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
         onSaved();
         return;
       }
+      setUncertain(result.startsWith("No se pudo confirmar"));
       setMessage(result);
     } catch {
-      setMessage("Se perdió la respuesta. Puedes volver a guardar con la misma referencia.");
+      setUncertain(true);
+      setMessage("Se perdió la respuesta. Reintenta el mismo guardado para comprobar el resultado.");
     } finally {
       running.current = false;
       setBusy(false);
     }
   }
 
-  return <form className="team-roster-editor" onSubmit={(event) => void save(event)} noValidate>
+  return <><form className="team-roster-editor" data-match-editor={matchId ? "true" : undefined}
+    onSubmit={(event) => { event.preventDefault(); void save(); }} noValidate>
     <h3>Editar plantilla · {original.payload.name}</h3>
     <p className="admin-note">Los cambios se guardan en la ficha del equipo y se reflejan en sus próximos partidos. Las cuentas nuevas quedan por revisar.</p>
-    {team.review_version !== original.review_version && <p role="status">El equipo cambió en otra ventana. Cierra y vuelve a abrir el editor para ver la versión nueva.</p>}
-    <fieldset disabled={busy} className="roster-editor-controls">
+    {!uncertain && team.review_version !== original.review_version && <p role="status">El equipo cambió en otra ventana. Cierra y vuelve a abrir el editor para ver la versión nueva.</p>}
+    <fieldset disabled={busy || uncertain} className="roster-editor-controls">
       <legend>Integrantes</legend>
       <label htmlFor={prefix + "captain"}>Capitán titular</label>
       <select id={prefix + "captain"} value={captain} onChange={(event) => {
@@ -113,19 +124,24 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
         {rows.slice(0, roster.starters).map((row, i) => <option key={row.key} value={row.key}>{row.member.roblox || memberRole(i, roster)}</option>)}
       </select>
       {rows.length > roster.starters && <div className="roster-swap">
-        <label>Titular a intercambiar<select value={starter} onChange={(event) => setStarter(event.target.value)}>
+        <div><label htmlFor={prefix + "starter"}>Titular a intercambiar</label><select id={prefix + "starter"} value={starter} onChange={(event) => setStarter(event.target.value)}>
           <option value="">Elige titular</option>
           {rows.slice(0, roster.starters).map((row, i) => <option key={row.key} value={i}>{row.member.roblox || memberRole(i, roster)}</option>)}
-        </select></label>
-        <label>Suplente a intercambiar<select value={substitute} onChange={(event) => setSubstitute(event.target.value)}>
+        </select></div>
+        <div><label htmlFor={prefix + "substitute"}>Suplente a intercambiar</label><select id={prefix + "substitute"} value={substitute} onChange={(event) => setSubstitute(event.target.value)}>
           <option value="">Elige suplente</option>
           {rows.slice(roster.starters).map((row, i) => <option key={row.key} value={i + roster.starters}>{row.member.roblox || memberRole(i + roster.starters, roster)}</option>)}
-        </select></label>
-        <button className="trophy-button" type="button" disabled={starter === "" || substitute === ""} onClick={exchange}>Intercambiar puestos</button>
+        </select></div>
+        <button className="trophy-button" type="button" disabled={starter === "" || substitute === ""} onClick={exchange}>{matchId ? "Intercambiar titular y suplente" : "Intercambiar puestos"}</button>
       </div>}
       <div className="roster-editor-players">
         {rows.map((row, i) => <fieldset key={row.key}>
           <legend>{memberRole(i, roster)}{row.key === captain ? " · Capitán" : ""}</legend>
+          {matchId && <button type="button" className="roster-player-toggle trophy-button"
+            aria-expanded={expanded === row.key} onClick={() => setExpanded(expanded === row.key ? null : row.key)}>
+            {row.member.roblox || "Cuenta nueva"} <span>{expanded === row.key ? "Ocultar campos" : "Editar cuentas"}</span>
+          </button>}
+          {(!matchId || expanded === row.key) && <div className="roster-player-detail">
           {row.replacing && <p className="admin-note">Sustituye a <strong>{row.replacing.roblox}</strong>.</p>}
           <div className="roster-editor-fields">
             <label>Usuario de Roblox<input aria-invalid={issueField === "roblox-" + i || undefined} autoComplete="off" maxLength={40} value={row.member.roblox} onChange={(event) => field(i, "roblox", event.target.value)} /></label>
@@ -148,12 +164,15 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
               setSubstitute("");
             }}>Retirar suplente</button>}
           </div>
+          </div>}
         </fieldset>)}
       </div>
       {rows.length < maximum && <button className="trophy-button" type="button" onClick={() => {
-        change([...rows, { key: next.current++, member: empty(), origin: null }]);
+        const key = next.current++;
+        change([...rows, { key, member: empty(), origin: null }]);
+        setExpanded(key);
       }}>Añadir suplente</button>}
-      {replacements.length > 0 && <label className="roster-replacement-confirm">
+      {!matchId && replacements.length > 0 && <label className="roster-replacement-confirm">
         <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
         Confirmo el reemplazo de {replacements.join(", ")}.
       </label>}
@@ -161,6 +180,39 @@ export function TeamRosterEditor({ eventId, team, roster, matchId, onSaved, onDr
       <textarea id={prefix + "reason"} name="reason" maxLength={1000} value={note} onChange={(event) => { request.current = undefined; setNote(event.target.value); }} />
     </fieldset>
     {message && <p role="alert">{message}</p>}
-    <button type="submit" className="action-link" disabled={busy}>{busy ? "Guardando…" : "Guardar plantilla"}</button>
-  </form>;
+    {uncertain ? <button type="button" className="action-link" disabled={busy} onClick={() => void save(true)}>
+      {busy ? "Comprobando…" : "Reintentar el mismo guardado"}
+    </button> : <button type="submit" className="action-link" disabled={busy || Boolean(matchId && !dirty) || team.review_version !== original.review_version}>
+      {busy ? "Guardando…" : matchId ? "Revisar cambios" : "Guardar plantilla"}
+    </button>}
+  </form>
+  {matchId && <AlertDialog open={review} onOpenChange={setReview}>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Confirmar datos</AlertDialogTitle>
+        <AlertDialogDescription>{original.payload.name} · {
+          rows.some((row) => row.origin === null || row.member.roblox.trim() !== previous[row.origin]?.roblox.trim() ||
+            row.member.tiktok.trim() !== previous[row.origin]?.tiktok.trim()) || captain !== Number(original.payload.captain)
+            ? "Comprueba los requisitos que queden pendientes después de guardar."
+            : "Se conservan las comprobaciones registradas para las cuentas vigentes."
+        }</AlertDialogDescription>
+      </AlertDialogHeader>
+      <ul className="roster-confirmation">
+        {rows.map((row, i) => <li key={row.key}>
+          <strong>{memberRole(i, roster)}{captain === row.key ? " · Capitán" : ""}</strong>
+          {row.replacing && <span>Sale {row.replacing.roblox}. Entra {row.member.roblox}.</span>}
+          {!row.replacing && row.origin !== null && row.origin !== i && <span>Pasa desde {memberRole(row.origin, roster).toLowerCase()}.</span>}
+          <span>{row.member.roblox} · TikTok {row.member.tiktok}</span>
+        </li>)}
+      </ul>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+        <AlertDialogAction disabled={busy || team.review_version !== original.review_version} onClick={() => {
+          setReview(false);
+          void save(true);
+        }}>Confirmar y guardar</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>}
+  </>;
 }

@@ -2,7 +2,7 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { clockStates, MatchState } from "./match-control-panel";
+import { clockStates, MatchState } from "./match-display";
 import { VisitorTime } from "./visitor-time";
 import { BracketConnections } from "./bracket-connections";
 import { ConfirmAction } from "./confirm-action";

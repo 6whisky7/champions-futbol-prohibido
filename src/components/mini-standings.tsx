@@ -53,12 +53,15 @@ export function MiniStandings({ rows, eventId, home, away }: {
           const Icon = delta > 0 ? ArrowUp : delta < 0 ? ArrowDown : Minus;
           return <li key={row.id} ref={(el) => { if (el) rowsById.current.set(row.id, el); else rowsById.current.delete(row.id); }}
             data-match-team={row.id === home || row.id === away ? "true" : undefined}>
-            <span className="mini-standing-pos">{row.dq ? "DQ" : row.position}</span>
+            <span className="mini-standing-pos">
+              <span className="sr-only">{row.dq ? "Equipo descalificado" : "Posición " + row.position}</span>
+              <span aria-hidden="true">{row.dq ? "DQ" : row.position}</span>
+            </span>
             <span className="mini-standing-name" title={row.name}>{row.name}</span>
-            <strong aria-label={row.points + " puntos"}>{row.points}</strong>
-            <span className="mini-standing-change" data-direction={delta > 0 ? "up" : delta < 0 ? "down" : "same"}
-              aria-label={delta ? (delta > 0 ? "Subió " : "Bajó ") + Math.abs(delta) + (Math.abs(delta) === 1 ? " posición" : " posiciones") : "Sin cambio"}>
-              <Icon size={13} aria-hidden="true" />{delta !== 0 && Math.abs(delta)}
+            <strong>{row.points}<span className="sr-only"> puntos</span></strong>
+            <span className="mini-standing-change" data-direction={delta > 0 ? "up" : delta < 0 ? "down" : "same"}>
+              <span aria-hidden="true"><Icon size={13} />{delta !== 0 && Math.abs(delta)}</span>
+              <span className="sr-only">{delta ? (delta > 0 ? "Subió " : "Bajó ") + Math.abs(delta) + (Math.abs(delta) === 1 ? " posición" : " posiciones") : "Sin cambios"}</span>
             </span>
           </li>;
         })}

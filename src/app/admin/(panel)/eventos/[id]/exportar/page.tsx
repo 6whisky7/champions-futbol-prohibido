@@ -29,7 +29,7 @@ export default async function TestEventExport({ params }: { params: Promise<{ id
       <Link href={"/admin/eventos/" + id}>← Volver al ensayo</Link>
       <h1>Exportar el ensayo</h1>
       <p>Competición privada de prueba. Exporta el calendario, la clasificación y los resultados.</p>
-      <CompetitionExport
+      <CompetitionExport testData
         event={event}
         league={league?.state && league.state !== "preview"
           ? { state: league.state, table: league.table, format: league.format, qualified: league.qualified }

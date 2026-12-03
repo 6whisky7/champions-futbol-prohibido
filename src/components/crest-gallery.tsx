@@ -13,7 +13,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect, NativeSelectOption } from "./ui/native-select";
 import { Field, FieldGroup, FieldLabel } from "./ui/field";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { CrestDetail } from "./crest-detail";
 
 type Props = { crests: Crest[]; categories: string[]; featuredIds: string[] };
@@ -146,6 +146,7 @@ export function CrestGallery({ crests, categories, featuredIds }: Props) {
           </Button>
         ) : null}
       </FieldGroup>
+      {filtered.length > 0 && (
       <p
         className="gallery-count"
         role="status"
@@ -158,6 +159,7 @@ export function CrestGallery({ crests, categories, featuredIds }: Props) {
         </strong>{" "}
         escudos{league !== "Todos" ? ` · ${league}` : ""}
       </p>
+      )}
       <div
         id="crest-grid"
         className="crest-grid"
@@ -204,14 +206,8 @@ export function CrestGallery({ crests, categories, featuredIds }: Props) {
         ))}
       </div>
       {filtered.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No encontramos ese escudo</EmptyTitle>
-            <EmptyDescription>
-              Prueba con otro club o número de diseño.
-            </EmptyDescription>
-          </EmptyHeader>
-          <Button onClick={clearFilters}>Ver todos los escudos</Button>
+        <Empty role="status">
+          <EmptyHeader><EmptyTitle>No hay escudos que coincidan con tu búsqueda.</EmptyTitle></EmptyHeader>
         </Empty>
       ) : null}
       <ViewTransition default="none" update="crest-move">

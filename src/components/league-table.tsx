@@ -2,7 +2,7 @@
 
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { MatchState } from "./match-control-panel";
+import { MatchState } from "./match-display";
 import type { League } from "@/lib/league/types";
 import { classificationZone } from "@/lib/public-matches";
 import { teamForm } from "@/lib/team-form";

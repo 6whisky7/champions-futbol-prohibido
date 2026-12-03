@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { ObsDocument } from "@/lib/obs-types";
 import { getCrest } from "@/lib/crests";
 import { classificationZone, unresolved } from "@/lib/public-matches";
-import { MatchClock } from "./match-control-panel";
+import { MatchClock } from "./match-display";
 import { liveTime } from "@/lib/live";
 import { knockoutLabels } from "@/lib/knockout";
 export function ObsCanvas({

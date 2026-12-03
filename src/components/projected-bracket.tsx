@@ -1,7 +1,7 @@
 import type { League } from "@/lib/league/types";
 import { projectBracket, projectedTeam } from "@/lib/league/project-bracket";
 import { TeamIdentity } from "./team-identity";
-import { MatchState } from "./match-control-panel";
+import { MatchState } from "./match-display";
 
 export function ProjectedBracket({ league }: { league: League }) {
   const rounds = projectBracket(league.format);

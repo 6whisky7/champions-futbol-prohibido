@@ -15,7 +15,7 @@ export default async function PanelLayout({
   if (error) throw new Error("No se pudieron cargar los eventos.");
   return (
     <Suspense fallback={<p>Cargando administración…</p>}>
-      <AdminShell events={data as TournamentEvent[]}>{children}</AdminShell>
+      <AdminShell events={data as TournamentEvent[]} isolatedTest={!process.env.VERCEL && process.env.CFP_TEST_ENVIRONMENT === "1"}>{children}</AdminShell>
     </Suspense>
   );
 }

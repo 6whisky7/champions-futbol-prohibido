@@ -1,6 +1,6 @@
 # Control del partido y alineaciones
 
-El control administrativo mantiene el marcador y el cronómetro. «Iniciar alineación» abre el editor de cualquiera de los dos equipos. «Iniciar partido» conserva la confirmación y la cuenta regresiva de diez segundos. La mini clasificación utiliza las posiciones y los puntos de la misma función que la vista completa. Sus flechas comparan dos lecturas deportivas consecutivas con datos distintos. La primera lectura es neutra.
+El control administrativo mantiene el marcador y el cronómetro. «Editar titulares» abre las fichas del local y el visitante. Cada ficha permite editar cuentas y puestos o consultar sus verificaciones sin salir del control. «Iniciar partido» conserva la confirmación y la cuenta regresiva de diez segundos. La mini clasificación utiliza las posiciones y los puntos de la misma función que la vista completa. Sus flechas comparan dos lecturas deportivas consecutivas con datos distintos. La primera lectura es neutra.
 
 El editor también se abre desde Inscripciones y equipos. Antes de confirmar la liguilla, la ficha conserva la corrección de nombre y escudo. Cambiar un rol, una cuenta, el capitán o una plaza de suplente guarda la plantilla vigente. El intercambio conserva ambas fichas. El reemplazo registra una incorporación explícita. La nota es opcional. La auditoría registra actor, hora, tipo y datos antes y después.
 
@@ -32,3 +32,9 @@ La tarjeta seleccionada corresponde a la URL de esa ventana. El estado, el marca
 Los enlaces del control consultan el borrador de alineación antes de cambiar de partido. El diálogo permite volver al editor o descartar los cambios. Se mantiene un aviso nativo al recargar o cerrar la pestaña con cambios.
 
 El panel consulta los RPC existentes con una sola solicitud de actualización por ventana, usando los mismos intervalos y la misma pausa cuando la ventana está oculta. La ronda y la clasificación se proyectan de la misma lectura de competición. Esta entrega no introduce migraciones.
+
+## Guardado y revisión en el encuentro
+
+Confirma primero qué jugadores y roles se guardarán. Si se cambian las cuentas, Supabase determina los requisitos que deben volver a revisarse. Usa «Revisar ahora», comprueba cada requisito aplicable y guarda las marcas desde el encuentro. Confirmar a un capitán requiere revisar la cuenta declarada y accionar su confirmación. El cierre del partido y la cuenta regresiva conservan sus operaciones.
+
+Si se pierde la respuesta al guardar la plantilla, conserva sus datos visibles y usa «Reintentar el mismo guardado». Se reenvía la misma clave de solicitud. La edición y cada confirmación vuelven a comprobar propietario y versión. La consulta administrativa comprueba que el equipo pertenece al partido editable. No se requirió una migración para este recorrido.
