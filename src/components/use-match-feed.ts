@@ -22,6 +22,7 @@ export function useMatchFeed<T extends Timed>(
     let running: AbortController | undefined;
     let timer: number | undefined;
     let latest = "";
+    let etag: string | null = null;
     let disposed = false;
 
     async function refresh() {
@@ -31,7 +32,11 @@ export function useMatchFeed<T extends Timed>(
       const sent = performance.now();
       let delay = idleInterval;
       try {
-        const response = await fetch(url, { signal: request.signal, credentials: "same-origin" });
+        const response = await fetch(url, { signal: request.signal, credentials: "same-origin", headers: etag ? { "If-None-Match": etag } : undefined });
+        if (response.status === 304) {
+          if (!disposed && !request.signal.aborted) setOffline(false);
+          return;
+        }
         if (response.status === 404) {
           if (!disposed && !request.signal.aborted) setUnavailable(true);
           return;
@@ -40,6 +45,7 @@ export function useMatchFeed<T extends Timed>(
         const data: T = await response.json();
         if (typeof data.now !== "string" || !Number.isFinite(Date.parse(data.now))) throw new Error("Hora de servidor inválida");
         if (request.signal.aborted || disposed) return;
+        etag = response.headers.get("etag");
         delay = frequent(data) ? activeInterval : idleInterval;
         if (data.now > latest) {
           latest = data.now;

@@ -12,6 +12,7 @@ import { leagueMatchChoices, type MatchChoice } from "@/lib/admin-match-choices"
 import { RoundSchedule } from "./round-schedule";
 import { matchLabels, type League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
+import { matchHref } from "@/lib/match-navigation";
 import { clockStates, MatchState } from "./match-display";
 import { VisitorTime } from "./visitor-time";
 
@@ -77,7 +78,7 @@ export function LeagueCalendar({
                 <TeamIdentity name={h?.name ?? "Equipo"} crest={h?.crest}
                   href={admin ? undefined : "/eventos/" + eventId + "/equipos/" + m.home}
                   winner={!unplayed && m.hg > m.ag} />
-                <strong className="match-center">{clock ? clock.hg + " – " + clock.ag : unplayed ? "VS" : m.hg + " – " + m.ag}</strong>
+                <strong className="match-center">{clock ? clock.hg + " – " + clock.ag : unplayed ? "VS" : m.kind === "null" ? "Nulo" : m.hg + " – " + m.ag}</strong>
                 <TeamIdentity name={a?.name ?? "Equipo"} crest={a?.crest}
                   href={admin ? undefined : "/eventos/" + eventId + "/equipos/" + m.away}
                   winner={!unplayed && m.ag > m.hg} />
@@ -94,7 +95,7 @@ export function LeagueCalendar({
                 </span>
                 {admin && data.state === "active" && unplayed && !h?.dq && !a?.dq && (
                   <Link className="match-edit trophy-button" href={"/admin/partidos/" + m.id + "?evento=" + eventId}>
-                    {clock ? "Abrir control" : "Iniciar partido"}
+                    {"Abrir control"}
                   </Link>
                 )}
                 {admin && data.state !== "preview" && (data.state === "active" || !unplayed) && (
@@ -105,7 +106,7 @@ export function LeagueCalendar({
                   </button>
                 )}
                 {!admin && (
-                  <Link className="match-detail-link" href={"/eventos/" + eventId + "/partidos/" + m.id}>
+                  <Link className="match-detail-link" href={matchHref(eventId, m.id, tab === "results" ? "resultados" : "calendario", { jornada: String(j), equipo: teamFilter ?? undefined })}>
                     Detalle del partido
                   </Link>
                 )}
@@ -141,7 +142,7 @@ export function LeagueCalendar({
             const games = data.matches.filter((m) => m.round === j);
             return (
               <TabsTrigger key={j} value={String(j)}>
-                Jornada {j}<span>{games.filter((m) => !unresolved(m.kind)).length}/{games.length} jugados</span>
+                Jornada {j}<span>{games.filter((m) => !unresolved(m.kind)).length}/{games.length} resueltos</span>
               </TabsTrigger>
             );
           })}
@@ -169,7 +170,7 @@ export function LeagueCalendar({
               <><strong>Jornada {round} completada: {completed} de {current.length} partidos.</strong>
                 <p>La clasificación está actualizada.</p></>
             ) : (
-              <p>{completed} de {current.length} partidos jugados
+              <p>{completed} de {current.length} partidos resueltos
                 {data.state === "active" && <> · Faltan {pending.length} {pending.length === 1 ? "partido" : "partidos"}</>}
               </p>
             )}

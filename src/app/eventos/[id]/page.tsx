@@ -48,10 +48,6 @@ export default async function PublicEvent({ params, searchParams }: {
   const initialCrest = requestedCrest && crests.some((crest) => crest.id === requestedCrest) &&
     (free === 0 || !reserved.includes(requestedCrest)) ? requestedCrest : "";
   const hasResults = matches.some((match) => !unresolved(match.kind));
-  const tabs = ["calendario", "clasificacion",
-    ...(hasResults ? ["resultados"] : []),
-    "eliminatorias",
-  ];
 
   return (
     <>
@@ -71,7 +67,7 @@ export default async function PublicEvent({ params, searchParams }: {
           </dl>
           {open && <a className="action-link" href="#inscripcion">{free ? "Inscribir equipo" : "Ir a lista de espera"}</a>}
         </section>
-        <PublicEventNavigation eventId={id} visible={tabs}
+        <PublicEventNavigation eventId={id} current="resumen"
           featured={open || champion ? undefined : knockout ? "eliminatorias" : hasResults ? "clasificacion" : league ? "calendario" : undefined} />
         <div className="event-competition">
           {event.status !== "finished" ? <CompetitionLive eventId={id} section="resumen" event={event} initial={initial} />

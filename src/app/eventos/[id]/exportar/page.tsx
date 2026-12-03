@@ -28,7 +28,7 @@ export default async function ExportPage({
             d.league?.state
               ? {
                   state: d.league.state,
-                  table: d.league.table,
+                  table: d.league.confirmed_table ?? d.league.table,
                   format: d.league.format,
                   qualified: d.league.qualified,
                 }

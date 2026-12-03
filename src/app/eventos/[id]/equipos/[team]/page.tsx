@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TeamIdentity } from "@/components/team-identity";
 import { VisitorTime } from "@/components/visitor-time";
+import { matchHref } from "@/lib/match-navigation";
 
 function TeamMatches({ items, event, team }: { items: PublicMatch[]; event: string; team: string }) {
   return <ul className="public-match-list team-match-list">{items.map((match) => {
@@ -27,7 +28,7 @@ function TeamMatches({ items, event, team }: { items: PublicMatch[]; event: stri
       </div>
       <div className="team-match-actions">
         {score && <strong><span className="sr-only">Local y visitante </span>{match.hg} – {match.ag}</strong>}
-        <Link href={"/eventos/" + event + "/partidos/" + match.id}>Ver partido<span className="sr-only"> contra {local ? match.awayName : match.homeName}</span></Link>
+        <Link href={matchHref(event, match.id, "equipo", { equipo: team })}>Ver partido<span className="sr-only"> contra {local ? match.awayName : match.homeName}</span></Link>
       </div>
     </li>;
   })}</ul>;

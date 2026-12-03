@@ -32,7 +32,7 @@ export default async function TestEventExport({ params }: { params: Promise<{ id
       <CompetitionExport testData
         event={event}
         league={league?.state && league.state !== "preview"
-          ? { state: league.state, table: league.table, format: league.format, qualified: league.qualified }
+          ? { state: league.state, table: league.confirmed_table ?? league.table, format: league.format, qualified: league.qualified }
           : null}
         matches={publicMatches(league, knockout)}
       />

@@ -22,6 +22,8 @@ export type LeagueMatch = {
   control?: MatchControl | null;
   version: number;
 };
+export type TieMember = { id: string; name: string; dg: number; played: number; victories: number; gf: number; gc: number; mini?: number };
+
 export type LeagueRow = LeagueTeam & {
   position: number;
   pj: number;
@@ -39,6 +41,16 @@ export type LeagueRow = LeagueTeam & {
   tie_mini_teams?: string[];
   tie_mini_wins?: number;
   administrative_gc: number;
+  administrative_games?: number;
+  live_games?: number;
+  sport_played?: number;
+  sport_wins?: number;
+  sport_gf?: number;
+  sport_gc?: number;
+  sport_clean?: number;
+  tie_match?: string;
+  tie_group?: TieMember[];
+  tie_mini_group?: TieMember[];
 };
 export type League = {
   state?: "preview" | "active" | "closed";
@@ -51,6 +63,10 @@ export type League = {
   matches: LeagueMatch[];
   table: LeagueRow[];
   live_count?: number;
+  confirmed_table?: LeagueRow[];
+  ranking_rule?: 1 | 2;
+  ranking_effective_on?: string | null;
+  margin?: number | null;
   draws?: Draw[];
   readiness?: {
     ready: boolean;

@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { Client, cfg, fixture, owner, rejects } from "./knockout-fixture.mjs";
+
+assert.match(cfg.database, /^cfp_ev09_/);
+const db = new Client(cfg);
+const value = async (sql, values = []) => (await db.query(sql, values)).rows[0].v;
+const row = (id, played, wins, gf, gc, dg = gf - gc) =>
+  ({ id, name: id, dg, gf, sport_played: played, sport_wins: wins, sport_gf: gf, sport_gc: gc });
+const rank = (rows, matches = [], lots = {}) => value(
+  "select cfp_private.rank_ev09($1::jsonb,$2::jsonb,$3::jsonb) v", [JSON.stringify(rows), JSON.stringify(matches), lots]);
+const score = (home, away, hg, ag, kind = "sport") => ({ id: home + away, home, away, kind, hg, ag });
+const order = (rows) => rows.map((team) => team.id);
+const shown = (doc) => doc.map(({ id, points, dg, gf, gc, pg, pp, pn, pj, position, sport_played, sport_wins, sport_gf, sport_gc }) =>
+  ({ id, points, dg, gf, gc, pg, pp, pn, pj, position, sport_played, sport_wins, sport_gf, sport_gc }));
+
+await db.connect();
+try {
+  await db.query("begin");
+  const nicon = row("Nicon", 3, 3, 12, 0);
+  const aki = row("Aki", 3, 3, 13, 1);
+  let result = await rank([aki, nicon]);
+  assert.deepEqual(order(result), ["Nicon", "Aki"]);
+  assert.equal(result[0].tie_reason, "Balance de goles");
+  assert.deepEqual(order(await rank([aki, nicon], [score("Nicon", "Aki", 0, 1)])), ["Aki", "Nicon"]);
+  assert.deepEqual(order(await rank([aki, nicon], [score("Nicon", "Aki", 0, 0, "null")])), ["Nicon", "Aki"]);
+  assert.equal((await rank([row("A", 3, 2, 6, 7), row("B", 2, 2, 5, 6)]))[0].tie_reason, "Victorias deportivas");
+  result = await rank([row("A", 3, 1, 7, 8), row("B", 3, 1, 6, 7)]);
+  assert.deepEqual(order(result), ["B", "A"]);
+  assert.equal(result[0].tie_reason, "Goles recibidos por partido");
+  assert.equal((await rank([row("A", 4, 2, 7, 8), row("B", 2, 1, 6, 7)]))[0].tie_pending, true);
+  assert.equal((await rank([row("A", 0, 0, 0, 0), row("B", 3, 1, 0, 0)]))[0].tie_pending, true);
+  result = await rank([row("A", 2, 1, 3, 3), row("B", 2, 1, 3, 3)], [], { "A,B": ["B", "A"] });
+  assert.deepEqual(order(result), ["B", "A"]);
+  assert.equal(result[0].tie_reason, "Sorteo registrado");
+  const triple = [row("A", 3, 2, 6, 2), row("B", 3, 2, 7, 2), row("C", 3, 2, 7, 1)];
+  assert.deepEqual(order(await rank(triple, [score("A", "B", 1, 0)])), ["C", "B", "A"]);
+  result = await rank(triple, [score("A", "B", 1, 0), score("A", "C", 1, 0), score("B", "C", 0, 0, "null")]);
+  assert.deepEqual(order(result), ["A", "C", "B"]);
+  assert.equal(result[0].tie_mini_group.find((team) => team.id === "A").mini, 2);
+  console.log("PASS EV09: puntos base, duelo directo, minitabla, victoria, balance, defensa, sin muestra y sorteo");
+
+  const e = await fixture(db);
+  const teams = await value("select teams v from cfp_private.leagues where event_id=$1", [e]);
+  const [a, b, c, d, f, g] = order(teams);
+  await db.query("update cfp_private.leagues set state='active',final_table=null where event_id=$1", [e]);
+  const mid = await value("insert into cfp_private.league_matches(event_id,round,game_order,home,away) values($1,1,1,$2,$3) returning id v", [e, a, b]);
+  await db.query("insert into cfp_private.league_matches(event_id,round,game_order,home,away,kind,hg,ag) values ($1,1,2,$2,$3,'null',0,0),($1,2,1,$4,$5,'absence_away',3,0),($1,3,1,$2,$5,'abandon_away',4,0),($1,4,1,$3,$4,'sport',1,0)", [e, c, d, f, g]);
+  const date = await value("select (statement_timestamp() at time zone 'America/Costa_Rica')::date::text v");
+  const revision = 0;
+  await db.query("set local role anon");
+  await rejects(db, () => db.query("select public.cfp_update_ranking_rule($1,$2,$3,false)", [e, revision, date]), /permission denied/);
+  await db.query("reset role");
+  await owner(db);
+  const compare = await value("select public.cfp_update_ranking_rule($1,$2,$3,false) v", [e, revision, date]);
+  assert.equal(compare.applied, false);
+  await rejects(db, () => db.query("select public.cfp_update_ranking_rule($1,99,$2,true)", [e, date]), /cambió/);
+  const activation = await value("select public.cfp_update_ranking_rule($1,$2,$3,true) v", [e, revision, date]);
+  assert.equal(activation.revision, 1);
+  const dq = await value("select public.cfp_preview_disqualification($1,$2,1) v", [e, d]);
+  assert.ok(dq.changes.some((change) => change.original.kind === "sport"));
+  assert.equal(dq.after.find((team) => team.id === d).points, -12);
+  await db.query("reset role");
+  const integrity = await value("select count(*) v from cfp_private.league_history where event_id=$1 and action='ranking_rule'", [e]);
+  assert.equal(Number(integrity), 1);
+  const hash = "select md5(jsonb_agg(to_jsonb(m) order by id)::text) v from cfp_private.league_matches m where event_id=$1";
+  const before = await value(hash, [e]);
+  await db.query("set local role anon");
+  let feed = await value("select public.cfp_match_feed_idle($1,'competition') v", [e]);
+  const official = feed.feed.league;
+  assert.equal(official.ranking_rule, 2);
+  assert.equal(official.table.find((team) => team.id === f).sport_wins, 0);
+  assert.equal(official.table.find((team) => team.id === f).points, 3);
+  assert.equal(official.table.find((team) => team.id === d).pn, 1);
+  assert.equal((await value("select public.cfp_match_feed_idle($1,'competition',$2) v", [e, feed.stamp])).unchanged, true);
+  const simulate = (rev, entries) => value("select public.cfp_simulate_league($1,$2,$3::jsonb) v", [e, rev, JSON.stringify(entries)]);
+  assert.deepEqual(shown((await simulate(1, [])).table), shown(official.table));
+  assert.equal((await simulate(0, [])).stale, true);
+  assert.match((await simulate(1, [{ id: mid, hg: 2, ag: 2 }])).error, /gol de oro/);
+  assert.match((await simulate(1, [{ id: mid, hg: 6, ag: 1 }])).error, /diferencia/);
+  assert.match((await simulate(1, [{ id: mid, hg: 5, ag: 1 }, { id: mid, hg: 3, ag: 1 }])).error, /distintos/);
+  const simulated = await simulate(1, [{ id: mid, hg: 5, ag: 1 }]);
+  assert.equal(simulated.table.find((team) => team.id === a).points, 3);
+  assert.equal(simulated.table.find((team) => team.id === a).sport_gf, 5);
+  await rejects(db, () => db.query("select * from cfp_private.league_matches where event_id=$1", [e]), /permission denied/);
+  await db.query("reset role");
+  assert.equal(await value(hash, [e]), before);
+  const key = await value("select md5(m::text) v from jsonb_array_elements(cfp_private.effective_matches($1))m where m->>'id'=$2", [e, mid]);
+  await db.query("insert into cfp_private.live_control(event_id,match_id,source_key,phase,home,away,kickoff_at,running_since,duration_ms,revision,started_by,hg,ag) values($1,$2,$3,'league',$4,$5,now()-interval '20 seconds',now()-interval '20 seconds',300000,1,'11111111-1111-4111-8111-111111111111',3,0)", [e, mid, key, a, b]);
+  const during = await value("select public.cfp_match_feed_idle($1,'competition',$2) v", [e, feed.stamp]);
+  assert.equal(during.stamp, null);
+  assert.equal(during.feed.league.table.find((team) => team.id === a).points, 3);
+  assert.equal(during.feed.league.table.find((team) => team.id === a).sport_played, 0);
+  assert.equal(during.feed.league.confirmed_table.find((team) => team.id === a).points, 0);
+  assert.deepEqual(shown((await simulate(1, [])).table), shown(official.table));
+  await db.query("update cfp_private.league_matches set kind='sport',hg=5,ag=1 where id=$1", [mid]);
+  const played = await value("select cfp_private.league_ranking($1,false) v", [e]);
+  assert.deepEqual(shown(played), shown(simulated.table));
+  await db.query("update cfp_private.leagues set state='closed',final_table=$2::jsonb where event_id=$1", [e, JSON.stringify(played)]);
+  assert.match((await simulate(1, [])).error, /liguilla en curso/);
+  assert.deepEqual(order((await value("select public.cfp_league_read($1) v", [e])).table), order(played));
+  console.log("PASS permisos, versión, historial, descalificación en revisión, directo, nulos, abandono, simulación, paridad, caché y cierre");
+} finally {
+  await db.query("rollback");
+  await db.end();
+}

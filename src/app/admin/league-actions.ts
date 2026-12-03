@@ -136,3 +136,23 @@ export async function saveLeagueMatch(
   ) return fail("No se pudo confirmar el guardado. Revisa el partido en el calendario antes de volver a guardar.");
   return { ok: true, league, match: saved };
 }
+
+export async function reviewDisqualification(eventId: string, teamId: string, revision: number) {
+  const client = await requireOwner();
+  const { data, error } = await client.rpc("cfp_preview_disqualification", { e: eventId, team: teamId, expected: revision });
+  if (error || !data) return { error: error?.code === "P0001" ? error.message : "No se pudo revisar la descalificación." };
+  return data as { revision: number; before: League["table"]; after: League["table"];
+    changes: { before: LeagueMatch; after: LeagueMatch; original?: LeagueMatch }[] };
+}
+
+export async function updateRankingRule(eventId: string, revision: number, apply: boolean) {
+  const client = await requireOwner();
+  const effective = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica", dateStyle: "short" }).format(new Date());
+  const { data, error } = await client.rpc("cfp_update_ranking_rule", { e: eventId, expected: revision, effective, apply });
+  if (error || !data) return { error: error?.code === "P0001" ? error.message : "No se pudo revisar el reglamento." };
+  if (apply) {
+    revalidatePath("/admin", "layout");
+    revalidatePath("/eventos", "layout");
+  }
+  return data as { revision: number; before: League["table"]; after: League["table"]; effective_on: string };
+}

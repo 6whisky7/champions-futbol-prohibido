@@ -10,6 +10,7 @@ import {
   type PublicMatch,
 } from "@/lib/public-matches";
 import { competitionCsv } from "@/lib/csv";
+import { goalBalance, percent, winRate } from "@/lib/league/tie-explanation";
 const exportTime = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Costa_Rica", dateStyle: "short", timeStyle: "short",
 });
@@ -53,6 +54,8 @@ export function CompetitionExport({
           "GC adm.",
           "DG",
           "Pts",
+          "%V",
+          "%BG",
           "Zona",
         ]
       : [
@@ -68,7 +71,7 @@ export function CompetitionExport({
       ? (league?.table ?? []).map((r) => [
           `${r.tie_pending ? "=" : ""}${r.position}`,
           r.name,
-          r.pj,
+          r.sport_played ?? "—",
           r.pg,
           r.pp,
           r.pn,
@@ -77,6 +80,8 @@ export function CompetitionExport({
           r.administrative_gc,
           r.dg,
           r.points,
+          percent(winRate(r)),
+          percent(goalBalance(r)),
           classificationZone(r, league!).label,
         ])
       : matches
@@ -97,7 +102,7 @@ export function CompetitionExport({
     current = Math.min(page, pages - 1),
     title =
       view === "standings"
-        ? `Clasificación ${league?.state === "closed" ? "final" : "provisional"}`
+        ? `Clasificación ${league?.state === "closed" ? "final" : "confirmada al momento"}`
         : view === "calendar" ? "Calendario" : "Resultados oficiales",
     filename = `cfp-${testData ? "datos-de-prueba-" : ""}${event.id}-${view}`;
   async function image(format: "png" | "pdf") {

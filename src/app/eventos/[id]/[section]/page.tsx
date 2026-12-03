@@ -10,17 +10,19 @@ import { SiteFooter } from "@/components/site-footer";
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicCompetition({ params }: {
+export default async function PublicCompetition({ params, searchParams }: {
   params: Promise<{ id: string; section: string }>;
+  searchParams: Promise<{ fase?: string }>;
 }) {
-  const { id, section } = await params;
+  const [{ id, section }, query] = await Promise.all([params, searchParams]);
+  const knockoutResults = section === "resultados" && query.fase === "eliminatoria";
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
       !["calendario", "resultados", "clasificacion", "eliminatorias"].includes(section)) notFound();
   const event = await publicEvent(id);
   if (!event) notFound();
   const client = await createClient();
 
-  const competition = await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" ? "bracket" : "competition" });
+  const competition = await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" || knockoutResults ? "bracket" : "competition" });
   if (competition.error || !competition.data) throw new Error("No se pudo consultar la competición.");
   const initial = competition.data as CompetitionFeed;
 
@@ -30,7 +32,15 @@ export default async function PublicCompetition({ params }: {
       <main className="management-page page-width public-event-detail public-competition">
         <h1>{event.name}</h1>
         <PublicEventNavigation eventId={id} current={section} />
-        <CompetitionLive eventId={id} section={section} initial={initial} />
+        {(section === "clasificacion" || section === "eliminatorias") && <nav aria-label="Fases del evento" className="event-phase-navigation">
+          <Link prefetch={false} href={"/eventos/" + id + "/clasificacion"} aria-current={section === "clasificacion" ? "page" : undefined}>Fase de liga</Link>
+          <Link prefetch={false} href={"/eventos/" + id + "/eliminatorias"} aria-current={section === "eliminatorias" ? "page" : undefined}>Fase eliminatoria</Link>
+        </nav>}
+        {section === "resultados" && <nav aria-label="Fase de resultados" className="event-results-phase">
+          <Link prefetch={false} href={"/eventos/" + id + "/resultados"} aria-current={!knockoutResults ? "page" : undefined}>Resultados de liguilla</Link>
+          <Link prefetch={false} href={"/eventos/" + id + "/resultados?fase=eliminatoria"} aria-current={knockoutResults ? "page" : undefined}>Resultados de eliminatorias</Link>
+        </nav>}
+        <CompetitionLive eventId={id} section={section} initial={initial} knockoutResults={knockoutResults} />
         {(initial.league?.state || initial.knockout) && (
           <details className="public-event-tools">
             <summary>Más del torneo</summary>

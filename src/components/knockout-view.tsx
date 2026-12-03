@@ -11,6 +11,8 @@ import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCrest } from "@/lib/crests";
 import { unresolved } from "@/lib/public-matches";
+import { useSearchParams } from "next/navigation";
+import { matchHref } from "@/lib/match-navigation";
 import { localDate } from "@/lib/events";
 import { type Knockout, knockoutLabels, knockoutDate, knockoutRoundName } from "@/lib/knockout";
 import { knockoutAction } from "@/app/admin/knockout-actions";
@@ -31,14 +33,22 @@ export function KnockoutView({
   format?: string;
   initialMatch?: string;
 }) {
+  const params = useSearchParams();
+  const initialRound = params.get("ronda");
   const [snapshot, setSnapshot] = useState<Knockout>();
   const data = snapshot && snapshot.revision > (initial?.revision ?? -1) ? snapshot : initial;
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [selected, setSelected] = useState<string | null>(initialMatch ?? null),
-    [round, setRound] = useState(() => data?.matches.find((match) => match.id === initialMatch)?.round ?? -1),
+    [round, setSelectedRound] = useState(() => initialRound !== null && data?.matches.some((match) => match.round === Number(initialRound)) ? Number(initialRound) : data?.matches.find((match) => match.id === initialMatch)?.round ?? -1),
     [tracked, setTracked] = useState(""),
     [allRounds, setAllRounds] = useState(false);
+  function setRound(value: number) {
+    setSelectedRound(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set("ronda", String(value));
+    window.history.replaceState(null, "", url);
+  }
   const saving = useRef(false);
   const bracket = useRef<HTMLDivElement>(null);
   const [correction, setCorrection] = useState<string | null>(null);
@@ -569,7 +579,7 @@ export function KnockoutView({
                       {!admin && (
                         <Link
                           className="ko-public-link"
-                          href={`/eventos/${eventId}/partidos/${m.id}`}
+                          href={matchHref(eventId, m.id, mode === "results" ? "resultados" : "eliminatorias", { ronda: String(m.round) })}
                         >
                           {m.winner
                             ? "Ver resultado"

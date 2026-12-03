@@ -7,7 +7,7 @@ import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import type { League } from "@/lib/league/types";
 import { unresolved } from "@/lib/public-matches";
-import { Button } from "./ui/button";
+import { LeagueConsequences } from "./league-consequences";
 import { ConfirmAction } from "./confirm-action";
 import { LeagueEligibility } from "./league-eligibility";
 export function LeagueStandings({
@@ -32,9 +32,7 @@ export function LeagueStandings({
       ...new Set(
         data.table.filter((r) => r.tie_pending).map((r) => r.tie_key!),
       ),
-    ],
-    names = (id: string) =>
-      data.teams.find((t) => t.id === id)?.name ?? "Equipo";
+    ];
   return (
     <section className="admin-surface standings-surface">
       {admin && data.state === "active" && <LeagueEligibility data={data} eventId={eventId} />}
@@ -88,49 +86,9 @@ export function LeagueStandings({
           Clasificación final conservada.
         </p>
       )}
-      {admin && data.state === "active" && (
-        <details className="discipline-review">
-          <summary>Descalificación administrativa</summary>
-          <p>
-            Sustituye todos los encuentros del equipo por 0–3, o nulo si ambos
-            están descalificados. Conserva los resultados anteriores en el
-            historial.
-          </p>
-          <form
-            className="event-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void onAction("disqualify", {
-                id: f.get("team"),
-                reason: f.get("reason"),
-              });
-            }}
-          >
-            <label htmlFor="dq-team">Equipo habilitado</label>
-            <select id="dq-team" name="team">
-              {data.teams
-                .filter((t) => !t.dq)
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {names(t.id)}
-                  </option>
-                ))}
-            </select>
-            <label htmlFor="dq-reason">Motivo de descalificación</label>
-            <input
-              id="dq-reason"
-              name="reason"
-              required
-              minLength={3}
-              maxLength={1000}
-            />
-            <Button type="submit" variant="outline" disabled={busy}>
-              Registrar descalificación
-            </Button>
-          </form>
-        </details>
-      )}
+      {admin && data.state === "active" && <LeagueConsequences data={data} eventId={eventId} kind="disqualify" />}
+      {admin && data.ranking_rule === 1 && data.state !== "closed" &&
+        <LeagueConsequences data={data} eventId={eventId} kind="rule" />}
     </section>
   );
 }
