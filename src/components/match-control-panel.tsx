@@ -140,7 +140,10 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       <p>Duración reglamentaria · {duration} min</p>
     </div>}
     {offline && <p className="save-status" data-state="error" role="status">Sin conexión con el marcador. Se conserva la última lectura.</p>}
-    {status && <p className="save-status" role="status">{status}</p>}
+    {(pending || status) && <p className="save-status" role="status"
+      data-state={pending ? "saving" : status === "Cambio guardado." ? "saved" : undefined}>
+      {pending ? "Guardando…" : status}
+    </p>}
     {retry && <button className="trophy-button" type="button" disabled={pending || offline} onClick={() => void submit(retry.op, retry.side, retry)}>Recuperar acción</button>}
     <div className="clock-actions">
       {!control && mayStart && <>
