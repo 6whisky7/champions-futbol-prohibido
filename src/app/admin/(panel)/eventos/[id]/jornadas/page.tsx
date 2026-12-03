@@ -26,7 +26,7 @@ export default async function ReviewRound({ params, searchParams }: {
   if (!league || !review) notFound();
   const teams = new Map(league.teams.map((team) => [team.id,team]));
   const back = "/admin/calendario?evento=" + id + "&jornada=" + round;
-  return <main className="admin-editor">
+  return <div className="admin-editor">
     <Link href={back}>← Calendario de la jornada</Link>
     <section className="admin-surface">
       <h2>Finalizar jornada {round}</h2>
@@ -54,5 +54,5 @@ export default async function ReviewRound({ params, searchParams }: {
         <input type="hidden" name="signature" value={review.signature} />
       </ManagementConfirm>}
     </section>
-  </main>;
+  </div>;
 }

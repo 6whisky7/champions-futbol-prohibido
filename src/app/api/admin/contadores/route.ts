@@ -15,9 +15,18 @@ export async function GET(request: Request) {
   const owner = await c.rpc("cfp_is_owner");
   if (owner.error || owner.data !== true)
     return Response.json({ error: "Acceso denegado" }, { status: 403 });
-  const e = new URL(request.url).searchParams.get("evento");
+  const query = new URL(request.url).searchParams;
+  const e = query.get("evento");
   if (!e || !/^[a-f0-9-]{36}$/i.test(e))
     return Response.json({ error: "Evento inválido" }, { status: 400 });
+  if (query.get("vista") === "menu") {
+    const { data, error } = await c.rpc("cfp_admin_applications", { e });
+    if (error) return Response.json({ error: "No se pudieron consultar los contadores" }, { status: 503 });
+    return Response.json({
+      evento: e,
+      pending: ((data ?? []) as Application[]).filter((item) => item.state === "pending").length,
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
   const [a, l, k, event] = await Promise.all([
     c.rpc("cfp_admin_applications", { e }),
     c.rpc("cfp_league_read", { e, admin: true }),

@@ -1,6 +1,6 @@
 ---
 name: Champions Fútbol Prohibido
-description: Web pública de competición clara con navegación azul marino, trofeo V03 y escudos propios. Administración y emisión en azul medianoche.
+description: Web pública y administración clara con navegación azul marino, trofeo V03 y escudos propios. Operación LIVE y emisión en azul medianoche.
 colors:
   background: "#020612"
   surface: "#091326"

@@ -2,6 +2,8 @@
 
 La administración autenticada comparte marco en `src/app/admin/(panel)/layout.tsx`. El acceso por correo permanece en `/admin/acceso`, fuera del marco. Cada página y operación conserva la comprobación del propietario; no se cambiaron migraciones, reservas, vencimientos ni privacidad.
 
+El [rediseño claro de la administración](rediseno-administracion.md) usa la copa V03 en la barra lateral y reúne la jornada, el próximo partido, la siguiente acción y los accesos rápidos en Torneo. El calendario recibe el contexto al cambiar de evento desde un partido. LIVE mantiene su superficie oscura y la frecuencia de actualización.
+
 ## Administración guiada
 
 Abre un evento desde el listado para ver su siguiente paso. La guía calcula siete fases a partir de las inscripciones, la liguilla, la clasificación, el cuadro y el estado del evento. Si un enlace perdió el identificador o el evento ya no existe, el panel pide elegirlo de nuevo antes de mostrar controles.

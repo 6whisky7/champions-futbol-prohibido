@@ -75,7 +75,7 @@ try {
   results.simulatedMobile = await p.evaluate(() => ({ lcpMs: window.__lcp, domContentLoadedMs: window.performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd, transferredBytes: window.performance.getEntriesByType("resource").reduce((n, e) => n + e.transferSize, 0), glbRequests: window.performance.getEntriesByType("resource").filter(e => e.name.endsWith(".glb")).length }));
   results.simulatedMobile.conditions = "Edge desktop; mobile 390x844/DPR2, 1.6 Mbps, 150ms RTT, CPU x4; cold context; NOT physical phone or Lighthouse";
   await p.locator('.trophy-stage[data-status="ready"]').waitFor({ timeout: 60000 });
-  results.simulatedMobile.glbRequests = await p.evaluate(() => performance.getEntriesByType("resource").filter(entry => entry.name.endsWith(".glb")).length);
+  results.simulatedMobile.glbRequests = await p.evaluate(() => window.performance.getEntriesByType("resource").filter(entry => entry.name.endsWith(".glb")).length);
   assert.ok(results.simulatedMobile.glbRequests >= 1);
   results.simulatedMobile.modelReadyMs = await p.evaluate(() => window.performance.now());
   results.simulatedMobile.totalBytesAtReady = await p.evaluate(() => window.performance.getEntriesByType("resource").reduce((n, e) => n + e.transferSize, 0));

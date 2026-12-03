@@ -4,9 +4,9 @@ import { EventForm } from "@/components/event-form";
 export default async function NewEvent() {
   await requireOwner();
   return (
-    <main className="admin-editor">
+    <div className="admin-editor">
       <Link href="/admin/eventos">← Eventos</Link>
       <EventForm />
-    </main>
+    </div>
   );
 }

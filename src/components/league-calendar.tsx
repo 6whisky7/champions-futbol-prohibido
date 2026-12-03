@@ -73,7 +73,7 @@ export function LeagueCalendar({
           const clock = unplayed ? m.control : null;
           const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
           return (
-            <li key={m.id} className="match-row" data-kind={admin ? undefined : m.kind}>
+            <li key={m.id} className="match-row" data-kind={m.kind}>
               <div className="match-teams">
                 <TeamIdentity name={h?.name ?? "Equipo"} crest={h?.crest}
                   href={admin ? undefined : "/eventos/" + eventId + "/equipos/" + m.home}

@@ -14,12 +14,12 @@
 .progress {
   align-self: stretch;
   padding: clamp(14px, 2.2vw, 26px);
-  background: #07101f;
-  border-inline-end: 1px solid #344963;
+  background: var(--secondary);
+  border-inline-end: 1px solid var(--border);
 }
 .progress > span {
   display: block;
-  color: #c6d7ec;
+  color: var(--foreground);
   font-weight: 700;
 }
 .progress progress {
@@ -31,9 +31,9 @@
   border: 0;
   overflow: hidden;
   border-radius: 6px;
-  background: #283d57;
+  background: var(--border);
 }
-.progress progress::-webkit-progress-bar { background: #283d57; }
+.progress progress::-webkit-progress-bar { background: var(--border); }
 .progress progress::-webkit-progress-value { background: var(--primary); }
 .progress progress::-moz-progress-bar { background: var(--primary); }
 .progress ol {
@@ -51,21 +51,21 @@
   padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
-  color: #d2dff0;
+  color: var(--foreground);
   text-align: start;
   font-size: 14px;
   font-weight: 700;
 }
 .progress button:disabled {
-  color: #99aeca;
+  color: var(--muted-foreground);
 }
 .progress button[aria-current="step"] {
-  border-color: #6589b3;
-  background: #142943;
+  border-color: var(--ring);
+  background: var(--admin-selected);
   color: var(--foreground);
 }
 .progress button:not(:disabled):hover {
-  background: #1b3655;
+  background: var(--admin-selected);
 }
 .progress i {
   display: grid;
@@ -95,7 +95,7 @@
 }
 .step > header h2 {
   margin: 4px 0 6px;
-  font-size: clamp(33px, 5vw, 50px);
+  font-size: clamp(1.9rem, 4vw, 2.75rem);
   line-height: 1;
   scroll-margin-top: 85px;
 }
@@ -123,7 +123,7 @@
   color-scheme: light;
   color: #0d1b2d;
   background: #f5f8ff;
-  border: 2px solid #a6b7cc;
+  border: 1px solid var(--admin-control-border);
   border-radius: 8px;
   min-width: 0;
   width: 100%;
@@ -134,15 +134,15 @@
 .field textarea { resize: vertical; }
 .field :is(input, select, textarea):disabled {
   color: #26364b;
-  background: #c8d4e3;
+  background: var(--secondary);
 }
 .field [aria-invalid="true"] { border-color: #df6e72; }
 .field small, .rule small, .formatCard small {
-  color: #b8cae2;
+  color: var(--muted-foreground);
   font-size: 14px;
   line-height: 1.5;
 }
-.field .error, .rule .error, .error { color: #ffc1c3; }
+.field .error, .rule .error, .error { color: var(--destructive); }
 .wizard :focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 3px;
@@ -157,8 +157,8 @@
 }
 .warning {
   border-color: var(--warning);
-  color: #ffe0a1;
-  background: #2a251d;
+  color: var(--warning);
+  background: var(--admin-caution);
 }
 .warning ul { padding-inline-start: 20px; }
 .warning button { text-align: start; }
@@ -168,7 +168,7 @@
   margin: 16px 0;
   padding: 0 14px;
   background: var(--secondary);
-  border: 1px solid #3a5574;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 .projection div { padding: 10px; }
@@ -177,7 +177,7 @@
   color: var(--muted-foreground);
 }
 .projection dd {
-  color: #edf5ff;
+  color: var(--foreground);
   font-size: clamp(18px, 3vw, 26px);
   font-weight: 800;
   line-height: 1.15;
@@ -231,7 +231,7 @@
 }
 .switch input:checked + span { background: var(--primary); }
 .switch input:checked + span::after {
-  background: #122641;
+  background: var(--primary-foreground);
   transform: translateX(26px);
 }
 .switch input:focus-visible + span {
@@ -259,7 +259,7 @@
   cursor: pointer;
 }
 .formatCard:has(:checked) {
-  background: #192f4a;
+  background: var(--admin-selected);
   border-color: var(--primary);
 }
 .formatCard input { accent-color: var(--primary); }
@@ -290,7 +290,7 @@
 }
 .review dt { color: var(--muted-foreground); }
 .textButton {
-  color: #b9d8ff;
+  color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 32px;
@@ -311,7 +311,7 @@
 }
 @media (max-width: 1120px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .progress { border-inline-end: 0; border-bottom: 1px solid #344963; }
+  .progress { border-inline-end: 0; border-bottom: 1px solid var(--border); }
   .progress ol { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .progress button { justify-content: center; }
   .progress .stepName {

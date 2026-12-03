@@ -139,8 +139,8 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       <MatchState state={mayStart ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
       <p>Duración reglamentaria · {duration} min</p>
     </div>}
-    {offline && <p role="status">Sin conexión con el marcador. Se conserva la última lectura.</p>}
-    {status && <p role="status">{status}</p>}
+    {offline && <p className="save-status" data-state="error" role="status">Sin conexión con el marcador. Se conserva la última lectura.</p>}
+    {status && <p className="save-status" role="status">{status}</p>}
     {retry && <button className="trophy-button" type="button" disabled={pending || offline} onClick={() => void submit(retry.op, retry.side, retry)}>Recuperar acción</button>}
     <div className="clock-actions">
       {!control && mayStart && <>
@@ -155,7 +155,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       </>}
       {control?.paused && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("resume")}>Reanudar</button>}
       {clock && ["playing", "golden_goal", "last_chance"].includes(clock.state) && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("pause")}>Pausar</button>}
-      {canFinish && <button className="action-link" type="button" disabled={lock} onClick={() => setConfirm("finish")}>Finalizar partido</button>}
+      {canFinish && <button className="trophy-button" type="button" data-danger="true" disabled={lock} onClick={() => setConfirm("finish")}>Finalizar partido</button>}
       {confirm && <div className="clock-confirm">
         <p>{confirm === "start" ? "Confirma que ambos equipos y la sala estén listos." : "Confirma el marcador para registrarlo como resultado oficial."}</p>
         <button className="trophy-button" type="button" onClick={() => setConfirm(undefined)}>Cancelar</button>
