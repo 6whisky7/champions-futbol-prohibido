@@ -5,7 +5,7 @@ import Link from "next/link";
 import { OwnerCompetitionRefresh } from "@/components/competition-live";
 import { ProjectedBracket } from "@/components/projected-bracket";
 import { notFound } from "next/navigation";
-import { requireOwner } from "@/lib/owner";
+import { readAdminWorkspace } from "@/lib/admin-workspace";
 import { LeagueView } from "@/components/league-view";
 import { LeagueEligibility } from "@/components/league-eligibility";
 import { knockoutMatchChoices } from "@/lib/admin-match-choices";
@@ -18,7 +18,7 @@ export default async function Competition({
   params: Promise<{ section: string }>;
   searchParams: Promise<{ evento?: string; partido?: string }>;
 }) {
-  const client = await requireOwner();
+  const { client, events } = await readAdminWorkspace();
   const { section } = await params;
   if (
     !["calendario", "resultados", "clasificacion", "eliminatorias"].includes(
@@ -26,36 +26,31 @@ export default async function Competition({
     )
   )
     notFound();
-  const { data: events, error } = await client
-    .from("cfp_events")
-    .select("id,name,format")
-    .order("starts_at");
-  if (error) throw new Error("No se pudieron cargar los eventos");
   const { evento, partido } = await searchParams;
   const event = events?.find((e) => e.id === evento);
-  if (!event) return <main><SelectAdminEvent invalid={Boolean(evento)} /></main>;
+  if (!event) return <div><SelectAdminEvent invalid={Boolean(evento)} /></div>;
   const { data, error: err } = await client.rpc("cfp_league_read", { e: event.id, admin: true });
   let league = data as League | null;
   if (section === "eliminatorias") {
     if (err) throw new Error("No se pudo cargar la competición");
     if (league?.state !== "closed") return (
-      <main className="admin-empty">
+      <div className="admin-empty">
         <OwnerCompetitionRefresh active={Boolean(league && league.state !== "preview")} />
         {league && <ProjectedBracket league={league} />}
         <h2>Cierra primero la liguilla</h2>
         <p>Necesitas fijar la clasificación antes de preparar el cuadro.</p>
         {league?.eligibility && league.eligibility.missing > 0 && <LeagueEligibility data={league} eventId={event.id} />}
         <Link className="action-link" href={"/admin/clasificacion?evento=" + event.id}>Ver clasificación</Link>
-      </main>
+      </div>
     );
     const { data: ko, error } = await client.rpc("cfp_knockout_read", { e: event.id, admin: true });
     if (error) throw new Error("No se pudo cargar el cuadro");
     const knockout = ko as Knockout | null;
     const selected = knockout?.matches.find((match) => match.id === partido)?.id;
     return (
-      <main>
+      <div>
         {!knockout && (league.eligibility?.missing ?? 0) > 0 ? <LeagueEligibility data={league} eventId={event.id} /> : <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} admin />}
-      </main>
+      </div>
     );
   }
   if (err) throw new Error("No se pudo cargar la competición");
@@ -74,7 +69,7 @@ export default async function Competition({
       ((working.hg ?? 0) > 0 || (working.ag ?? 0) > 0))
     .map(({ id }) => id);
   return (
-    <main>
+    <div>
       <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state !== "closed"} />
       <LeagueView
         key={event.id + ":" + section}
@@ -94,6 +89,6 @@ export default async function Competition({
       {section === "resultados" && league?.state === "closed" && (
         <Link href={"/admin/eliminatorias?evento=" + event.id}>Ver resultados de eliminatorias</Link>
       )}
-    </main>
+    </div>
   );
 }

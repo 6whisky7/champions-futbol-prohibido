@@ -3,12 +3,11 @@ import { SelectAdminEvent } from "@/components/select-admin-event";
 import { adminNextStep, adminPhases } from "@/lib/admin-next-step";
 import type { League } from "@/lib/league/types";
 import type { Knockout } from "@/lib/knockout";
-import { requireOwner } from "@/lib/owner";
+import { readAdminWorkspace } from "@/lib/admin-workspace";
 import { EventForm } from "@/components/event-form";
 import { EventLifecycleActions, TestSeedForm } from "@/components/event-lifecycle-actions";
 import { eventStatusTerminal } from "@/lib/events";
 import type { EventSetup } from "@/lib/event-setup";
-import { eventColumns, type TournamentEvent } from "@/lib/events";
 export default async function EditEvent({
   params,
   searchParams,
@@ -16,19 +15,13 @@ export default async function EditEvent({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ guardado?: string; opciones?: string }>;
 }) {
-  const client = await requireOwner();
+  const { client, events } = await readAdminWorkspace();
   const { id } = await params;
-  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return <main><SelectAdminEvent invalid /></main>;
-  const { data, error } = await client
-    .from("cfp_events")
-    .select(`${eventColumns},roster_locked,competition_setup` as const)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error("No se pudo consultar el evento.");
-  if (!data) return <main><SelectAdminEvent invalid /></main>;
-  const event = data as TournamentEvent;
-  if (event.management_bucket === "trash") return <main className="admin-surface"><h2>Evento en papelera</h2>
-    <Link href={"/admin/eventos/" + id + "/gestion"}>Restaurar o consultar el historial</Link></main>;
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return <div><SelectAdminEvent invalid /></div>;
+  const event = events.find((item) => item.id === id);
+  if (!event) return <div><SelectAdminEvent invalid /></div>;
+  if (event.management_bucket === "trash") return <div className="admin-surface"><h2>Evento en papelera</h2>
+    <Link href={"/admin/eventos/" + id + "/gestion"}>Restaurar o consultar el historial</Link></div>;
   const [l, k] = await Promise.all([
     client.rpc("cfp_league_read", { e: id, admin: true }),
     client.rpc("cfp_knockout_read", { e: id, admin: true }),
@@ -39,17 +32,17 @@ export default async function EditEvent({
   const needsPrivacy = !eventStatusTerminal(event.status) && !league?.state;
   const privacy = needsPrivacy ? await client.rpc("cfp_registration_status") : null;
   if (privacy?.error) throw new Error("No se pudo consultar el estado de las inscripciones.");
-  const next = adminNextStep({ ...event, roster_locked: data.roster_locked }, league, knockout, privacy?.data?.enabled === true);
+  const next = adminNextStep(event, league, knockout, privacy?.data?.enabled === true);
   const configIsNext = next.href?.endsWith("#event-settings");
   const terminal = eventStatusTerminal(event.status);
-  const wizard = <EventForm key={id} event={event} config={data.competition_setup as EventSetup | null ?? undefined}
+  const wizard = <EventForm key={id} event={event} config={event.competition_setup as EventSetup | null ?? undefined}
     approved={league?.readiness?.participants} competitionLocked={league?.state === "active" || league?.state === "closed"}
-    registrationAllowed={privacy?.data?.enabled === true} rosterLocked={data.roster_locked} />;
+    registrationAllowed={privacy?.data?.enabled === true} rosterLocked={event.roster_locked} />;
   return (
-    <main className="admin-editor">
+    <div className="admin-editor">
       <nav className="admin-tabs" aria-label="Administración de la edición"><Link href="/admin/eventos">← Eventos</Link>
         <Link href={"/admin/eventos/" + id + "/gestion"}>Visibilidad, archivo y copia</Link></nav>
-      {(await searchParams).guardado && <p role="status">Evento guardado.</p>}
+      {(await searchParams).guardado && <p className="save-status" data-state="saved" role="status">Evento guardado.</p>}
       {event.is_test && <p className="admin-note">Evento de prueba privado</p>}
       {event.status !== "cancelled" ? (
         <section className="admin-surface admin-next-step">
@@ -88,9 +81,9 @@ export default async function EditEvent({
           <Link href={"/admin?evento=" + id + "&vista=actividad"}>Ver actividad de inscripciones</Link>
         </nav>
         {(!configIsNext || terminal) && wizard}
-        {event.is_test && !data.roster_locked && !terminal && <TestSeedForm eventId={id} />}
+        {event.is_test && !event.roster_locked && !terminal && <TestSeedForm eventId={id} />}
         <EventLifecycleActions event={event} only="maintenance" />
       </details>
-    </main>
+    </div>
   );
 }

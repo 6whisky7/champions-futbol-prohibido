@@ -32,7 +32,7 @@ export default async function ManageEdition({ params }: { params: Promise<{ id: 
       options.push(event.management_bucket === "archived" ? "restore" : "archive", "trash");
     }
   }
-  return <main className="admin-editor management-page-controls">
+  return <div className="admin-editor management-page-controls">
     <nav className="admin-tabs" aria-label="Navegación del evento">
       <Link href="/admin/eventos">← Eventos</Link>
       {!trash && <Link href={"/admin/eventos/" + id}>Configuración del evento</Link>}
@@ -60,5 +60,5 @@ export default async function ManageEdition({ params }: { params: Promise<{ id: 
         <strong>{managementActions[entry.action].label}</strong><p>{eventDate(entry.at)} · {entry.reason}</p>
       </li>)}</ol> : <p>Aún no hay cambios de organización.</p>}
     </section>
-  </main>;
+  </div>;
 }

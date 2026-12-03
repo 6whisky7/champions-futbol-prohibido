@@ -85,6 +85,9 @@ export function ApplicationManager({
   }, [router, selected]);
   const pending = items.filter((a) => a.state === "pending").length,
     approved = items.filter((a) => a.state === "approved").length;
+  const term = search.toLowerCase();
+  const visible = items.filter((item) => (!filter || item.state === filter) &&
+    `${item.payload.name} ${item.payload.members[Number(item.payload.captain)]?.roblox}`.toLowerCase().includes(term));
   const [savedChecks, setSavedChecks] = useState<SavedChecks>();
   const selectedItem = items.find((item) => item.id === selected);
   const a = selectedItem && savedChecks?.id === selectedItem.id && savedChecks.review_version > selectedItem.review_version
@@ -141,15 +144,7 @@ export function ApplicationManager({
         id="application-list"
         tabIndex={-1}
       >
-        {items
-          .filter(
-            (a) =>
-              (!filter || filter === a.state) &&
-              `${a.payload.name} ${a.payload.members[Number(a.payload.captain)]?.roblox}`
-                .toLowerCase()
-                .includes(search.toLowerCase()),
-          )
-          .map((a) => (
+        {visible.map((a) => (
             <li key={a.id}>
               <Image
                 src={crests.find((c) => c.id === a.payload.crest)?.src ?? ""}
@@ -173,6 +168,7 @@ export function ApplicationManager({
                 )}
                 <button
                   className="trophy-button"
+                  aria-label={"Revisar " + a.payload.name}
                   disabled={busy}
                   onClick={() => {
                     setSelected(a.id);
@@ -192,19 +188,13 @@ export function ApplicationManager({
                     setDecisionPanel(undefined);
                   }}
                 >
-                  Revisar {a.payload.name}
+                  Revisar
                 </button>
               </div>
             </li>
           ))}
       </ul>
-      {!items.filter(
-        (a) =>
-          (!filter || a.state === filter) &&
-          `${a.payload.name} ${a.payload.members[Number(a.payload.captain)]?.roblox}`
-            .toLowerCase()
-            .includes(search.toLowerCase()),
-      ).length && (
+      {!visible.length && (
         <div className="admin-empty compact">
           <h2>No hay solicitudes para esta vista</h2>
           <p>Cambia el estado o la búsqueda para consultar otros equipos.</p>

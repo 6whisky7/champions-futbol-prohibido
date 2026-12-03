@@ -25,7 +25,7 @@ export default async function TestEventExport({ params }: { params: Promise<{ id
   const knockout = knockoutRead.data as Knockout | null;
 
   return (
-    <main className="admin-surface">
+    <div className="admin-surface">
       <Link href={"/admin/eventos/" + id}>← Volver al ensayo</Link>
       <h1>Exportar el ensayo</h1>
       <p>Competición privada de prueba. Exporta el calendario, la clasificación y los resultados.</p>
@@ -36,6 +36,6 @@ export default async function TestEventExport({ params }: { params: Promise<{ id
           : null}
         matches={publicMatches(league, knockout)}
       />
-    </main>
+    </div>
   );
 }
