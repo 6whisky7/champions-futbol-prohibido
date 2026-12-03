@@ -522,3 +522,17 @@ body:has(.admin-workspace) .ranking-tooltip small { display: block; color: #d6e0
 @media (prefers-reduced-motion: reduce) {
   .admin-workspace :is(button,a) { transition: none; }
 }
+
+/* Roster editing stays on the light admin surface even beside the match clock. */
+.admin-body .roster-editor-controls :is(input:not([type="checkbox"]), select) {
+  color: var(--foreground);
+  background: var(--background);
+  border-color: var(--admin-control-border);
+}
+.admin-body .roster-editor-controls :is(input:not([type="checkbox"]), select):focus {
+  background: var(--surface);
+  border-color: var(--ring);
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.admin-body .roster-editor-controls input[aria-invalid="true"] { border-color: var(--destructive); }

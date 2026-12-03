@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireOwner } from "@/lib/owner";
+import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
 import { readMatchPanel } from "@/lib/read-match-panel";
 import { rosterSettings } from "@/lib/applications";
 import { MatchControlPanel } from "@/components/match-control-panel";
@@ -8,8 +8,8 @@ export default async function AdminMatch({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ evento?: string }>;
 }) {
-  const client = await requireOwner();
-  const [{ id }, { evento: eventId }] = await Promise.all([params, searchParams]);
+  const [{ client, events }, { id }, query] = await Promise.all([readAdminWorkspace(), params, searchParams]);
+  const eventId = selectWorkspaceEvent(events, "/admin/partidos/" + encodeURIComponent(id), query)?.id;
   if (!eventId || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(eventId)) notFound();
   const [live, event] = await Promise.all([
     readMatchPanel(client, eventId, id, true),

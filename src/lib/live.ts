@@ -11,13 +11,13 @@ export type MatchControl = {
   last_chance: boolean;
   finished_at: string | null;
   finish_reason: string | null;
-  state: "countdown" | "playing" | "paused" | "last_chance" | "golden_goal" | "awaiting_finish" | "finished";
+  state: "countdown" | "playing" | "paused" | "goal_pause" | "last_chance" | "golden_goal" | "awaiting_finish" | "finished";
   hg: number;
   ag: number;
 };
 
 export const clockStates = {
-  countdown: "Cuenta regresiva", playing: "En juego", paused: "Pausado",
+  countdown: "Cuenta regresiva", playing: "En juego", paused: "Pausado", goal_pause: "Pausa por gol",
   golden_goal: "Tiempo adicional · gol de oro", last_chance: "Tiempo adicional · última oportunidad",
   awaiting_finish: "Pendiente de finalización", finished: "Finalizado",
 } as const;
@@ -29,14 +29,16 @@ export type CompetitionFeed = { now: string; live: PublicLive | null; league?: L
 
 export function readClock(control: MatchControl, now: number) {
   const beforeKickoff = Date.parse(control.kickoff_at) - now;
-  const elapsed = control.elapsed_ms + (control.paused || control.finished_at ? 0 : Math.max(0, now - Date.parse(control.running_since)));
+  const untilResume = Date.parse(control.running_since) - now;
+  const elapsed = control.elapsed_ms + (control.paused || control.finished_at ? 0 : Math.max(0, -untilResume));
   const state = control.finished_at ? "finished" : beforeKickoff > 0 ? "countdown"
-    : control.paused ? "paused" : elapsed < control.duration_ms ? "playing"
+    : control.paused ? "paused" : untilResume > 0 ? "goal_pause" : elapsed < control.duration_ms ? "playing"
       : control.hg === control.ag ? "golden_goal" : control.last_chance && Math.abs(control.hg - control.ag) === 1 ? "last_chance" : "awaiting_finish";
   const effectiveElapsed = state === "awaiting_finish" ? Math.max(control.elapsed_ms, control.duration_ms) : elapsed;
   return {
     state,
     countdown: Math.min(10, Math.max(0, Math.ceil(beforeKickoff / 1000))),
+    resumeIn: state === "goal_pause" ? Math.ceil(untilResume / 1000) : 0,
     remaining: Math.max(0, Math.ceil((control.duration_ms - effectiveElapsed) / 1000)),
     played: Math.floor(effectiveElapsed / 1000),
     extra: Math.max(0, Math.floor((effectiveElapsed - control.duration_ms) / 1000)),

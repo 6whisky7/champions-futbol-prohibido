@@ -24,16 +24,18 @@ export async function saveRequirements(id: string, revision: number, checks: Mem
   return { result: data as SavedChecks };
 }
 
-export async function editTeam(eventId: string, id: string, draft: RosterDraft, revision: number, requestId: string, matchId?: string, reason = "") {
+export async function editTeam(eventId: string, id: string, draft: RosterDraft, revision: number, requestId: string, verified: boolean, matchId?: string) {
   const client = await requireOwner();
-  const { error } = await client.rpc("cfp_save_team_roster", {
+  const { data, error } = await client.rpc("cfp_save_team_roster", {
     e: eventId, aid: id, mid: matchId ?? null, members: draft.members,
-    captain: draft.captain, origins: draft.origins, expected: revision, request_id: requestId, reason,
+    captain: draft.captain, origins: draft.origins, expected: revision, request_id: requestId, reason: "", verified,
   });
-  if (error) return error.code === "P0001" ? error.message : "No se pudo confirmar la corrección. Puedes reintentar el mismo guardado.";
+  if (error || typeof data?.review_pending !== "boolean") return {
+    error: error?.code === "P0001" ? error.message : "No se pudo confirmar la corrección. Puedes reintentar el mismo guardado.",
+  };
   revalidatePath("/admin", "layout");
   revalidatePath("/eventos", "layout");
-  return "Guardado.";
+  return { reviewPending: data.review_pending as boolean };
 }
 
 export async function editTeamIdentity(eventId: string, id: string, revision: number, name: string, crest: string) {

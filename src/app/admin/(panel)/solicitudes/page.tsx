@@ -1,5 +1,5 @@
 import { SelectAdminEvent } from "@/components/select-admin-event";
-import { readAdminWorkspace } from "@/lib/admin-workspace";
+import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
 import { ApplicationManager } from "@/components/application-manager";
 import { rosterSettings, type Application } from "@/lib/applications";
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export default async function Applications({
 }) {
   const { client, events } = await readAdminWorkspace();
   const { evento, vista, solicitud } = await searchParams;
-  const event = events?.find((e) => e.id === evento);
+  const event = selectWorkspaceEvent(events, "/admin/solicitudes", { evento, vista, solicitud });
   if (!event) return <div><SelectAdminEvent invalid={Boolean(evento)} /></div>;
   const [result, league] = await Promise.all([
     client.rpc("cfp_admin_applications", { e: event.id }),
