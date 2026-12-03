@@ -152,6 +152,9 @@ try {
     if (width === 390) {
       const table = p.locator(".event-ranking-table");
       assert.equal(await table.locator("th[scope=col]:visible").count(), 13);
+      assert.equal(await table.locator("tbody tr").first().locator("th, td").count(), 13);
+      assert.equal(await table.locator("thead th").nth(10).innerText(), "%V");
+      assert.equal(await table.locator("thead th").nth(11).innerText(), "%BG");
       assert.ok(await table.evaluate((el) => el.scrollWidth > el.parentElement.clientWidth));
       await table.locator("..").screenshot({ path: path.join(out, "after", "table-390.png") });
     }

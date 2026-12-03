@@ -119,7 +119,6 @@ export function LeagueRankingGrid({ data, eventId, baseline, movements = {} }: {
             <td className="event-ranking-points">{row.points}</td>
             <td>{row.sport_played ?? "—"}</td><td>{row.pg}</td><td>{row.pp}</td><td>{row.pn}</td>
             <td>{row.gf}</td><td>{row.gc}</td><td>{signed(row.dg)}</td>
-            <td className="event-ranking-points">{row.points}</td>
             <td>{percent(winRate(row))}</td><td>{percent(goalBalance(row))}</td>
             <td>{form.length ? <span className="event-ranking-streak" aria-label="Últimos resultados por jornada">
               {form.map((game) => <span key={game.id} data-result={game.letter} title={game.label}>
