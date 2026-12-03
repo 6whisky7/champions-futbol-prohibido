@@ -11,6 +11,6 @@
 | Media | Eventos, crear y editar, visibilidad, archivo, papelera y jornadas. Listas sin estructura visual y formularios con una jerarquía irregular. | Filas con estado y acciones, pasos ordenados, campos y botones consistentes. |
 | Media | Solicitudes, equipos, espera y rechazo. Acciones que se pierden entre detalles y estados difíciles de distinguir. | Filtros y estados visibles, lista y detalle legibles, botones diferenciados. |
 | Media | Privacidad, exportaciones e historial. Exceso de ancho en listas y acciones poco separadas. | Superficies de lectura, desbordamiento limitado a tablas y confirmaciones preservadas. |
-| Media | Rendimiento. El marco y varias páginas pedían por separado la misma lista de eventos. | Compartir la lectura dentro de la solicitud autenticada y enviar al menú solo los campos que muestra. |
+| Media | Rendimiento. El marco y varias páginas pedían por separado la misma lista de eventos. | Compartir la lectura dentro de la solicitud autenticada, enviar al menú solo sus campos y consultar sus destinos al abrirlos. |
 
 El panel utiliza el azul marino y la copa del PR #37. El contenido trabaja sobre superficies frías y blancas con bordes discretos. La jornada y los dos equipos del próximo partido son el centro del resumen. LIVE conserva la superficie oscura de operación. Los ensayos que escriben datos utilizan eventos y usuarios ficticios en servicios locales.

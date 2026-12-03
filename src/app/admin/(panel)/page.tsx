@@ -88,10 +88,10 @@ export default async function Admin({ searchParams }: {
         </div>
         {event.status !== "cancelled" && <p>{step.text}</p>}
         <div className="admin-action-row">
-          {event.status !== "cancelled" && step.href && <Link href={step.href} className="action-link">
+          {event.status !== "cancelled" && step.href && <Link href={step.href} className="action-link" prefetch={false}>
             {step.action}<ArrowRight size={18} aria-hidden="true" />
           </Link>}
-          <Link href={"/admin/eventos/" + event.id} className="trophy-button">Configurar evento</Link>
+          <Link href={"/admin/eventos/" + event.id} className="trophy-button" prefetch={false}>Configurar evento</Link>
         </div>
       </section>
       <section className="admin-surface dashboard-match">
@@ -103,10 +103,10 @@ export default async function Admin({ searchParams }: {
             <TeamIdentity name={next.awayName} crest={next.awayCrest} />
           </div>
           <p>{next.phase} · {next.scheduled_at ? eventDate(next.scheduled_at) : "Horario sin definir"}</p>
-          <Link className="trophy-button" href={route("partidos/" + next.id)}>Abrir control del partido <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="trophy-button" href={route("partidos/" + next.id)} prefetch={false}>Abrir control del partido <ArrowRight size={17} aria-hidden="true" /></Link>
         </> : <>
           <p>Por ahora no hay partidos pendientes con equipos definidos.</p>
-          <Link className="trophy-button" href={route("calendario")}>Ver calendario</Link>
+          <Link className="trophy-button" href={route("calendario")} prefetch={false}>Ver calendario</Link>
         </>}
       </section>
     </div>
@@ -117,7 +117,7 @@ export default async function Admin({ searchParams }: {
       <div><dt>Partidos pendientes</dt><dd>{remaining.length}</dd></div>
     </dl>
     <nav className="dashboard-shortcuts" aria-label="Accesos rápidos">
-      {shortcuts.map(([section, label, Icon]) => <Link key={section}
+      {shortcuts.map(([section, label, Icon]) => <Link key={section} prefetch={false}
         href={section === "solicitudes" ? review("approved") : route(section)}>
         <Icon size={19} aria-hidden="true" /><span>{label}</span><ArrowRight size={16} aria-hidden="true" />
       </Link>)}
@@ -127,13 +127,13 @@ export default async function Admin({ searchParams }: {
         <Occupancy pending={pending.length} approved={approved} capacity={event.capacity} />
         {(pending.length > 0 || waiting > 0) && <section className="admin-surface dashboard-attention">
           <h2>Por revisar</h2>
-          {pending.length > 0 && <Link href={review()}>{pending.length} {pending.length === 1 ? "solicitud pendiente" : "solicitudes pendientes"} <ArrowRight size={16} aria-hidden="true" /></Link>}
-          {waiting > 0 && <Link href={review("waiting")}>{waiting} en lista de espera <ArrowRight size={16} aria-hidden="true" /></Link>}
+          {pending.length > 0 && <Link href={review()} prefetch={false}>{pending.length} {pending.length === 1 ? "solicitud pendiente" : "solicitudes pendientes"} <ArrowRight size={16} aria-hidden="true" /></Link>}
+          {waiting > 0 && <Link href={review("waiting")} prefetch={false}>{waiting} en lista de espera <ArrowRight size={16} aria-hidden="true" /></Link>}
           {expiring.length > 0 && <>
             <h3>Vencen en las próximas 6 horas</h3>
             <ul className="admin-activity">
               {expiring.map((item) => <li key={item.id}>
-                <Link href={review("pending", item.id)}>{item.payload.name}</Link>
+                <Link href={review("pending", item.id)} prefetch={false}>{item.payload.name}</Link>
                 {item.expires_at && <ExpiryTime at={item.expires_at} />}
               </li>)}
             </ul>
@@ -144,7 +144,7 @@ export default async function Admin({ searchParams }: {
         <h2>Actividad de inscripciones</h2>
         {activity.length ? <ul className="admin-activity">
           {activity.map((action, index) => <li key={action.id + ":" + action.at + ":" + index}>
-            <Link href={review("", action.id)}>{action.name}</Link>
+            <Link href={review("", action.id)} prefetch={false}>{action.name}</Link>
             <span>{historyLabels[action.action] ?? "Revisión registrada"}</span>
             <time dateTime={action.at}>{eventDate(action.at)}</time>
           </li>)}

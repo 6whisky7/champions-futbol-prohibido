@@ -120,7 +120,7 @@ export function AdminShell({ events, isolatedTest, children }: {
         <nav aria-label="Administración">
           {groups.map(({ label, sections }) => <div className="admin-nav-group" role="group" aria-label={label} key={label}>
             <p aria-hidden="true">{label}</p>
-            {sections.map(({ path: destination, label, icon: Icon }) => <Link key={destination} href={href(destination)}
+            {sections.map(({ path: destination, label, icon: Icon }) => <Link key={destination} href={href(destination)} prefetch={false}
               aria-current={currentPath === destination ? "page" : undefined}
               onClick={() => setMenu(false)}>
               <Icon size={19} aria-hidden="true" /><span>{label}</span>
