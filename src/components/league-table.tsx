@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Info } from "lucide-react";
+import { Tooltip } from "@base-ui/react/tooltip";
 import type { League, LeagueRow } from "@/lib/league/types";
 import { classificationZone, unresolved } from "@/lib/public-matches";
 import { teamForm } from "@/lib/team-form";
@@ -15,12 +16,35 @@ import { rankingExplanation, goalBalance, winRate, percent } from "@/lib/league/
 const Simulator = dynamic(() => import("./league-simulator").then((module) => module.LeagueSimulator));
 
 const headers = [
-  ["Pts", "Puntos oficiales"], ["PJ", "Partidos deportivos disputados"], ["PG", "Victorias oficiales, incluidas las administrativas"],
-  ["PP", "Derrotas oficiales, incluidas las administrativas"], ["PN", "Nulos administrativos"],
-  ["GF", "Goles oficiales a favor"], ["GC", "Goles oficiales en contra"], ["DG", "Diferencia oficial de goles"],
-  ["%V", "Victorias en partidos deportivos confirmados"],
-  ["%BG", "Goles deportivos a favor entre todos los goles de partidos deportivos"],
+  ["Pts", "Puntos"], ["PJ", "Partidos jugados"], ["PG", "Partidos ganados"],
+  ["PP", "Partidos perdidos"], ["PN", "Partidos nulos"], ["GF", "Goles a favor"],
+  ["GC", "Goles en contra"], ["DG", "Diferencia de goles"],
+  ["%V", "Porcentaje de victorias"], ["%BG", "Porcentaje de goles marcados del total"],
+  ["Racha", "Últimos resultados"],
 ] as const;
+
+function ColumnHelp({ short, label }: { short: string; label: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return <Tooltip.Root open={open} onOpenChange={setOpen} triggerId={id}>
+    <Tooltip.Trigger id={id} aria-label={short + " · " + label} className="ranking-help"
+      aria-describedby={open ? id + "-help" : undefined}
+      delay={180} closeOnClick={false}
+      onPointerUp={(event) => {
+        if (event.pointerType === "touch") setOpen((shown) => !shown);
+      }}>
+      {short}
+    </Tooltip.Trigger>
+    <Tooltip.Portal>
+      <Tooltip.Positioner sideOffset={7} className="ranking-tooltip-positioner">
+        <Tooltip.Popup id={id + "-help"} role="tooltip" className="ranking-tooltip">
+          {label}
+          {short === "%BG" && <small>Goles anotados por el equipo entre todos los que anotó y recibió en partidos deportivos.</small>}
+        </Tooltip.Popup>
+      </Tooltip.Positioner>
+    </Tooltip.Portal>
+  </Tooltip.Root>;
+}
 
 const rate = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 2 });
 const dateLabel = new Intl.DateTimeFormat("es-CR", { dateStyle: "long", timeZone: "UTC" });
@@ -70,7 +94,8 @@ function Rules({ data }: { data: League }) {
       </> : <li>Goles a favor generales.</li>}
       <li>Sorteo registrado si sigue el empate. Un nulo da cero puntos a ambos.</li>
     </ol>
-    <p>El balance es la proporción de goles deportivos que marcó el equipo. Los porcentajes excluyen resoluciones administrativas, sanciones y marcadores provisionales.</p>
+    <p>PJ muestra los partidos deportivos. PG, PP, GF, GC y DG conservan los cómputos oficiales, incluidas las resoluciones que correspondan; PN identifica los nulos.</p>
+    <p>El balance divide los goles anotados por la suma de anotados y recibidos en partidos deportivos. Ambos porcentajes excluyen resoluciones administrativas, sanciones y marcadores provisionales.</p>
   </section>;
 }
 
@@ -89,14 +114,15 @@ export function LeagueRankingGrid({ data, eventId, baseline, movements = {} }: {
         <caption className="sr-only">Clasificación de la liguilla con estadísticas y criterios por equipo</caption>
         <thead><tr>
           <th scope="col">Pos.</th><th scope="col">Equipo</th>
-          {headers.map(([short, label]) => <th key={short} scope="col" aria-label={label}><abbr title={label}>{short}</abbr></th>)}
-          <th scope="col">Racha</th>
+          {headers.map(([short, label]) => <th key={short} scope="col"><ColumnHelp short={short} label={label} /></th>)}
         </tr></thead>
         <tbody>{data.table.map((row, index) => {
           const prior = data.table[index - 1]?.position ?? row.position;
           const cut = (prior <= data.qualified && row.position > data.qualified) ||
             (data.format === "repechage" && prior <= 8 && row.position > 8);
           const zone = hasResults ? classificationZone(row, data) : null;
+          const podium = hasResults && !baseline && !data.live_count && !row.tie_pending && !row.dq
+            && row.position <= 3 ? row.position : undefined;
           const previous = baseByTeam.get(row.id);
           const movement = previous && !row.tie_pending && !previous.tie_pending ? previous.position - row.position : movements[row.id] ?? 0;
           const form = formByTeam.get(row.id) ?? [];
@@ -110,11 +136,11 @@ export function LeagueRankingGrid({ data, eventId, baseline, movements = {} }: {
               </span>}
             </td>
             <th scope="row">
-              <div className="event-ranking-team">
+              <div className="event-ranking-team" data-podium={podium}>
                 <TeamIdentity name={row.name} crest={row.crest} href={eventId ? "/eventos/" + eventId + "/equipos/" + row.id : undefined} />
                 <TeamDetails row={row} data={data} eventId={eventId} />
               </div>
-              {zone && <small className="event-ranking-zone">{zone.key === "pending" && fixedZone ? "Siembra por resolver" : zone.label}</small>}
+              {zone && <small className="event-ranking-zone">{zone.key === "pending" && fixedZone ? "Siembra por resolver" : zone.label.replace(" · provisional", "")}</small>}
             </th>
             <td className="event-ranking-points">{row.points}</td>
             <td>{row.sport_played ?? "—"}</td><td>{row.pg}</td><td>{row.pp}</td><td>{row.pn}</td>
@@ -186,7 +212,8 @@ export function LeagueTable({ data, eventId }: { data: League; played?: number; 
       {Boolean(data.live_count) && <div className="event-ranking-live">
         <Button variant={!showLive ? "secondary" : "outline"} aria-pressed={!showLive} onClick={() => setShowLive(false)}>Tabla confirmada</Button>
         <Button variant={showLive ? "secondary" : "outline"} aria-pressed={showLive} onClick={() => setShowLive(true)}>Proyección en directo</Button>
-        <p>{live ? "Incluye el marcador provisional. Los porcentajes y duelos directos usan resultados confirmados." : "Solo resultados confirmados."}</p>
+        <p>{live ? <><strong>Clasificación en directo · Provisional</strong><br />Incluye el marcador en juego; los porcentajes y duelos directos usan resultados confirmados.</>
+          : "Solo resultados confirmados."}</p>
       </div>}
       <p className="event-ranking-legend">{data.format === "repechage" ? "1–8 directo a octavos · 9–24 repesca · desde 25 fuera"
         : data.teams.filter((team) => !team.dq).length === data.qualified ? data.qualified + " plazas para " + data.qualified + " equipos elegibles · el puesto define el cruce"

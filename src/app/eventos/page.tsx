@@ -10,8 +10,9 @@ import { eventFormats, eventColumns, publicEventFilter, type TournamentEvent } f
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Eventos | Champions Fútbol Prohibido" };
 
-export default async function Events({ searchParams }: { searchParams: Promise<{ inscripciones?: string }> }) {
-  const onlyOpen = (await searchParams).inscripciones === "abiertas";
+export default async function Events({ searchParams }: { searchParams: Promise<{ inscripciones?: string; "sin-actual"?: string }> }) {
+  const query = await searchParams;
+  const onlyOpen = query.inscripciones === "abiertas";
   const client = await createClient();
   const [policy, { data, error }] = await Promise.all([
     client.rpc("cfp_registration_status"),
@@ -35,7 +36,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width public-events">
+      <main id="contenido" tabIndex={-1} className="management-page page-width public-events">
         <div className="public-events-heading">
           <h1>Eventos del torneo</h1>
           <nav className="public-event-nav" aria-label="Filtrar eventos">
@@ -43,6 +44,9 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
             <Link href="/eventos?inscripciones=abiertas" aria-current={onlyOpen ? "page" : undefined}>Inscripciones abiertas</Link>
           </nav>
         </div>
+        {query["sin-actual"] && <p className="public-event-empty" role="status">{query["sin-actual"] === "error"
+          ? "No pudimos consultar el evento actual. Puedes explorar las ediciones publicadas."
+          : "Por ahora no hay un evento oficial en curso. Puedes explorar las ediciones publicadas."}</p>}
         {error ? (
           <p className="public-event-empty" role="alert">No pudimos cargar los eventos. Inténtalo de nuevo en unos minutos.</p>
         ) : !events.length ? (

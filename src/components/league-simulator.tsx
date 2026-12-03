@@ -1,8 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Select } from "@base-ui/react/select";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { TeamIdentity } from "./team-identity";
 import { LeagueRankingGrid } from "./league-table";
 import { ProjectedBracket } from "./projected-bracket";
 import { unresolved } from "@/lib/public-matches";
@@ -20,16 +23,32 @@ export function LeagueSimulator({ data, eventId }: { data: League; eventId: stri
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const requestPending = useRef(false);
-  const names = new Map(data.teams.map((team) => [team.id, team.name]));
+  const teams = new Map(data.teams.map((team) => [team.id, team]));
+  const games = new Map(data.matches.map((match) => [match.id, match]));
   const pending = data.matches.filter((match) => unresolved(match.kind));
   const options = new Map(pending.map((match) => [match.id, match]));
   const base = data.confirmed_table ?? data.table;
   const stale = Boolean(saved && saved.revision !== data.revision);
   const usable = saved && !stale ? saved : undefined;
   const eventLabel = (id: string) => {
-    const match = options.get(id) ?? data.matches.find((game) => game.id === id);
-    return match ? names.get(match.home) + " vs. " + names.get(match.away) : "Partido pendiente";
+    const match = games.get(id);
+    return match ? (teams.get(match.home)?.name ?? "Por definir") + " vs. " +
+      (teams.get(match.away)?.name ?? "Por definir") : "Partido pendiente";
   };
+  function matchTeams(match: League["matches"][number], middle: React.ReactNode) {
+    const local = teams.get(match.home), visitor = teams.get(match.away);
+    return <span className="scenario-matchup">
+      <TeamIdentity name={local?.name ?? "Por definir"} crest={local?.crest} />
+      {middle}
+      <TeamIdentity name={visitor?.name ?? "Por definir"} crest={visitor?.crest} />
+    </span>;
+  }
+  function pick(value: string | null) {
+    const id = value ?? "", score = scores.get(id);
+    setSelected(id);
+    setHome(score ? String(score.hg) : "");
+    setAway(score ? String(score.ag) : "");
+  }
   async function apply(scenarios: Scenario[]) {
     if (requestPending.current) return;
     requestPending.current = true;
@@ -69,9 +88,11 @@ export function LeagueSimulator({ data, eventId }: { data: League; eventId: stri
     }
     void apply([...(usable?.scenarios ?? []).filter((game) => game.id !== selected), { id: selected, hg, ag }]);
   }
-  const simulated = usable && !compare;
+  const simulated = !compare && usable?.scenarios.length ? usable : undefined;
   const scores = new Map(usable?.scenarios.map((game) => [game.id, game]));
-  const scenarioLeague = { ...data, state: data.state, live_count: 0, table: simulated ? usable.table : base,
+  const chosen = options.get(selected);
+  const versus = <span className="scenario-vs">VS</span>;
+  const scenarioLeague = { ...data, live_count: 0, table: simulated?.table ?? base,
     matches: data.matches.map((match) => {
       const score = simulated && scores.get(match.id);
       return score ? { ...match, kind: "sport", hg: score.hg, ag: score.ag } : match;
@@ -84,31 +105,58 @@ export function LeagueSimulator({ data, eventId }: { data: League; eventId: stri
       <Button type="button" disabled={busy} onClick={() => void apply(saved?.scenarios.filter((game) => options.has(game.id)) ?? [])}>Actualizar la base</Button>
     </div>}
     <form className="event-simulation-form" onSubmit={submit}>
-      <div><label htmlFor="scenario-match">Partido pendiente</label>
-        <select id="scenario-match" value={selected} onChange={(event) => {
-          const id = event.target.value, score = scores.get(id);
-          setSelected(id); setHome(score ? String(score.hg) : ""); setAway(score ? String(score.ag) : "");
-        }} required>
-          <option value="">Elige un partido</option>
-          {pending.map((match) => <option key={match.id} value={match.id}>Jornada {match.round} · {eventLabel(match.id)}</option>)}
-        </select>
+      <div>
+        <label id="scenario-match-label" htmlFor="scenario-match">Partido pendiente</label>
+        <Select.Root value={chosen?.id ?? null} onValueChange={pick} required modal={false}>
+          <Select.Trigger id="scenario-match" aria-labelledby="scenario-match-label" className="scenario-picker">
+            <Select.Value placeholder="Elige un partido">
+              {chosen ? <><span className="scenario-round">J{chosen.round}</span>{matchTeams(chosen, versus)}</> : "Elige un partido"}
+            </Select.Value>
+            <Select.Icon><ChevronDown size={18} aria-hidden="true" /></Select.Icon>
+          </Select.Trigger>
+          <Select.Positioner className="scenario-picker-positioner" sideOffset={7} align="start" alignItemWithTrigger={false}>
+            <Select.Popup className="scenario-picker-popup">
+              <Select.List>
+                <Select.Group>
+                  {pending.map((match) => <Select.Item key={match.id} value={match.id} className="scenario-picker-item"
+                    label={"Jornada " + match.round + " · " + eventLabel(match.id)}>
+                    <Select.ItemText className="scenario-picker-text">
+                      <span className="scenario-round">J{match.round}</span>{matchTeams(match, versus)}
+                    </Select.ItemText>
+                    <Select.ItemIndicator className="scenario-picker-check"><Check size={16} aria-hidden="true" /></Select.ItemIndicator>
+                  </Select.Item>)}
+                </Select.Group>
+              </Select.List>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Root>
       </div>
       <div><label htmlFor="scenario-home">Goles local</label><Input id="scenario-home" type="number" inputMode="numeric" min={0} max={2147483647} step={1} value={home} onChange={(event) => setHome(event.target.value)} required /></div>
       <div><label htmlFor="scenario-away">Goles visitante</label><Input id="scenario-away" type="number" inputMode="numeric" min={0} max={2147483647} step={1} value={away} onChange={(event) => setAway(event.target.value)} required /></div>
-      <Button type="submit" disabled={busy || stale}>{busy ? "Calculando…" : "Añadir al escenario"}</Button>
+      <Button type="submit" disabled={!chosen || busy || stale}>{busy ? "Calculando…" : "Añadir al escenario"}</Button>
     </form>
     <p aria-live="polite">{message}</p>
-    {usable && <>
-      <ul className="event-scenario-scores" aria-label="Marcadores hipotéticos">{usable.scenarios.map((game) =>
-        <li key={game.id}>{eventLabel(game.id)} · {game.hg}–{game.ag}{" "}
-          <Button variant="ghost" type="button" disabled={busy} aria-label={"Quitar " + eventLabel(game.id)}
-            onClick={() => void apply(usable.scenarios.filter((item) => item.id !== game.id))}>Quitar</Button></li>)}</ul>
+    {usable?.scenarios.length ? <>
+      <h4>Partidos del escenario</h4>
+      <ul className="event-scenario-scores" aria-label="Marcadores hipotéticos">{usable.scenarios.map((game) => {
+        const match = games.get(game.id);
+        if (!match) return null;
+        return <li key={game.id}>
+          <div className="scenario-card-heading">
+            <span className="scenario-round">J{match.round}</span>
+            <span className="scenario-flag">Simulado</span>
+            <Button variant="outline" type="button" disabled={busy} aria-label={"Quitar " + eventLabel(game.id)}
+              onClick={() => void apply(usable.scenarios.filter((item) => item.id !== game.id))}>Quitar</Button>
+          </div>
+          {matchTeams(match, <strong className="scenario-score">{game.hg}<span aria-hidden="true">–</span><span className="sr-only"> a </span>{game.ag}</strong>)}
+        </li>;
+      })}</ul>
       <div className="event-ranking-controls" role="group" aria-label="Comparar tablas">
         <Button variant={!compare ? "secondary" : "outline"} aria-pressed={!compare} onClick={() => setCompare(false)}>Tabla simulada</Button>
         <Button variant={compare ? "secondary" : "outline"} aria-pressed={compare} onClick={() => setCompare(true)}>Tabla confirmada</Button>
-        <Button type="button" variant="ghost" disabled={busy} onClick={() => { setSaved(undefined); setSelected(""); setHome(""); setAway(""); setMessage("Escenario restablecido."); }}>Restablecer</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => { setSaved(undefined); pick(null); setMessage("Escenario restablecido."); }}>Restablecer</Button>
       </div>
-    </>}
+    </> : null}
     <LeagueRankingGrid data={scenarioLeague} baseline={simulated ? base : undefined} />
     {simulated && <details className="event-scenario-bracket"><summary>Ver cruces simulados</summary><ProjectedBracket league={scenarioLeague} scenario /></details>}
   </section>;

@@ -15,7 +15,7 @@ export default async function RevealPage({
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width">
+      <main id="contenido" tabIndex={-1} className="management-page page-width">
         <Link href={`/eventos/${id}`}>Volver al evento</Link>
         <h1>{d.event.name}</h1>
         {d.league?.state && d.league.state !== "preview" ? (

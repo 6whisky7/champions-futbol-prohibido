@@ -29,9 +29,9 @@ export default async function PublicCompetition({ params, searchParams }: {
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width public-event-detail public-competition">
-        <h1>{event.name}</h1>
-        <PublicEventNavigation eventId={id} current={section} />
+      <main id="contenido" tabIndex={-1} className="management-page page-width public-event-detail public-competition">
+        <PublicEventNavigation eventId={id} current={section} eventName={event.name} />
+        <h1 className="sr-only">{event.name} · {section === "clasificacion" ? "Clasificación" : section.charAt(0).toUpperCase() + section.slice(1)}</h1>
         {(section === "clasificacion" || section === "eliminatorias") && <nav aria-label="Fases del evento" className="event-phase-navigation">
           <Link prefetch={false} href={"/eventos/" + id + "/clasificacion"} aria-current={section === "clasificacion" ? "page" : undefined}>Fase de liga</Link>
           <Link prefetch={false} href={"/eventos/" + id + "/eliminatorias"} aria-current={section === "eliminatorias" ? "page" : undefined}>Fase eliminatoria</Link>

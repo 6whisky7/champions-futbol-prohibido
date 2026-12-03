@@ -11,7 +11,7 @@ export default async function LiveAccess({
   const { estado } = await searchParams;
   return (
     <>
-      <SiteHeader />
+      <SiteHeader publicTheme={false} />
       <main className="management-page page-width">
         <h1>Acceso LIVE</h1>
         <p>

@@ -6,6 +6,7 @@ import { eventColumns, type TournamentEvent } from "@/lib/events";
 import type { League } from "@/lib/league/types";
 import type { Knockout } from "@/lib/knockout";
 import { publicMatches } from "@/lib/public-matches";
+import type { SpotlightFeed } from "@/lib/spotlight";
 
 export type PublicTeam = { id: string; name: string; crest: string; number: string; captain: string; state: string; members: { roblox: string; role?: "Titular" | "Suplente" }[] };
 export const publicEvent = cache(async (id: string) => {
@@ -39,4 +40,26 @@ export async function publishedEvents() {
     result.push(...(data ?? []) as TournamentEvent[]);
     if (!data || data.length < 100) return result;
   }
+}
+
+export async function currentPublicEventId() {
+  const client = await createClient();
+  const { data: spotlight } = await client.rpc("cfp_home_spotlight");
+  const edition = spotlight as SpotlightFeed | null;
+  if (edition && (edition.kind === "live" || edition.kind === "summary")) return edition.event.id;
+
+  const now = new Date().toISOString();
+  const started = () => client.from("cfp_events").select("id")
+    .or(publicEventFilter).eq("public_visibility", "listed")
+    .eq("management_bucket", "current").eq("status", "published")
+    .lte("starts_at", now);
+  const inDates = () => started().or("ends_at.is.null,ends_at.gte." + now);
+  if (edition?.kind === "next" || edition?.kind === "final") {
+    const { data } = await (edition.kind === "next" ? started() : inDates()).eq("id", edition.event.id).maybeSingle();
+    if (data) return data.id as string;
+  }
+  const { data, error } = await inDates()
+    .order("starts_at", { ascending: false }).order("id").limit(1);
+  if (error) throw new Error("No se pudo consultar el evento actual.");
+  return data?.[0]?.id as string | undefined;
 }

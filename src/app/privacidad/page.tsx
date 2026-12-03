@@ -12,7 +12,7 @@ export default async function Privacy() {
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width">
+      <main id="contenido" tabIndex={-1} className="management-page page-width">
         <Link href="/eventos">Volver a los eventos</Link>
         <h1>Privacidad y contacto</h1>
         <p>

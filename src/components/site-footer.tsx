@@ -3,18 +3,17 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer page-width">
-      <Brand />
-      <p>
-        Fútbol Prohibido en Roblox.
-        <br />
-        Una competición de la comunidad <span translate="no">@whiskyzc</span>.
-      </p>
-      <Link href="/privacidad">Privacidad y contacto</Link>
-      <Link href="/campeones">Campeones y récords</Link>
-      <Link className="footer-top" href="/#inicio">
-        Volver arriba
-      </Link>
+    <footer className="site-footer">
+      <div className="site-footer-inner page-width">
+        <Brand trophy />
+        <p>Fútbol Prohibido en Roblox · <span translate="no">@whiskyzc</span></p>
+        <nav aria-label="Enlaces de pie de página">
+          <a href="/evento-actual">Evento actual</a>
+          <Link href="/campeones">Campeones y récords</Link>
+          <Link href="/privacidad">Privacidad y contacto</Link>
+          <a className="footer-top" href="#inicio-pagina">Volver arriba</a>
+        </nav>
+      </div>
     </footer>
   );
 }

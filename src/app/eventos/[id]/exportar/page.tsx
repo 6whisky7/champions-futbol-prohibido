@@ -15,7 +15,7 @@ export default async function ExportPage({
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width">
+      <main id="contenido" tabIndex={-1} className="management-page page-width">
         <Link href={`/eventos/${id}`}>Volver al evento</Link>
         <h1>Exportar la edición</h1>
         <p>
