@@ -11,7 +11,8 @@ import { NextMatch } from "@/components/next-match";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
-type Props = { params: Promise<{ id: string; match: string }> };
+import { matchReturn, type MatchNavigation } from "@/lib/match-navigation";
+type Props = { params: Promise<{ id: string; match: string }>; searchParams: Promise<MatchNavigation> };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const publicMatchPanel = cache(async (id: string, match: string) => {
   if (!uuid.test(id) || !uuid.test(match)) return null;
@@ -51,11 +52,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
   };
 }
-export default async function MatchPage({ params }: Props) {
+export default async function MatchPage({ params, searchParams }: Props) {
   const { id, match: matchId } = await params;
   const d = await publicMatchPanel(id, matchId);
   if (!d) notFound();
   const { initial, match: m } = d;
+  const back = matchReturn(id, await searchParams, m.order >= 1000000, m.phase.match(/jornada (\d+)/)?.[1]);
   const client = await createClient();
   const { data: evidence, error: evidenceError } = await client.rpc("cfp_public_evidence", { e: id });
   const clip = !evidenceError
@@ -67,7 +69,7 @@ export default async function MatchPage({ params }: Props) {
     <>
       <SiteHeader />
       <main className="management-page page-width">
-        <Link href={`/eventos/${id}/calendario`}>Volver al calendario</Link>
+        <Link href={back.href}>{back.label}</Link>
         <p className="eyebrow">
           {d.event.name} · {m.phase}
         </p>

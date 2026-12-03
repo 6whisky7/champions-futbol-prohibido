@@ -42,9 +42,11 @@ export function MiniStandings({ rows, eventId, home, away }: {
     };
   }, [signature]);
 
+  const hasPositions = table.some((team) => team.pj > 0);
   const matchRows = table.filter(({ id }) => id === home || id === away);
   return <aside className="mini-standings" aria-label="Clasificación resumida">
-    <h2>Clasificación</h2>
+        <h2>Clasificación</h2>
+    {table.some((row) => Boolean(row.live_games)) && <p>Proyección en directo · marcador provisional</p>}
     {table.length ? <>
       <div className="mini-standing-labels" aria-hidden="true"><span>Pos.</span><span>Equipo</span><span>Pts.</span><span></span></div>
       <ol className="mini-standing-list" tabIndex={table.length > 8 ? 0 : undefined} aria-label="Posiciones y puntos">
@@ -54,8 +56,8 @@ export function MiniStandings({ rows, eventId, home, away }: {
           return <li key={row.id} ref={(el) => { if (el) rowsById.current.set(row.id, el); else rowsById.current.delete(row.id); }}
             data-match-team={row.id === home || row.id === away ? "true" : undefined}>
             <span className="mini-standing-pos">
-              <span className="sr-only">{row.dq ? "Equipo descalificado" : "Posición " + row.position}</span>
-              <span aria-hidden="true">{row.dq ? "DQ" : row.position}</span>
+              <span className="sr-only">{row.dq ? "Equipo descalificado" : hasPositions ? "Posición " + row.position : "Sin posición"}</span>
+              <span aria-hidden="true">{row.dq ? "DQ" : hasPositions ? row.position : "—"}</span>
             </span>
             <span className="mini-standing-name" title={row.name}>{row.name}</span>
             <strong>{row.points}<span className="sr-only"> puntos</span></strong>

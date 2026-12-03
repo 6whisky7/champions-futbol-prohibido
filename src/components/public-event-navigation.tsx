@@ -25,7 +25,7 @@ export function PublicEventNavigation({ eventId, current, visible, featured }: {
   return (
     <nav className="public-event-nav" aria-label="Competición del evento">
       {sections.filter(([section]) => !visible || visible.includes(section)).map(([section, label]) => (
-        <Link key={section}
+        <Link key={section} prefetch={false}
           className={section === featured ? "action-link" : undefined}
           aria-current={current === section ? "page" : undefined}
           href={section === "resumen" ? base : base + "/" + section}>

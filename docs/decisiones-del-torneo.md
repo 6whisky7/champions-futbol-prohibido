@@ -1,6 +1,6 @@
 # Decisiones de Champions Fútbol Prohibido
 
-Acuerdos confirmados por el organizador, actualizados al 1 de diciembre de 2026. Este archivo conserva las reglas vigentes y distingue los procedimientos todavía por aprobar. Las correcciones más recientes tienen prioridad sobre versiones anteriores del Word. Las propuestas del asistente que no fueron aceptadas no constituyen reglas. La conservación de seis meses reemplaza los plazos 30/90 días registrados en la revisión del 31 de octubre.
+Acuerdos confirmados por el organizador, actualizados al 3 de diciembre de 2026. Este archivo conserva las reglas vigentes y distingue los procedimientos todavía por aprobar. Las correcciones más recientes tienen prioridad sobre versiones anteriores del Word. Las propuestas del asistente que no fueron aceptadas no constituyen reglas. La conservación de seis meses reemplaza los plazos 30/90 días registrados en la revisión del 31 de octubre.
 
 La etapa actual incorpora configuración de eventos, acceso del propietario, inscripción pública, revisión de equipos y lista de espera. La competición incorpora sorteo conjunto, calendario, resultados y clasificación de liguilla, eliminatorias completas y cierre por campeón. Las decisiones nuevas sobre reservas, cierre y promoción sustituyen las dudas anteriores de este documento.
 
@@ -47,7 +47,15 @@ Primero se ordena por puntos.
 6. El sorteo solo reparte las posiciones que continúan empatadas. Es una acción explícita, registrada y persistente, disponible tras resolver todos los encuentros; no cambia al recargar. Un cambio de resultado o una descalificación invalida los sorteos actuales y conserva su historial.
 7. El cierre exige encuentros resueltos y desempates finales completos; conserva la clasificación de referencia sin generar ni avanzar eliminatorias automáticamente. Solo el propietario prepara y confirma el cuadro posterior.
 
-DG equivale a GF menos GC. Un partido nulo añade un PJ y un PN, sin añadir PG, PP ni goles.
+DG equivale a GF menos GC. Un partido nulo cuenta como encuentro resuelto y añade PN, con cero puntos, victorias, derrotas y goles. La tabla EV muestra PJ como partidos deportivos realmente disputados.
+
+### Reglamento EV09 por edición
+
+El 3 de diciembre de 2026 el propietario autorizó activar EV09 en el torneo oficial en curso, si la integridad y el estado de competición lo permiten. Desde la fecha registrada al activar, el nuevo orden se aplica a toda la liguilla de esa edición. Cuenta los resultados confirmados desde la primera jornada. La versión 1 sigue vigente para ediciones donde EV09 no se haya activado.
+
+EV09 aplica puntos, duelo directo o minitabla completa, DG y porcentaje de victorias deportivas. Si la DG es positiva y persiste la igualdad, aplica balance de goles. Si la DG es cero o negativa, usa los goles recibidos por partido deportivo, de menor a mayor, con muestra no vacía e igual para el grupo. Si los criterios no separan al grupo, queda el sorteo persistente. Los resultados administrativos conservan su valor oficial, pero no forman parte de las muestras deportivas de %V y %BG. La regla de misericordia vigente sigue siendo cuatro goles de ventaja.
+
+La revisión administrativa del cambio conserva posiciones previas, nueva proyección, revisión y fecha. Véase [Eventos y clasificación EV01–EV09](eventos-ev01-ev09.md).
 
 ## Cuadros y repesca
 

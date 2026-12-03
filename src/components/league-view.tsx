@@ -292,6 +292,7 @@ export function LeagueView({
                   match: "Partido registrado o reprogramado",
                   round_schedule: "Horarios guardados",
                   lot: "Sorteo de desempate",
+                  ranking_rule: "Cambio de reglamento",
                   disqualify: "Descalificación",
                   close: "Cierre de liguilla",
                 }[h.action] ?? h.action}{" "}
