@@ -11,7 +11,7 @@ const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const executablePath =
   process.env.PLAYWRIGHT_EXECUTABLE_PATH ||
   (process.platform === "win32" ? edge : undefined);
-const output = "output/playwright";
+const output = process.env.UI_OUTPUT_DIR || "output/playwright";
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -60,7 +60,7 @@ async function loadedCapture(width, name = `after-${width}`) {
       (image) =>
         image.complete &&
         image.naturalWidth > 0 &&
-        (image.classList.contains("trophy-poster") || Math.abs(image.width - image.height) < 2),
+        (image.matches(".trophy-poster, .brand-trophy") || Math.abs(image.width - image.height) < 2),
     ),
     title: document.querySelector("h1").textContent.trim(),
     controls: Array.from(document.querySelectorAll("button,input,select"))
@@ -95,7 +95,7 @@ async function loadedCapture(width, name = `after-${width}`) {
 }
 
 try {
-  for (const width of [360, 390, 768, 1024, 1440]) await loadedCapture(width);
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) await loadedCapture(width);
   await page.goto(base);
   await page.keyboard.press("Tab");
   assert.equal(
@@ -109,9 +109,9 @@ try {
   );
   report.actions.push("Enlace de salto y teclado");
   await page
-    .getByRole("link", { name: "Explorar los escudos", exact: true })
+    .getByRole("link", { name: "Explorar los 48 escudos", exact: true })
     .click();
-  assert.ok(page.url().endsWith("#escudos"));
+  await page.waitForURL("**/escudos");
   const search = page.getByRole("searchbox", { name: "Buscar un escudo" });
   const select = page.getByRole("combobox", {
     name: "País o liga de inspiración",
@@ -163,11 +163,11 @@ try {
   );
   await search.fill("sin-resultados-xyz");
   await count(0);
-  await page.getByText("No encontramos ese escudo", { exact: true }).waitFor();
+  await page.getByText("No hay escudos que coincidan con tu búsqueda.", { exact: true }).waitFor();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${output}/after-empty.png` });
   await page
-    .getByRole("button", { name: "Ver todos los escudos", exact: true })
+    .getByRole("button", { name: "Limpiar filtros", exact: true })
     .click();
   await count(12);
   assert.equal(
@@ -224,8 +224,8 @@ try {
   );
   await page.getByRole("button", { name: "Menú", exact: true }).click();
   await page
-    .getByRole("navigation")
-    .getByRole("link", { name: "Cómo se juega", exact: true })
+    .getByRole("navigation", { name: "Navegación principal" })
+    .getByRole("link", { name: "Reglas", exact: true })
     .click();
   await page.waitForURL("**/como-se-juega");
   await page.getByRole("heading", {name:"Cómo se juega",exact:true}).waitFor();
@@ -235,8 +235,7 @@ try {
       .getAttribute("aria-expanded"),
     "false",
   );
-  await page.goto(base+"/#formato");
-  const late = page.getByText("¿Puede llegar tarde el tercer titular?", {
+  const late = page.getByText("Plantilla, suplente y llegadas tarde", {
     exact: true,
   });
   await late.focus();
@@ -246,6 +245,7 @@ try {
     true,
   );
   report.actions.push("Menú móvil, Escape, anclas y detalles con teclado");
+  await page.goto(base);
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(
     await page
@@ -254,6 +254,7 @@ try {
       .evaluate((element) => window.getComputedStyle(element).animationName),
     "none",
   );
+  await page.goto(base + "/escudos");
   await select.selectOption("Costa Rica");
   await count(4);
   report.actions.push("Movimiento reducido mantiene controles y resultados");

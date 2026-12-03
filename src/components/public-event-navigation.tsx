@@ -15,23 +15,27 @@ const sections = [
   ["clasificacion", "Clasificación"], ["eliminatorias", "Eliminatorias"],
 ];
 
-export function PublicEventNavigation({ eventId, current, visible, featured }: {
+export function PublicEventNavigation({ eventId, current, eventName }: {
   eventId: string;
-  current?: string;
-  visible?: string[];
-  featured?: string;
+  current: string;
+  eventName: string;
 }) {
   const base = "/eventos/" + eventId;
   return (
-    <nav className="public-event-nav" aria-label="Competición del evento">
-      {sections.filter(([section]) => !visible || visible.includes(section)).map(([section, label]) => (
+    <div className="public-event-navigation">
+      <div className="public-event-context">
+        <Link className="public-event-back" href="/eventos">← Eventos</Link>
+        <p>{eventName}</p>
+      </div>
+      <nav className="public-event-nav" aria-label="Competición del evento">
+      {sections.map(([section, label]) => (
         <Link key={section} prefetch={false}
-          className={section === featured ? "action-link" : undefined}
           aria-current={current === section ? "page" : undefined}
           href={section === "resumen" ? base : base + "/" + section}>
           {label}
         </Link>
       ))}
-    </nav>
+      </nav>
+    </div>
   );
 }

@@ -68,7 +68,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width">
+      <main id="contenido" tabIndex={-1} className="management-page page-width">
         <Link href={back.href}>{back.label}</Link>
         <p className="eyebrow">
           {d.event.name} · {m.phase}

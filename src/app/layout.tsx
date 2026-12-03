@@ -4,6 +4,7 @@ import "./globals.css";
 import "./live-competition.css";
 import "./season.css";
 import "./competition-surfaces.css";
+import "./public-site.css";
 
 const manrope = localFont({
   src: "../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
@@ -39,7 +40,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${manrope.variable} ${barlow.variable}`}>
-      <body>{children}</body>
+      <body id="inicio-pagina">{children}</body>
     </html>
   );
 }

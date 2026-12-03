@@ -35,7 +35,9 @@ export function CompetitionLive({ eventId, initial, section, event, knockoutResu
     {section === "eliminatorias" && (knockout ? <>
       <h2>{knockout.state === "finished" ? "Eliminatorias finalizadas" : "Cuadro oficial"}</h2>
       <KnockoutView eventId={eventId} data={knockout} />
-    </> : league && <ProjectedBracket league={league} />)}
+    </> : league ? <ProjectedBracket league={league} /> : <section className="public-event-empty">
+      <h2>Eliminatorias</h2><p>El cuadro aparecerá cuando se confirmen los cruces.</p>
+    </section>)}
     {section === "clasificacion" && (league && league.table.length ? <LeagueTable data={league} played={played} eventId={eventId} />
       : <section className="public-event-empty"><h2>Clasificación</h2><p>Aquí aparecerán los equipos cuando se aprueben sus solicitudes.</p></section>)}
         {knockoutResults ? <KnockoutView eventId={eventId} data={knockout} mode="results" /> :

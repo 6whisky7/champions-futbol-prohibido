@@ -6,9 +6,6 @@ import { SiteFooter } from "@/components/site-footer";
 export default function NotFound() {
   return (
     <>
-      <a className="skip-link" href="#contenido">
-        Saltar al contenido
-      </a>
       <SiteHeader />
       <main id="contenido" className="not-found page-width" tabIndex={-1}>
         <p className="error-number" aria-hidden="true">

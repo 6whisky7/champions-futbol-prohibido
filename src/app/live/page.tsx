@@ -23,7 +23,7 @@ export default async function LivePage({
   if (live?.error) throw Error("No se pudo comprobar el acceso al evento.");
   return (
     <>
-      <SiteHeader />
+      <SiteHeader publicTheme={false} />
       <main className="management-page page-width">
         <h1>Partido en LIVE</h1>
         <p>

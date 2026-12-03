@@ -1,6 +1,6 @@
 ---
 name: Champions Fútbol Prohibido
-description: Trofeo V03, escudos propios y lectura fácil sobre azul medianoche.
+description: Web pública de competición clara con navegación azul marino, trofeo V03 y escudos propios. Administración y emisión en azul medianoche.
 colors:
   background: "#020612"
   surface: "#091326"
@@ -17,6 +17,15 @@ colors:
   status-approved: "#9cd9c0"
   achievement: "#edcb83"
   warning: "#f2ce83"
+  public-background: "#f6f8fc"
+  public-surface: "#ffffff"
+  public-foreground: "#14213a"
+  public-muted: "#52617a"
+  public-border: "#dce4f0"
+  public-accent: "#2563eb"
+  public-selected: "#e5efff"
+  public-navbar: "#09172c"
+  public-footer: "#0b1930"
 typography:
   display:
     fontFamily: "Barlow Condensed, sans-serif"
@@ -345,3 +354,11 @@ Tabla con puntos dorados destacados, DG con signo y estadísticas secundarias. E
 El cuadro dibuja conexiones desde home_source/away_source; los destinos responden a ratón y teclado. Pendientes con contorno discontinuo y banderín tenue. La revisión de cierre se sitúa después del cuadro, junto a la final. El campeón tiene nombre y escudo protagonistas, trofeo V03 sobre fondo integrado, final, plantilla y camino registrado; los pases no inventan goles.
 
 El panel conserva su marco: fases derivadas del estado, publicación e inscripción separadas, acción contextual y ocupación. Alineación con tres titulares y suplente separado; inicial, capitán y rol sin posiciones impuestas. Estados Guardando, Guardado y Error reflejan respuestas reales, sin reutilizar éxitos anteriores en confirmaciones nuevas. Nombres máximos se ajustan también en auditoría, selectores y descargas.
+
+## Web pública de competición · diciembre de 2026
+
+Las páginas públicas se organizan sobre fondo frío y tarjetas blancas. La barra principal y el pie usan azul marino y una miniatura del V03. El escenario del trofeo mantiene su iluminación y el contraste original. El ancho público máximo es de 100 rem y las páginas de administración, operación LIVE y OBS conservan sus temas.
+
+El resumen y cada fase comparten barra de evento con una sola pestaña activa. La tabla de clasificación tiene trece columnas con Pos. y Equipo fijos mientras se desplaza en móvil. Los nombres de los tres primeros se distinguen cuando su posición confirmada está resuelta; con movimiento reducido usan colores sólidos. Las ayudas se abren por foco, puntero o toque. Una vista en directo o un escenario hipotético identifica su carácter provisional encima de los datos.
+
+El formulario de simulación usa un selector con los escudos de cada partido. Los marcadores hipotéticos se muestran como tarjetas rotuladas y nunca se escriben como resultados de la competición.

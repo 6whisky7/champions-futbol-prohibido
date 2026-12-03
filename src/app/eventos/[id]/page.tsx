@@ -1,5 +1,4 @@
 import { publicCompetition } from "@/lib/public-competition";
-import { unresolved } from "@/lib/public-matches";
 import Link from "next/link";
 import { ApplicationForm } from "@/components/application-form";
 import { rosterSettings } from "@/lib/applications";
@@ -35,8 +34,7 @@ export default async function PublicEvent({ params, searchParams }: {
   const data = await publicCompetition(id);
   if (!data) notFound();
 
-  const { event, teams, league, knockout, matches } = data;
-  const champion = knockout?.champion;
+  const { event, teams, league, knockout } = data;
   const initial = { now: new Date().toISOString(), live: null, league, knockout, draws: league?.draws };
   const panel = competitionPanel(event, initial);
   const client = await createClient();
@@ -47,32 +45,36 @@ export default async function PublicEvent({ params, searchParams }: {
   const reserved = teams.map(({ crest }) => crest);
   const initialCrest = requestedCrest && crests.some((crest) => crest.id === requestedCrest) &&
     (free === 0 || !reserved.includes(requestedCrest)) ? requestedCrest : "";
-  const hasResults = matches.some((match) => !unresolved(match.kind));
+  const phase = event.status === "finished" ? "Evento finalizado" : panel.progress?.phase
+    ?? (event.starts_at > initial.now ? "Próximo evento" : "Evento publicado");
 
   return (
     <>
       <SiteHeader />
-      <main className="management-page page-width public-event-detail">
-        <Link className="public-event-back" href="/eventos">← Eventos</Link>
+      <main id="contenido" tabIndex={-1} className="management-page page-width public-event-detail">
+        <PublicEventNavigation eventId={id} current="resumen" eventName={event.name} />
         <section className="public-event-hero" aria-labelledby="public-event-title">
-          <EventStatus status={event.status} registrationOpen={open} />
+          <p className="event-stage-label">{phase}</p>
           <h1 id="public-event-title">{event.name}</h1>
           {event.description && <p className="event-description">{event.description}</p>}
+          {open && <div className="event-registration-action"><EventStatus status={event.status} registrationOpen />
+            <a className="action-link" href="#inscripcion">{free ? "Inscribir equipo" : "Ir a lista de espera"}</a></div>}
+        </section>
+        <div className="event-competition">
+          {event.status !== "finished" ? <CompetitionLive eventId={id} section="resumen" event={event} initial={initial} />
+            : <CompetitionPanel data={panel} now={initial.now} received={null} />}
+        </div>
+        <section className="event-overview-facts" aria-labelledby="event-facts-title">
+          <h2 id="event-facts-title">Datos del evento</h2>
           <dl className="public-event-facts">
             <div><dt>Inicio</dt><dd><VisitorTime date={event.starts_at} /></dd></div>
             {event.ends_at && <div><dt>Fin previsto</dt><dd><VisitorTime date={event.ends_at} /></dd></div>}
             <div><dt>Formato</dt><dd>{eventFormats[event.format].label}</dd></div>
             <div><dt>Cupo</dt><dd>{event.capacity} equipos</dd></div>
+            {!open && event.status !== "finished" && <div><dt>Inscripciones</dt><dd>Cerradas</dd></div>}
             {open && <div><dt>Plazas disponibles</dt><dd>{free}</dd></div>}
           </dl>
-          {open && <a className="action-link" href="#inscripcion">{free ? "Inscribir equipo" : "Ir a lista de espera"}</a>}
         </section>
-        <PublicEventNavigation eventId={id} current="resumen"
-          featured={open || champion ? undefined : knockout ? "eliminatorias" : hasResults ? "clasificacion" : league ? "calendario" : undefined} />
-        <div className="event-competition">
-          {event.status !== "finished" ? <CompetitionLive eventId={id} section="resumen" event={event} initial={initial} />
-            : <CompetitionPanel data={panel} now={initial.now} received={null} />}
-        </div>
         {event.status === "finished" && panel.progress && <section className="public-event-highlight event-progress" aria-label="Progreso del torneo">
           <div><h2>Progreso del torneo</h2><TournamentProgress data={panel.progress} /></div>
           <Link href={"/eventos/" + id + (panel.bracket ? "/eliminatorias" : "/calendario")}>{panel.bracket ? "Ver eliminatorias" : "Ver calendario"}</Link>

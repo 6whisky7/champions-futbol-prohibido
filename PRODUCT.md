@@ -32,7 +32,7 @@ Nombre Champions Fútbol Prohibido; español directo. Competición de fútbol co
 
 Actualización aprobada: trofeo V03 completo, usado en portada mediante una copia comprimida y una imagen de su maestro. El organizador autoriza publicar el rediseño y esta integración en main cuando las comprobaciones sean correctas. Los recursos maestros se conservan fuera de public. La revisión integral conserva el diseño y corrige errores de integración; su evidencia y límites están en `docs/revision-integral.md`.
 
-48 PNG transparentes y `public/escudos/catalogo.json`. Trofeo V03 aprobado, copia Draco de 1 631 132 bytes e imagen inicial. Los maestros se conservan fuera de public. No hay resultados ni equipos inscritos que puedan presentarse como datos reales.
+48 PNG transparentes y `public/escudos/catalogo.json`. Trofeo V03 aprobado, copia Draco de 1 631 132 bytes e imagen inicial. Los maestros se conservan fuera de public. Las ediciones publicadas muestran las proyecciones públicas vigentes de inscritos y resultados.
 
 ## Product Principles
 
