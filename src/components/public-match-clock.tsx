@@ -7,7 +7,7 @@ import { MatchLineupCards } from "./match-lineups";
 import { MiniStandings } from "./mini-standings";
 import { MatchNeighbors, RoundSchedule } from "./match-round";
 import { unresolved } from "@/lib/public-matches";
-import { MatchClock, MatchDisplay, MatchState } from "./match-control-panel";
+import { MatchClock, MatchDisplay, MatchState } from "./match-display";
 import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
 

@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 const links = [
   ["/", "Inicio"],
   ["/eventos", "Eventos"],
-  ["/#torneo", "El torneo"],
-  ["/#escudos", "Escudos"],
-  ["/como-se-juega", "Cómo se juega"],
+  ["/#evento-actual", "Evento actual"],
+  ["/escudos", "Escudos"],
+  ["/como-se-juega", "Reglas"],
   ["/campeones", "Campeones"],
   ["/#comunidad", "Comunidad"],
 ] as const;
@@ -22,14 +22,14 @@ export function SiteHeader() {
   const [section, setSection] = useState("inicio");
   useEffect(() => {
     if (pathname !== "/") return;
-    const ids = ["inicio", "escudos", "torneo", "comunidad"];
+    const ids = ["inicio", "evento-actual", "comunidad"];
     const update = () => {
       const line = window.scrollY + Math.max(130,window.innerHeight*.35);
       const active =
         ids
           .filter((id) => {
             const el = document.getElementById(id);
-            return el && el.offsetTop <= line;
+            return el && el.getBoundingClientRect().top + window.scrollY <= line;
           })
           .at(-1) ?? "inicio";
       setSection(active);

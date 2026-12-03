@@ -1,12 +1,12 @@
 import { ParticipationAction } from "@/components/participation-action";
 import { TrophyShowcase } from "@/components/trophy-showcase";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { CrestGallery } from "@/components/crest-gallery";
+import { ArrowUpRight } from "lucide-react";
+import { LegacyCrestLink } from "@/components/legacy-crest-link";
+import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { HomeSpotlight } from "@/components/home-spotlight";
 import {
-  crestCategories,
   crests,
   featuredCrestIds,
 } from "@/lib/crests";
@@ -28,41 +28,21 @@ export default function Home() {
               <span>Champions</span>
               <span> Fútbol Prohibido</span>
             </h1>
-              <p className="hero-description">
-                Torneo de Fútbol Prohibido en Roblox. Tres jugadores por equipo,
-                de la liguilla a la final.
-              </p>
-              <ParticipationAction />
-              <a className="plain-link" href="#escudos">Explorar los escudos <ArrowRight aria-hidden="true" /></a>
-              <a className="plain-link" href="#torneo">Conocer el torneo <ArrowRight aria-hidden="true" /></a>
-            </div>
+            <p className="hero-description">Fútbol Prohibido en Roblox, de la liguilla a la final.</p>
+            <HomeSpotlight />
+            <ParticipationAction />
+          </div>
           <TrophyShowcase />
         </section>
 
-        <HomeSpotlight />
-        <section
-          className="gallery-section"
-          id="escudos"
-          tabIndex={-1}
-          aria-labelledby="gallery-title"
-        >
-          <div className="page-width">
-            <div className="section-intro">
-              <h2 id="gallery-title">Escudos para tu equipo</h2>
-              <p>
-                48 diseños originales. Busca por club de inspiración, país o
-                número de diseño.
-              </p>
-            </div>
-            <CrestGallery
-              crests={crests}
-              categories={crestCategories}
-              featuredIds={featuredCrestIds}
-            />
-            <p className="gallery-note">
-              Los nombres de clubes indican la inspiración de cada diseño.
-            </p>
-          </div>
+        <section className="page-width crest-sampler" id="escudos" tabIndex={-1} aria-labelledby="gallery-title">
+          <div><h2 id="gallery-title">Escudos para tu equipo</h2><LegacyCrestLink /></div>
+          <ul aria-label="Muestra de escudos">
+            {featuredCrestIds.slice(0, 4).map((id) => {
+              const crest = crests.find((item) => item.id === id);
+              return crest && <li key={id}><Image src={"/escudos-mini/" + id + ".png"} alt={crest.club} width={92} height={92} loading="lazy" unoptimized /></li>;
+            })}
+          </ul>
         </section>
 
         <section

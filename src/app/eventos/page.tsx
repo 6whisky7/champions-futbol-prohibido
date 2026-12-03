@@ -20,7 +20,13 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
   ]);
   const available = !policy.error && !!policy.data?.enabled && !!policy.data?.version;
   const isOpen = (event: TournamentEvent) => available && event.status === "published" && event.registration_status === "open";
-  const events = ((data ?? []) as TournamentEvent[]).filter((event) => !onlyOpen || isOpen(event));
+  const now = new Date().getTime();
+  const priority = (event: TournamentEvent) => event.status === "finished" ? 3
+    : Date.parse(event.starts_at) <= now ? 0 : isOpen(event) ? 1 : 2;
+  const events = ((data ?? []) as TournamentEvent[]).filter((event) => !onlyOpen || isOpen(event)).sort((a, b) =>
+    priority(a) - priority(b) ||
+    (priority(a) === 3 ? Date.parse(b.starts_at) - Date.parse(a.starts_at) : Date.parse(a.starts_at) - Date.parse(b.starts_at)) ||
+    a.id.localeCompare(b.id));
   const places = new Map(await Promise.all(events.filter(isOpen).map(async (event) => {
     const result = await client.rpc("cfp_public_teams", { e: event.id });
     return [event.id, result.error ? null : Math.max(0, event.capacity - (result.data?.length ?? 0))] as const;
@@ -51,6 +57,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
                 <li key={event.id}>
                   <article className="public-event-card">
                     <EventStatus status={event.status} registrationOpen={open} />
+                    {event.status === "published" && <p className="event-stage-label">{Date.parse(event.starts_at) <= now ? "En curso" : "Próximo evento"}</p>}
                     <h2>{event.name}</h2>
                     <ul className="public-event-card-facts">
                       <li><CalendarDays size={18} aria-hidden="true" /><VisitorTime date={event.starts_at} /></li>

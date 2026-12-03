@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { TournamentEvent } from "@/lib/events";
+import { competitionPanel } from "@/lib/competition-panel";
+import { CompetitionPanel, TournamentProgress } from "./competition-panel";
 import type { CompetitionFeed } from "@/lib/live";
 import { unresolved } from "@/lib/public-matches";
 import { KnockoutView } from "./knockout-view";
@@ -12,18 +15,23 @@ import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
 
 const active = (d: CompetitionFeed) => Boolean(d.live?.matches.some((m) => m.control && !m.control.finished_at));
-export function CompetitionLive({ eventId, initial, section }: {
-  eventId: string; initial: CompetitionFeed; section: string;
+export function CompetitionLive({ eventId, initial, section, event }: {
+  eventId: string; initial: CompetitionFeed; section: string; event?: Pick<TournamentEvent, "id" | "name" | "status" | "starts_at">;
 }) {
-  const scope = section === "eliminatorias" ? "bracket" : section === "resumen" ? "score" : "competition";
+  const scope = section === "eliminatorias" || section === "resumen" ? "bracket" : "competition";
   const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?vista=" + scope, initial, active);
   const d = sample.data;
+  const panel = section === "resumen" && event ? competitionPanel(event, d) : null;
   const matches = new Map(d.live?.matches.map((m) => [m.id, m.control]));
   const league = d.league ? { ...d.league, matches: d.league.matches.map((m) => ({ ...m, control: matches.get(m.id) })) } : null;
   const knockout = d.knockout ? { ...d.knockout, matches: d.knockout.matches.map((m) => ({ ...m, control: matches.get(m.id) })) } : null;
   if (unavailable) return <p role="status">La competición ya no está disponible.</p>;
   const played = league?.matches.filter((m) => !unresolved(m.kind)).length ?? 0;
   return <>
+    {panel && <CompetitionPanel data={panel} now={d.now} received={sample.received} offline={offline} />}
+    {panel?.progress && <section className="public-event-highlight event-progress" aria-label="Progreso del torneo">
+      <div><h2>Progreso del torneo</h2><TournamentProgress data={panel.progress} /></div>
+    </section>}
     {section === "eliminatorias" && (knockout ? <>
       <h2>Eliminatorias confirmadas</h2>
       <KnockoutView eventId={eventId} data={knockout} />

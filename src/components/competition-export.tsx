@@ -10,6 +10,10 @@ import {
   type PublicMatch,
 } from "@/lib/public-matches";
 import { competitionCsv } from "@/lib/csv";
+const exportTime = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Costa_Rica", dateStyle: "short", timeStyle: "short",
+});
+
 type Cell = string | number | null;
 function download(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob),
@@ -23,10 +27,12 @@ export function CompetitionExport({
   event,
   league,
   matches,
+  testData = false,
 }: {
   event: { id: string; name: string };
   league: Pick<League, "state" | "table" | "format" | "qualified"> | null;
   matches: PublicMatch[];
+  testData?: boolean;
 }) {
   const [view, setView] = useState("standings"),
     [page, setPage] = useState(0),
@@ -84,10 +90,7 @@ export function CompetitionExport({
               matchLabels[m.kind] ??
               "Resolución oficial",
             m.scheduled_at
-              ? new Date(Date.parse(m.scheduled_at) - 6 * 3600000)
-                  .toISOString()
-                  .slice(0, 16)
-                  .replace("T", " ")
+              ? exportTime.format(new Date(m.scheduled_at))
               : "Sin fecha asignada",
           ]);
   const pages = Math.max(1, Math.ceil(rows.length / 10)),
@@ -96,7 +99,7 @@ export function CompetitionExport({
       view === "standings"
         ? `Clasificación ${league?.state === "closed" ? "final" : "provisional"}`
         : view === "calendar" ? "Calendario" : "Resultados oficiales",
-    filename = `cfp-${event.id}-${view}`;
+    filename = `cfp-${testData ? "datos-de-prueba-" : ""}${event.id}-${view}`;
   async function image(format: "png" | "pdf") {
     if (!sheet.current || busy || !rows.length) return;
     setBusy(true);
@@ -145,7 +148,7 @@ export function CompetitionExport({
           pdf.addImage(uri, "PNG", 0, 0, 1280, height, undefined, "FAST");
         }
         pdf!.setProperties({
-          title: `${event.name} · ${title}`,
+          title: `${testData ? "DATOS DE PRUEBA · " : ""}${event.name} · ${title}`,
           author: "Champions Fútbol Prohibido",
         });
         pdf!.save(`${filename}.pdf`);
@@ -219,7 +222,8 @@ export function CompetitionExport({
           onClick={() => {
             download(
               filename + ".csv",
-              new Blob([competitionCsv(headers, rows)], {
+              new Blob([competitionCsv(testData ? ["Tipo de datos", ...headers] : headers,
+                testData ? rows.map((row) => ["DATOS DE PRUEBA", ...row]) : rows)], {
                 type: "text/csv;charset=utf-8",
               }),
             );
@@ -254,7 +258,7 @@ export function CompetitionExport({
           tabIndex={0}
         >
           <div ref={sheet} className="export-sheet" data-page={current}>
-            <p>CHAMPIONS FÚTBOL PROHIBIDO</p>
+            <p>{testData ? "DATOS DE PRUEBA · " : ""}CHAMPIONS FÚTBOL PROHIBIDO</p>
             <h2>{event.name}</h2>
             <h3>{title}</h3>
             <table>

@@ -1,15 +1,35 @@
 import { publishedEvents, publicCompetition, publicEvent } from "@/lib/public-competition";
 import { nextPublicMatch } from "@/lib/public-matches";
 import { createClient } from "@/lib/supabase/server";
-import type { PublicLive } from "@/lib/live";
+import type { CompetitionFeed, PublicLive } from "@/lib/live";
+import { competitionPanel, type CompetitionEvent } from "@/lib/competition-panel";
+import type { SpotlightFeed } from "@/lib/spotlight";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
   if (query.get("vista") === "portada" && !query.has("evento")) {
-    const client = await createClient();
-    const { data, error } = await client.rpc("cfp_home_spotlight");
-    return error ? Response.json({ error: "Portada sin actualización" }, { status: 503 })
-      : Response.json(data, { headers: { "Cache-Control": "no-store" } });
+    try {
+      const client = await createClient();
+      const { data, error } = await client.rpc("cfp_home_spotlight");
+      if (error || !data) throw new Error("Portada sin actualización");
+      const current = data as SpotlightFeed;
+      let edition: CompetitionEvent | null = current.kind === "idle" ? null : {
+        id: current.event.id, name: current.event.name, status: "published",
+        starts_at: current.kind === "event" ? current.event.starts_at : undefined,
+      };
+      if (!edition) {
+        const events = await publishedEvents();
+        edition = events.find((event) => event.status === "published" && Date.parse(event.starts_at) <= Date.parse(current.now))
+          ?? events.filter((event) => event.status === "published").at(-1) ?? events[0] ?? null;
+      }
+      const headers = { "Cache-Control": "no-store" };
+      if (!edition) return Response.json({ ...current, panel: null }, { headers });
+      const { data: feed, error: feedError } = await client.rpc("cfp_match_feed", { e: edition.id, scope: "bracket" });
+      if (feedError || !feed) throw new Error("Portada sin actualización");
+      return Response.json({ ...current, panel: competitionPanel(edition, feed as CompetitionFeed) }, { headers });
+    } catch {
+      return Response.json({ error: "Portada sin actualización" }, { status: 503 });
+    }
   }
   const id = query.get("evento"),
     headers = { "Cache-Control": "no-store" };

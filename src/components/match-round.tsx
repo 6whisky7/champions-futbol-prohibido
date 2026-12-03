@@ -31,6 +31,9 @@ export function MatchNeighbors({ round, matchId, eventId, admin, guard }: RoundL
       const href = matchHref(eventId, match.id, admin);
       return <Link key={label} className="trophy-button" href={href} prefetch={false} onNavigate={(event) => guard?.(href, event)}>{text}</Link>;
     })}
+    <a className="round-shortcut" href="#match-round-title" onClick={() => document.getElementById("match-round-title")?.focus({ preventScroll: true })}>
+      Ver partidos de la jornada
+    </a>
   </nav>;
 }
 
@@ -67,7 +70,7 @@ function RoundCard({ match, current, upcoming, href, guard }: {
 export function RoundSchedule({ round, matchId, eventId, admin, guard }: RoundLinks) {
   if (!round?.matches.length) return null;
   return <section className="match-round-list" aria-labelledby="match-round-title">
-    <h2 id="match-round-title">Partidos · {round.title}</h2>
+    <h2 id="match-round-title" tabIndex={-1}>Partidos · {round.title}</h2>
     <ul data-scroll={round.matches.length > 6 ? "true" : undefined} tabIndex={round.matches.length > 6 ? 0 : undefined} aria-label="Encuentros de la jornada">
       {round.matches.map((match) => <li key={match.id}>
         <RoundCard match={match} current={match.id === matchId} upcoming={match.id === round.nextId}
