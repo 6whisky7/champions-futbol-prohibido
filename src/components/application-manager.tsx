@@ -241,9 +241,9 @@ export function ApplicationManager({
             </div>
           </form>}
           <SaveStatus busy={busy} message={message} />
-          {editing && canEdit && <TeamRosterEditor key={a.id} eventId={eventId} team={a} roster={roster} onSaved={() => {
+          {editing && canEdit && <TeamRosterEditor key={a.id} eventId={eventId} team={a} roster={roster} approved={a.state === "approved"} onSaved={(reviewPending) => {
             setEditing(false);
-            setMessage("Plantilla actualizada. Revisa las cuentas nuevas o corregidas.");
+            setMessage(reviewPending ? "Plantilla guardada con verificaciones pendientes." : "Plantilla guardada. Verificaciones al día.");
             router.refresh();
           }} />}
           {canEdit && !identityLocked && !editing && !decisionPanel && <>

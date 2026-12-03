@@ -112,7 +112,8 @@ try {
   const opponent = await asAdmin(() => application(future.home === id ? future.away : future.home));
   const conflict = [changes[0], { ...changes[1], tiktok: opponent.payload.members[0].tiktok }, changes[2], changes[3]];
   await rejects(db, () => save(e, id, future.id, current, conflict, [0, 1, 2, 3], 2), /reserva activa/);
-  await rejects(db, () => save(e, id, future.id, current, [...changes, { roblox: "JugadorExtra", tiktok: "extra.fixture" }], [0, 1, 2, 3, null], 2), /no coincide/);
+  await rejects(db, () => save(e, id, future.id, current, [...changes, ...Array.from({ length: 4 }, (_, i) => ({ roblox: "JugadorExtra" + i, tiktok: "extra.fixture" + i }))],
+    [0, 1, 2, 3, null, null, null, null], 2), /no coincide/);
   await rejects(db, () => review(id, "reject", current.review_version, "Motivo aislado"), /no disponible/);
   await review(id, "confirm", current.review_version);
   current = await asAdmin(() => application(id));
@@ -121,6 +122,57 @@ try {
   assert.deepEqual(reviewReceipt, await checks(id, current.review_version, changes.map(() => allChecks)));
   current = await asAdmin(() => application(id));
   assert.equal(current.roster_review_pending, false);
+  const extended = [...changes, ...Array.from({ length: 3 }, (_, i) => ({
+    roblox: "RelevoResp_" + i, tiktok: "relevo.resp." + i,
+  }))];
+  const extendedOrigins = [0, 1, 2, 3, null, null, null];
+  const rosterSave = (members, origins, captain, verified, version = current.review_version, key = randomUUID()) =>
+    value("select public.cfp_save_team_roster($1,$2,$3,$4,$5,$6,$7,$8,'',$9) v",
+      [e, id, future.id, JSON.stringify(members), captain, JSON.stringify(origins), version, key, verified]);
+  await asAdmin(() => rejects(db, () => value(
+    "select cfp_private.validate_application($1,$2,$3,true) v",
+    [e, { ...current.payload, members: extended }, id]), /no coincide/));
+  const key = randomUUID();
+  assert.deepEqual(await rosterSave(extended, extendedOrigins, 2, true, current.review_version, key), { review_pending: false });
+  assert.deepEqual(await rosterSave(extended, extendedOrigins, 2, true, current.review_version, key), { review_pending: false });
+  await rejects(db, () => rosterSave(extended, extendedOrigins, 2, false, current.review_version, key), /otra edición/);
+  await rejects(db, () => rosterSave(extended, extendedOrigins, 2, true), /otra ventana/);
+  current = await asAdmin(() => application(id));
+  assert.equal(current.payload.members.length, 7);
+  assert.ok(current.member_checks.every((record) => record.friend && record.follow && record.group));
+  assert.equal(current.roster_review_pending, false);
+  const audit = await asAdmin(() => value("select to_jsonb(h) v from cfp_private.application_history h where application_id=$1 order by id desc limit 1", [id]));
+  assert.equal(audit.actor, adminId);
+  assert.match(audit.reason, /El propietario verificó la amistad/);
+  assert.equal(audit.before_payload.members.length, 4);
+  assert.equal(audit.after_payload.members.length, 7);
+
+  // A punctuation-only change is a different account, even when team-name normalization is equal.
+  const allOrigins = [0, 1, 2, 3, 4, 5, 6];
+  const differentRoblox = extended.map((m, i) => i === 4 ? { ...m, roblox: m.roblox.replace("_", "") } : m);
+  assert.deepEqual(await rosterSave(differentRoblox, allOrigins, 2, false), { review_pending: true });
+  current = await asAdmin(() => application(id));
+  assert.deepEqual(current.member_checks[4], { ...allChecks, friend: false });
+  const differentTikTok = differentRoblox.map((m, i) => i === 5 ? { ...m, tiktok: m.tiktok.replace(".", "") } : m);
+  assert.deepEqual(await rosterSave(differentTikTok, allOrigins, 0, true), { review_pending: true });
+  current = await asAdmin(() => application(id));
+  assert.equal(current.captain_confirmed, true);
+  assert.deepEqual(current.member_checks[4], { ...allChecks, friend: false });
+  assert.deepEqual(current.member_checks[5], allChecks);
+  await rejects(db, () => clock(e, future.id, "start", 0), /cuentas pendientes/);
+  const repaired = differentTikTok.filter((_, i) => i !== 4);
+  assert.deepEqual(await rosterSave(repaired, allOrigins.filter((i) => i !== 4), 0, false), { review_pending: false });
+  current = await asAdmin(() => application(id));
+  const publicTeams = await value("select public.cfp_public_teams($1) v", [e]);
+  const publicRoster = publicTeams.find((team) => team.id === id).members;
+  assert.equal(publicRoster.filter((member) => member.role === "Suplente").length, 3);
+  assert.ok(publicRoster.every((member) => !("tiktok" in member)));
+  const historical = (await detail(e, first.id)).lineups;
+  assert.deepEqual(historical.home, firstBefore.lineups.home);
+  assert.deepEqual(historical.away, firstBefore.lineups.away);
+  assert.equal(historical.recorded, true);
+  console.log("PASS cuatro suplentes, capacidad pública intacta, confirmación atómica, desaprobación por cuenta, protección y privacidad");
+
   const started = await clock(e, future.id, "start", 0);
   assert.equal(Date.parse(started.control.kickoff_at) - Date.parse(started.now), 10000);
   await rejects(db, () => save(e, id, future.id, current, changes, [0, 1, 2, 3], 2), /partido iniciado/);

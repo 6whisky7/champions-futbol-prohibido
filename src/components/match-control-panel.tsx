@@ -69,7 +69,8 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const back = match.phase === "knockout" ? "eliminatorias" : "calendario";
   const destination = "/admin/" + back + "?evento=" + event + "&partido=" + matchId;
   const mayStart = match.active && unresolved(match.kind) && Boolean(match.home && match.away);
-  const canScore = clock && ["playing", "golden_goal", "last_chance", "awaiting_finish", "paused"].includes(clock.state);
+  const canScore = clock && ["playing", "golden_goal", "last_chance", "awaiting_finish", "paused", "goal_pause"].includes(clock.state);
+  const inGoalPause = clock?.state === "goal_pause";
   const lock = pending || offline || Boolean(retry);
   const lineups = sample.data.lineups;
   const editors = lineups?.editors ?? [];
@@ -120,7 +121,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       setPending(false);
     }
   }
-  const canFinish = clock && control && clock.remaining === 0 && control.hg !== control.ag && !control.finished_at;
+  const canFinish = clock && !inGoalPause && control && clock.remaining === 0 && control.hg !== control.ag && !control.finished_at;
   return <div className="match-arena"><section className="clock-board" aria-labelledby="clock-match-title">
     <header className="clock-header">
       <Link href={destination} onNavigate={(event) => guard(destination, event)}>Volver a {back === "calendario" ? "calendario" : "eliminatorias"}</Link>
@@ -132,7 +133,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       const goals = side === "home" ? control?.hg : control?.ag;
       return <div className="clock-team-tools">
         <button type="button" className="trophy-button" aria-label={"Restar gol a " + name} disabled={lock || !canScore || !goals} onClick={() => void submit("subtract", side)}><Minus aria-hidden="true" /></button>
-        <button type="button" className="action-link" aria-label={"Añadir gol a " + name} disabled={lock || !canScore || control?.paused} onClick={() => void submit("add", side)}><Plus aria-hidden="true" /></button>
+        <button type="button" className="action-link" aria-label={"Añadir gol a " + name} disabled={lock || !canScore || control?.paused || inGoalPause} onClick={() => void submit("add", side)}><Plus aria-hidden="true" /></button>
       </div>;
     }} />
     {control ? <MatchClock control={control} now={now} received={received} stale={offline} /> : <div className="match-clock">
@@ -156,8 +157,8 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         <button className="action-link" type="button" disabled={lock || startBlocked}
           onClick={() => exitDraft(() => { setShowLineup(false); setEditingTeam(undefined); setReviewingTeam(undefined); setConfirm("start"); })}>Iniciar partido</button>
       </>}
-      {control?.paused && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("resume")}>Reanudar</button>}
-      {clock && ["playing", "golden_goal", "last_chance"].includes(clock.state) && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("pause")}>Pausar</button>}
+      {(control?.paused || inGoalPause) && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("resume")}>Reanudar</button>}
+      {clock && ["playing", "golden_goal", "last_chance", "goal_pause"].includes(clock.state) && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("pause")}>Pausar</button>}
       {canFinish && <button className="trophy-button" type="button" data-danger="true" disabled={lock} onClick={() => setConfirm("finish")}>Finalizar partido</button>}
       {confirm && <div className="clock-confirm">
         <p>{confirm === "start" ? "Confirma que ambos equipos y la sala estén listos." : "Confirma el marcador para registrarlo como resultado oficial."}</p>
@@ -202,9 +203,10 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
           </section>)}
       </div>
       <button type="button" className="plain-link" onClick={() => exitDraft(closeLineup)}>Cerrar editor</button>
-      {editing && <TeamRosterEditor key={editing.id} eventId={event} team={editing} roster={roster} matchId={matchId} onDraftState={setDraft} onSaved={() => {
+      {editing && <TeamRosterEditor key={editing.id} eventId={event} team={editing} roster={roster} matchId={matchId} onDraftState={setDraft} onSaved={(reviewPending, verified) => {
         setEditingTeam(undefined);
-        setReviewingTeam({ id: editing.id, saved: true });
+        setReviewingTeam(reviewPending && !verified ? { id: editing.id, saved: true } : undefined);
+        setStatus(reviewPending ? "Plantilla guardada con verificaciones pendientes." : "Plantilla guardada. Verificaciones al día.");
       }} />}
       {reviewingTeam && editors.some((item) => item.id === reviewingTeam.id) && <MatchRosterVerification key={reviewingTeam.id}
         event={event} match={matchId} team={reviewingTeam.id} roster={roster} saved={reviewingTeam.saved}

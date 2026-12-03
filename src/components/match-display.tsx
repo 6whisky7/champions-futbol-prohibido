@@ -21,6 +21,7 @@ export function MatchClock({ control, now, received, stale = false }: {
   const justStarted = clock.state === "playing" && kickoff >= 0 && kickoff < 225;
   return <div className="match-clock">
     <MatchState state={clockStates[clock.state]} />
+    {clock.state === "goal_pause" && <p className="clock-goal-pause">Reanudación en <strong role="timer">{clock.resumeIn} s</strong></p>}
     <div className="clock-digits" role="timer" aria-label={clock.state === "countdown" ? "Segundos para el inicio" : "Cronómetro del partido"}>
       {justStarted ? 0 : clock.state === "countdown" ? clock.countdown
         : clock.state === "finished" ? clockDigits(clock.played)

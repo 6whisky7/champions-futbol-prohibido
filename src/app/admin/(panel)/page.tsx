@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowRight, CalendarDays, ClipboardCheck, GitFork, ListOrdered, Radio, Users } from "lucide-react";
 import { SelectAdminEvent } from "@/components/select-admin-event";
 import { Occupancy } from "@/components/occupancy";
 import { ExpiryTime } from "@/components/expiry-time";
 import { TeamIdentity } from "@/components/team-identity";
-import { readAdminWorkspace } from "@/lib/admin-workspace";
+import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
 import { adminNextStep, adminPhases } from "@/lib/admin-next-step";
 import { eventDate, eventStatusTerminal } from "@/lib/events";
 import type { Application } from "@/lib/applications";
@@ -34,14 +33,8 @@ export default async function Admin({ searchParams }: {
 }) {
   const [{ client, events }, { evento }] = await Promise.all([readAdminWorkspace(), searchParams]);
   const now = new Date().getTime();
-  if (!evento) {
-    const active = events.filter((item) => item.status === "published" && item.is_test !== true &&
-      item.public_visibility === "listed" && item.management_bucket === "current" &&
-      Date.parse(item.starts_at) <= now);
-    if (active.length === 1) redirect("/admin?evento=" + active[0].id);
-  }
-  const event = events.find((item) => item.id === evento && item.management_bucket !== "trash");
-  if (!event) return <div>
+  const event = selectWorkspaceEvent(events, "/admin", { evento });
+  if (!event || event.management_bucket === "trash") return <div>
     {events.length ? <SelectAdminEvent invalid={Boolean(evento)} /> : <section className="admin-empty">
       <h2>Crea tu primer evento</h2>
       <p>Empieza con un borrador para definir el formato, el cupo y las fechas.</p>

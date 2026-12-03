@@ -54,3 +54,9 @@ export function rosterSettings(config?: RosterSettings | null): RosterSettings {
 export function memberRole(index: number, roster: RosterSettings) {
   return index < roster.starters ? "Titular " + (index + 1) : "Suplente " + (index - roster.starters + 1);
 }
+
+/** Editorial capacity for approved teams. Public registration uses rosterSettings unchanged. */
+export function approvedRosterSettings(roster: RosterSettings): RosterSettings {
+  const maximum = Math.max(Math.min(roster.roster_max, roster.starters + roster.substitutes), Math.min(50, roster.starters + 4));
+  return { ...roster, roster_max: maximum, substitutes: maximum - roster.starters };
+}

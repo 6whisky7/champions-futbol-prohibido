@@ -5,7 +5,7 @@ import Link from "next/link";
 import { OwnerCompetitionRefresh } from "@/components/competition-live";
 import { ProjectedBracket } from "@/components/projected-bracket";
 import { notFound } from "next/navigation";
-import { readAdminWorkspace } from "@/lib/admin-workspace";
+import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
 import { LeagueView } from "@/components/league-view";
 import { LeagueEligibility } from "@/components/league-eligibility";
 import { knockoutMatchChoices } from "@/lib/admin-match-choices";
@@ -27,7 +27,7 @@ export default async function Competition({
   )
     notFound();
   const { evento, partido } = await searchParams;
-  const event = events?.find((e) => e.id === evento);
+  const event = selectWorkspaceEvent(events, "/admin/" + section, { evento, partido });
   if (!event) return <div><SelectAdminEvent invalid={Boolean(evento)} /></div>;
   const { data, error: err } = await client.rpc("cfp_league_read", { e: event.id, admin: true });
   let league = data as League | null;

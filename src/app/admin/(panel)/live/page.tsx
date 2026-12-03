@@ -1,6 +1,6 @@
 import { SelectAdminEvent } from "@/components/select-admin-event";
 import Link from "next/link";
-import { readAdminWorkspace } from "@/lib/admin-workspace";
+import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
 import type { LiveDocument, LiveAdmin } from "@/lib/live";
 import { LiveWorkspace } from "@/components/live-workspace";
 export default async function AdminLive({
@@ -9,7 +9,7 @@ export default async function AdminLive({
   searchParams: Promise<{ evento?: string }>;
 }) {
   const [{ client: c, events }, { evento }] = await Promise.all([readAdminWorkspace(), searchParams]);
-  const event = events?.find((e) => e.id === evento);
+  const event = selectWorkspaceEvent(events, "/admin/live", { evento });
   if (!event) return <div><SelectAdminEvent invalid={Boolean(evento)} /></div>;
   if (event.management_bucket === "trash") return <div className="admin-empty"><h2>Evento en papelera</h2>
     <Link href={"/admin/eventos/" + event.id + "/gestion"}>Gestionar evento</Link></div>;
