@@ -66,7 +66,9 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
       </header>
       {publicTheme && <>
         <div className="public-brand-field" inert aria-hidden="true">
-          <span data-mark="K" /><span data-mark="J" /><span data-mark="Whisky ZC" />
+          {(["kick", "tiktok", "kick", "tiktok", "kick"] as const).map((platform, index) => (
+            <span className="public-brand-stamp" data-platform={platform} key={index} />
+          ))}
         </div>
         <KickNotice />
       </>}
