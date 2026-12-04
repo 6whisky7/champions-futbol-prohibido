@@ -11,7 +11,8 @@ import { useServerTime } from "./use-match-feed";
 import { countdownDigits } from "@/lib/spotlight";
 
 function Countdown({ date, now, received, offline }: { date: string; now: string; received: number | null; offline: boolean }) {
-  const time = useServerTime(now, received, !offline);
+  const initial = Date.parse(date) - Date.parse(now);
+  const time = useServerTime(now, received, !offline && initial > 0 && initial < 6 * 3600000, 1000);
   const left = Date.parse(date) - time;
   return <div className="competition-countdown"><VisitorTime date={date} />
     {left > 0 && left < 6 * 3600000 && <strong role="timer" aria-label="Tiempo para el inicio">{countdownDigits(left)}</strong>}
@@ -89,7 +90,7 @@ export function CompetitionPanel({ data, now, received, offline = false, showEve
         <div className="competition-duel">
           <TeamIdentity {...featured.home} /><Result score={featured.score} /><TeamIdentity {...featured.away} />
         </div>
-        {feature === "live" && featured.control && <MatchClock control={featured.control} now={now} received={received} stale={offline} />}
+        {feature === "live" && featured.control && <MatchClock control={featured.control} now={now} received={received} snapshot />}
         {feature !== "live" && featured.scheduledAt && (feature === "next" ?
           <Countdown date={featured.scheduledAt} now={now} received={received} offline={offline} /> : <VisitorTime date={featured.scheduledAt} />)}
         <Link href={eventUrl + "/partidos/" + featured.id} prefetch={false} className="plain-link">Ver partido</Link>
@@ -105,13 +106,13 @@ export function CompetitionPanel({ data, now, received, offline = false, showEve
             <TeamIdentity {...match.away} />
           </Link>
         </li>)}</ul>
-        <Link href={eventUrl + (recent.matches[0]?.phase.startsWith("Eliminatorias") ? "/eliminatorias" : "/resultados")} className="plain-link">Ver resultados</Link>
+        <Link prefetch={false} href={eventUrl + (recent.matches[0]?.phase.startsWith("Eliminatorias") ? "/eliminatorias" : "/resultados")} className="plain-link">Ver resultados</Link>
       </>}
       {current.id === "progress" && <>
         {champion && <TeamIdentity {...champion} />}
         {progress && (showEvent ? <TournamentProgress data={progress} /> : <p>{progress.phase}</p>)}
         {data.leader && !champion && <p className="competition-leader"><TeamIdentity {...data.leader} /> <span>{data.leader.points} pts · líder</span></p>}
-        <Link href={eventUrl + (data.bracket ? "/eliminatorias" : "/clasificacion")} className="plain-link">
+        <Link prefetch={false} href={eventUrl + (data.bracket ? "/eliminatorias" : "/clasificacion")} className="plain-link">
           {champion ? "Ver final y campeón" : data.bracket ? "Ver eliminatorias" : "Ver clasificación"}
         </Link>
       </>}

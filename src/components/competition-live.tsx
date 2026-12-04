@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { TournamentEvent } from "@/lib/events";
 import { competitionPanel } from "@/lib/competition-panel";
@@ -13,13 +13,18 @@ import { LeagueView } from "./league-view";
 import { ProjectedBracket } from "./projected-bracket";
 import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
+import { feedIntervals } from "@/lib/feed-intervals";
 
 const active = (d: CompetitionFeed) => Boolean(d.live?.matches.some((m) => m.control && !m.control.finished_at));
-export function CompetitionLive({ eventId, initial, section, event, knockoutResults = false }: {
-  eventId: string; initial: CompetitionFeed; section: string; knockoutResults?: boolean; event?: Pick<TournamentEvent, "id" | "name" | "status" | "starts_at">;
+const tableInterval = (data: CompetitionFeed) => data.league?.state === "closed" ? null : feedIntervals.publicStandings;
+const boardInterval = (data: CompetitionFeed) => active(data) ? feedIntervals.publicScore : feedIntervals.publicIdle;
+export function CompetitionLive({ eventId, initial, section, event, knockoutResults = false, finished = false }: {
+  eventId: string; initial: CompetitionFeed; section: string; knockoutResults?: boolean; finished?: boolean; event?: Pick<TournamentEvent, "id" | "name" | "status" | "starts_at">;
 }) {
-  const scope = section === "eliminatorias" || section === "resumen" || knockoutResults ? "bracket" : "competition";
-  const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?vista=" + scope, initial, active);
+  const classification = section === "clasificacion";
+  const scope = classification ? "standings" : section === "eliminatorias" || section === "resumen" || knockoutResults ? "bracket" : "competition";
+  const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?vista=" + scope, initial,
+    classification ? tableInterval : boardInterval, { enabled: !finished, immediate: false });
   const d = sample.data;
   const panel = section === "resumen" && event ? competitionPanel(event, d) : null;
   const matches = new Map(d.live?.matches.map((m) => [m.id, m.control]));
@@ -49,10 +54,18 @@ export function CompetitionLive({ eventId, initial, section, event, knockoutResu
 
 export function OwnerCompetitionRefresh({ active }: { active: boolean }) {
   const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const isRefreshing = useEffectEvent(() => refreshing);
   useEffect(() => {
     if (!active) return;
-    const refresh = () => { if (!document.hidden) router.refresh(); };
-    const interval = window.setInterval(refresh, 3000);
+    let lastRefresh = -Infinity;
+    const refresh = () => {
+      const now = performance.now();
+      if (document.hidden || !navigator.onLine || isRefreshing() || now - lastRefresh < 750) return;
+      lastRefresh = now;
+      startRefresh(() => router.refresh());
+    };
+    const interval = window.setInterval(refresh, feedIntervals.adminStandings);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
     return () => {

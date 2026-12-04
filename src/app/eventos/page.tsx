@@ -40,8 +40,8 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
         <div className="public-events-heading">
           <h1>Eventos del torneo</h1>
           <nav className="public-event-nav" aria-label="Filtrar eventos">
-            <Link href="/eventos" aria-current={!onlyOpen ? "page" : undefined}>Todos</Link>
-            <Link href="/eventos?inscripciones=abiertas" aria-current={onlyOpen ? "page" : undefined}>Inscripciones abiertas</Link>
+            <Link prefetch={false} href="/eventos" aria-current={!onlyOpen ? "page" : undefined}>Todos</Link>
+            <Link prefetch={false} href="/eventos?inscripciones=abiertas" aria-current={onlyOpen ? "page" : undefined}>Inscripciones abiertas</Link>
           </nav>
         </div>
         {query["sin-actual"] && <p className="public-event-empty" role="status">{query["sin-actual"] === "error"
@@ -71,7 +71,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
                     {open && remaining != null && <p className="public-event-places">
                       {waiting ? "Cupo completo · Lista de espera" : remaining + (remaining === 1 ? " plaza disponible" : " plazas disponibles")}
                     </p>}
-                    <Link className={open ? "action-link" : "trophy-button"}
+                    <Link prefetch={false} className={open ? "action-link" : "trophy-button"}
                       href={"/eventos/" + event.id + (open ? "#inscripcion" : "")}>
                       {waiting ? "Ir a lista de espera" : open ? "Inscribir equipo" : event.status === "finished" ? "Ver edición" : "Ver evento"}
                     </Link>

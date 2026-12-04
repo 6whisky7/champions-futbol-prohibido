@@ -1,6 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { publicCompetition } from "@/lib/public-competition";
+import { publicEvent } from "@/lib/public-competition";
+import type { League } from "@/lib/league/types";
+import type { Knockout } from "@/lib/knockout";
 import { unresolved } from "@/lib/public-matches";
 import type { PublicLive } from "@/lib/live";
 import type { ObsDocument, ObsView } from "@/lib/obs-types";
@@ -34,15 +36,21 @@ export async function publicObs(
       match: match ?? null,
     };
   }
-  const d = await publicCompetition(id);
-  if (!d) return null;
+  const client = await createClient();
+  const [event, result] = await Promise.all([
+    publicEvent(id),
+    client.rpc(view === "clasificacion" ? "cfp_league_read" : "cfp_knockout_read", { e: id, admin: false }),
+  ]);
+  if (!event) return null;
+  if (result.error) throw Error("No se pudo consultar la fuente pública.");
   const base = {
-    event: { id: d.event.id, name: d.event.name },
+    event: { id: event.id, name: event.name },
     now: new Date().toISOString(),
     view: view as ObsView,
   };
   if (view === "clasificacion") {
-    const rows = d.league?.table ?? [],
+    const league = result.data as League | null;
+    const rows = league?.table ?? [],
       page = Math.max(
         1,
         Math.min(
@@ -53,14 +61,14 @@ export async function publicObs(
     return {
       ...base,
       table: rows.slice((page - 1) * 12, page * 12),
-      leagueState: d.league?.state,
-      format: d.league?.format,
-      qualified: d.league?.qualified,
+      leagueState: league?.state,
+      format: league?.format,
+      qualified: league?.qualified,
       page,
       total: rows.length,
     };
   }
-  const k = d.knockout,
+  const k = result.data as Knockout | null,
     requested = query.has("ronda") ? Number(query.get("ronda")) : null,
     round =
       requested !== null && k?.matches.some((m) => m.round === requested)

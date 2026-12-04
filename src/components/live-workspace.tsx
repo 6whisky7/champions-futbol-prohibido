@@ -18,6 +18,7 @@ import {
 } from "@/lib/live";
 import { saveLive, saveLiveOfficial } from "@/app/live/actions";
 import { LiveOwnerTools } from "@/components/live-owner-tools";
+import { feedIntervals } from "@/lib/feed-intervals";
 
 export function LiveWorkspace({
   initial,
@@ -45,23 +46,25 @@ export function LiveWorkspace({
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined,
       controller: AbortController | undefined,
-      generation = 0,
+      lastSent = -Infinity,
       stopped = false;
-    async function poll(g: number) {
-      if (stopped || document.hidden || g !== generation) return;
+    async function poll() {
+      if (stopped || document.hidden || controller || !navigator.onLine) return;
+      lastSent = performance.now();
       controller = new AbortController();
       try {
         const r = await fetch(`/api/live/${e}`, {
-          signal: controller.signal,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
           cache: "no-store",
         });
         if (r.status === 401 || r.status === 403) {
+          stopped = true;
           setDenied(true);
           return;
         }
         if (!r.ok) throw Error();
         const next = (await r.json()) as LiveDocument;
-        if (!stopped && g === generation) {
+        if (!stopped) {
           setDoc((old) => mergeLive(old, next));
           setNetwork("");
         }
@@ -71,23 +74,29 @@ export function LiveWorkspace({
             "No se pudo actualizar. Se conserva la última lectura; comprueba la conexión antes de actuar.",
           );
       } finally {
-        if (!stopped && g === generation && !document.hidden)
-          timer = setTimeout(() => void poll(g), 5000);
+        controller = undefined;
+        if (!stopped && !document.hidden && navigator.onLine)
+          timer = setTimeout(() => void poll(), feedIntervals.adminLive);
       }
     }
     const visibility = () => {
-      generation++;
+      if (!document.hidden && performance.now() - lastSent < 750) {
+        if (!timer && !controller) timer = setTimeout(() => void poll(), feedIntervals.adminLive);
+        return;
+      }
       clearTimeout(timer);
-      controller?.abort();
-      if (!document.hidden) void poll(generation);
+      timer = undefined;
+      if (!document.hidden) void poll();
     };
-    void poll(generation);
+    void poll();
     document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("online", visibility);
     return () => {
       stopped = true;
       clearTimeout(timer);
       controller?.abort();
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("online", visibility);
     };
   }, [e]);
   const m =
