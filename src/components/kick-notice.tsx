@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { kickChannelUrl } from "@/lib/community";
 
@@ -10,11 +10,21 @@ export function KickNotice() {
   const [liveUntil, setLiveUntil] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const notice = useRef<HTMLElement>(null);
+  const restoreFocus = useCallback(() => {
+    if (!notice.current?.contains(document.activeElement)) return;
+    const previous = returnFocus.current;
+    (previous?.isConnected ? previous : document.querySelector<HTMLElement>(".chapizza-link"))?.focus();
+  }, []);
 
   useEffect(() => {
     let timer: number | undefined;
     let expiryTimer: number | undefined;
     let inFlight: AbortController | undefined;
+    function hide() {
+      restoreFocus();
+      setLiveUntil(null);
+    }
     async function check() {
       if (document.hidden || inFlight) return;
       const request = new AbortController();
@@ -31,13 +41,15 @@ export function KickNotice() {
           } catch { /* Dismiss within this page. */ }
           window.clearTimeout(expiryTimer);
           const remaining = expiry - Date.now();
-          setLiveUntil(remaining > 0 ? liveUntil : null);
-          if (remaining > 0) expiryTimer = window.setTimeout(() => setLiveUntil(null), remaining);
+          if (remaining > 0) {
+            setLiveUntil(liveUntil);
+            expiryTimer = window.setTimeout(hide, remaining);
+          } else hide();
         }
       } catch {
         if (!request.signal.aborted) {
           window.clearTimeout(expiryTimer);
-          setLiveUntil(null);
+          hide();
         }
       } finally {
         if (!request.signal.aborted) {
@@ -59,10 +71,10 @@ export function KickNotice() {
       document.removeEventListener("visibilitychange", wake);
       inFlight?.abort();
     };
-  }, []);
+  }, [restoreFocus]);
 
   if (!liveUntil || liveUntil === dismissed) return null;
-  return <aside className="kick-notice" aria-label="Directo de Whisky ZC" onFocusCapture={(event) => {
+  return <aside ref={notice} className="kick-notice" aria-label="Directo de Whisky ZC" onFocusCapture={(event) => {
     if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) {
       returnFocus.current = event.relatedTarget;
     }
@@ -75,8 +87,7 @@ export function KickNotice() {
     </a>
     <button type="button" aria-label="Cerrar aviso de Kick" onClick={() => {
       try { sessionStorage.setItem(dismissedKey, liveUntil); } catch { /* Dismiss within this page. */ }
-      const focus = returnFocus.current;
-      (focus?.isConnected ? focus : document.querySelector<HTMLElement>(".chapizza-link"))?.focus();
+      restoreFocus();
       setDismissed(liveUntil);
     }}><X aria-hidden="true" /></button>
   </aside>;
