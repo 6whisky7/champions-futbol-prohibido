@@ -609,5 +609,10 @@ html:has(.kick-notice) { scroll-padding-bottom: 5.5rem; }
 @media (max-width: 56rem) {
   .public-brand-field span:nth-child(2) { display: none; }
   .public-brand-field span { opacity: .045; }
+  .kick-notice {
+    position: static;
+    width: max-content;
+    margin: .65rem auto 0;
+  }
 }
 @media print { .public-brand-field, .kick-notice { display: none; } }

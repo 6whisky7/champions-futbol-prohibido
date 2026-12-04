@@ -50,7 +50,8 @@ export function KickNotice() {
       window.clearTimeout(timer);
       void check();
     }
-    timer = window.setTimeout(check, 1000);
+    const compact = window.matchMedia("(max-width: 56rem)").matches;
+    timer = window.setTimeout(check, compact ? 0 : 1000);
     document.addEventListener("visibilitychange", wake);
     return () => {
       window.clearTimeout(timer);

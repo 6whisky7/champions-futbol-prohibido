@@ -365,6 +365,6 @@ El formulario de simulación usa un selector con los escudos de cada partido. Lo
 
 ### Comunidad y Campeones
 
-La Chapizza tiene acceso directo desde la cabecera, con contraste rojo sobre azul marino y presencia en pantallas estrechas con el menú cerrado. El aviso de Kick usa una tarjeta oscura pequeña, enlace claro al canal y cierre por sesión. La decoración pública usa tres marcas tipográficas en un plano posterior. El desplazamiento se hace con transformaciones CSS y la versión móvil y de movimiento reducido es estática.
+La Chapizza tiene acceso directo desde la cabecera, con contraste rojo sobre azul marino y presencia en pantallas estrechas con el menú cerrado. El aviso de Kick usa una tarjeta oscura pequeña, enlace claro al canal y cierre por sesión. En móvil va debajo de la cabecera, antes del contenido. La decoración pública usa tres marcas tipográficas en un plano posterior. El desplazamiento se hace con transformaciones CSS y la versión móvil y de movimiento reducido es estática.
 
 Campeones reúne una presentación del trofeo V03, el último campeón confirmado cuando existe, el estado de las ediciones y los récords deportivos con enlaces a los partidos. El diseño combina un escenario azul marino con un archivo claro. Los empates de cada récord se muestran juntos.
