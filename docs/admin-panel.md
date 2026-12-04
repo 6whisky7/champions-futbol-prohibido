@@ -48,3 +48,9 @@ Barra Borrador → Publicado → Abiertas → Cerradas → Calendario → Liguil
 «Crear evento» es acción principal de Eventos. Las otras pantallas enlazan a su tarea contextual. Ocupación suma pendientes y aprobados; espera no reserva. El vencimiento orientativo se actualiza en pantalla, pero la base decide expiración y reservas. Tres titulares y suplente separado, sin posiciones impuestas. Contador de jugadores completos separado del número de comprobaciones y de la confirmación del capitán; no hay excepción de aprobación.
 
 El guardado solo anuncia éxito tras la respuesta de servidor. Los fallos conservan campos y motivos. Una confirmación nueva no muestra el éxito de una operación anterior. Historial y correcciones siguen usando las operaciones auditadas existentes.
+
+## Aviso público de Kick
+
+En **Herramientas → Aviso de Kick**, activa el aviso al empezar el directo de Whisky ZC y apágalo al terminar. Si se queda encendido, caduca tras cuatro horas. Renovarlo vuelve a contar cuatro horas. La web consulta este estado cada 30 segundos mientras la pestaña está visible y el visitante puede cerrar el aviso.
+
+El aviso abre [Kick de Whisky ZC](https://kick.com/whiskyzc1). Su configuración vive aparte de LIVE del torneo, con escritura exclusiva del propietario y lectura pública limitada al vencimiento vigente.

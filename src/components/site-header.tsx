@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import { chapizzaUrl } from "@/lib/community";
+import { KickNotice } from "./kick-notice";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
@@ -34,7 +36,7 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
     { href: "/escudos", label: "Escudos", current: isUnder("/escudos") },
     { href: "/como-se-juega", label: "Reglas", current: isUnder("/como-se-juega") },
     { href: "/campeones", label: "Campeones", current: isUnder("/campeones") },
-    { href: "/#comunidad", label: "Comunidad", current: false },
+    ...(!publicTheme ? [{ href: "/#comunidad", label: "Comunidad", current: false }] : []),
   ];
   return (
     <>
@@ -51,14 +53,23 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
           <Button ref={trigger} className="menu-trigger" variant="ghost" aria-expanded={open}
             aria-controls="main-navigation" onClick={() => setOpen(!open)}>
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-            {open ? "Cerrar" : "Menú"}
+            <span>{open ? "Cerrar" : "Menú"}</span>
           </Button>
           <nav id="main-navigation" aria-label="Navegación principal" className={cn("main-nav", open && "is-open")}>
             {links.map(({ href, label, current }) => <a key={label} href={href}
               aria-current={current ? "page" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
           </nav>
+          {publicTheme && <a className="chapizza-link" href={chapizzaUrl} target="_blank" rel="noopener noreferrer">
+            La Chapizza <ArrowUpRight aria-hidden="true" /><span className="sr-only"> (abre otra pestaña)</span>
+          </a>}
         </div>
       </header>
+      {publicTheme && <>
+        <div className="public-brand-field" inert aria-hidden="true">
+          <span data-mark="K" /><span data-mark="J" /><span data-mark="Whisky ZC" />
+        </div>
+        <KickNotice />
+      </>}
     </>
   );
 }
