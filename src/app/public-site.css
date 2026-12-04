@@ -530,28 +530,88 @@ body:has(.site-header[data-public-theme]) {
   overflow: hidden;
   pointer-events: none;
   contain: strict;
+  --brand-icon: clamp(1.65rem, 2.7vw, 3rem);
 }
-.public-brand-field span {
+.public-brand-stamp {
   position: absolute;
-  color: #19395f;
-  opacity: .06;
-  font: 700 clamp(5rem, 15vw, 17rem)/1 var(--font-title), sans-serif;
+  display: flex;
+  align-items: center;
+  gap: .25em;
+  color: #244365;
+  opacity: .095;
+  font: 700 clamp(2.35rem, 5vw, 5.5rem)/1 var(--font-title), sans-serif;
   white-space: nowrap;
   user-select: none;
 }
-.public-brand-field span::before { content: attr(data-mark); }
-.public-brand-field span:nth-child(1) { left: -1.5vw; top: 19vh; color: #09852d; --drift: 2vw; }
-.public-brand-field span:nth-child(2) { right: .5vw; top: 28vh; --drift: -2vw; }
-.public-brand-field span:nth-child(3) { right: -2vw; bottom: -1vh; font-size: clamp(4rem, 12vw, 13rem); --drift: 2.5vw; }
+.public-brand-stamp::after { content: "WhiskyZC"; }
+.public-brand-stamp[data-platform="kick"] { gap: var(--brand-icon); }
+.public-brand-stamp[data-platform="kick"]::before {
+  content: "";
+  width: var(--brand-icon);
+  aspect-ratio: 453.9 / 510.6;
+  background: url("/marcas/kick-isotipo.svg") center / contain no-repeat;
+}
+.public-brand-stamp[data-platform="tiktok"]::before {
+  content: "TikTok";
+  font: 750 .29em/1 var(--font-body), sans-serif;
+  letter-spacing: .01em;
+}
+.public-brand-stamp:nth-child(1) { left: max(36vw, 20rem); top: 13vh; --drift: 15vw; --duration: 19s; --phase: -3s; }
+.public-brand-stamp:nth-child(2) { left: 69vw; top: 24vh; --drift: -13vw; --duration: 23s; --phase: -6s; }
+.public-brand-stamp:nth-child(3) { left: 26vw; top: 49vh; --drift: 16vw; --duration: 21s; --phase: -10s; }
+.public-brand-stamp:nth-child(4) { left: 17vw; top: 76vh; --drift: -14vw; --duration: 18s; --phase: -1s; }
+.public-brand-stamp:nth-child(5) { left: 62vw; top: 79vh; --drift: 14vw; --duration: 22s; --phase: -4s; }
+
+.brand-motion-control { display: none; }
 
 @media (min-width: 57rem) and (prefers-reduced-motion: no-preference) {
-  .public-brand-field span { animation: public-brand-drift 4.8s linear both; }
-  .public-brand-field span:nth-child(2) { animation-duration: 4.4s; }
-  .public-brand-field span:nth-child(3) { animation-duration: 4.9s; }
+  .public-brand-stamp {
+    animation: public-brand-drift var(--duration) ease-in-out var(--phase) infinite alternate;
+  }
+  body:has(.public-brand-field) .brand-motion-control {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: .45rem;
+    min-height: 44px;
+    width: fit-content;
+    font-size: .875rem;
+    cursor: pointer;
+  }
+  .brand-motion-control input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .brand-motion-control::before {
+    content: "";
+    width: .95rem;
+    height: .95rem;
+    border: 1px solid var(--muted-foreground);
+    border-radius: .2rem;
+  }
+  .brand-motion-control:has(input:checked)::before {
+    border-color: var(--primary);
+    background: var(--primary);
+    box-shadow: inset 0 0 0 3px #0b1930;
+  }
+  .brand-motion-control:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; }
+  body:has(.brand-motion-control input:checked) .public-brand-stamp { animation-play-state: paused; }
 }
 @keyframes public-brand-drift {
   from { transform: translateX(0); }
   to { transform: translateX(var(--drift)); }
+}
+
+@media (width < 57rem) {
+  .public-brand-stamp { font-size: clamp(1.85rem, 5.8vw, 3.4rem); opacity: .07; }
+  .public-brand-stamp:not(:nth-child(1), :nth-child(4)) { display: none; }
+  .public-brand-stamp:nth-child(1) { left: 4vw; }
+  .public-brand-stamp:nth-child(4) { left: 48vw; }
 }
 
 .kick-notice {
@@ -607,12 +667,10 @@ body:has(.site-header[data-public-theme]) {
 .kick-notice :is(a, button):focus-visible { outline: 2px solid #b9efa6; outline-offset: -2px; }
 html:has(.kick-notice) { scroll-padding-bottom: 5.5rem; }
 @media (max-width: 56rem) {
-  .public-brand-field span:nth-child(2) { display: none; }
-  .public-brand-field span { opacity: .045; }
   .kick-notice {
     position: static;
     width: max-content;
     margin: .65rem auto 0;
   }
 }
-@media print { .public-brand-field, .kick-notice { display: none; } }
+@media print { .public-brand-field, .brand-motion-control, .kick-notice { display: none; } }
