@@ -362,3 +362,9 @@ Las páginas públicas se organizan sobre fondo frío y tarjetas blancas. La bar
 El resumen y cada fase comparten barra de evento con una sola pestaña activa. La tabla de clasificación tiene trece columnas con Pos. y Equipo fijos mientras se desplaza en móvil. Los nombres de los tres primeros se distinguen cuando su posición confirmada está resuelta; con movimiento reducido usan colores sólidos. Las ayudas se abren por foco, puntero o toque. Una vista en directo o un escenario hipotético identifica su carácter provisional encima de los datos.
 
 El formulario de simulación usa un selector con los escudos de cada partido. Los marcadores hipotéticos se muestran como tarjetas rotuladas y nunca se escriben como resultados de la competición.
+
+### Comunidad y Campeones
+
+La Chapizza tiene acceso directo desde la cabecera, con contraste rojo sobre azul marino y presencia en pantallas estrechas con el menú cerrado. El aviso de Kick usa una tarjeta oscura pequeña, enlace claro al canal y cierre por sesión. La decoración pública usa tres marcas tipográficas en un plano posterior. El desplazamiento se hace con transformaciones CSS y la versión móvil y de movimiento reducido es estática.
+
+Campeones reúne una presentación del trofeo V03, el último campeón confirmado cuando existe, el estado de las ediciones y los récords deportivos con enlaces a los partidos. El diseño combina un escenario azul marino con un archivo claro. Los empates de cada récord se muestran juntos.
