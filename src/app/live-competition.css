@@ -339,3 +339,16 @@
 }
 .round-match-rescheduled, .round-match-time { color: #b5c3d9; }
 .round-match-time { font-size: .78rem; line-height: 1.25; overflow-wrap: anywhere; }
+.live-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.live-overview h2 { margin-block: 0 .25rem; overflow-wrap: anywhere; }
+.live-overview p { margin-block: .25rem; }
+.live-clock-console { display: grid; gap: .7rem; margin-block: .8rem; }
+.live-clock-console .clock-teams { margin: 0; }
+.live-clock-console .clock-actions { justify-content: center; }
+.live-clock-console .clock-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }

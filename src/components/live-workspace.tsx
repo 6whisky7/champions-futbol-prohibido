@@ -8,7 +8,7 @@ import { Plus, Minus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCrest } from "@/lib/crests";
 import { unresolved } from "@/lib/public-matches";
-import { knockoutLabels } from "@/lib/knockout";
+import { knockoutDate, knockoutLabels } from "@/lib/knockout";
 import {
   mergeLive,
   liveTime,
@@ -19,6 +19,7 @@ import {
 import { saveLive, saveLiveOfficial } from "@/app/live/actions";
 import { LiveOwnerTools } from "@/components/live-owner-tools";
 import { feedIntervals } from "@/lib/feed-intervals";
+import { LiveClockConsole } from "./live-clock-console";
 
 export function LiveWorkspace({
   initial,
@@ -31,6 +32,7 @@ export function LiveWorkspace({
 }) {
   const [doc, setDoc] = useState(initial),
     [selected, setSelected] = useState(
+      initial.matches.find((m) => m.control && !m.control.finished_at)?.id ??
       initial.matches.find(
         (m) => m.active && m.home && m.away && unresolved(m.kind),
       )?.id ??
@@ -40,8 +42,10 @@ export function LiveWorkspace({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [network, setNetwork] = useState(""),
+    [offline, setOffline] = useState(false),
     [denied, setDenied] = useState(false);
   const e = initial.event.id;
+  const workingRequest = useRef(false);
   const router = useRouter();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined,
@@ -88,15 +92,21 @@ export function LiveWorkspace({
       timer = undefined;
       if (!document.hidden) void poll();
     };
+    const networkChange = () => {
+      setOffline(!navigator.onLine);
+      if (navigator.onLine) visibility();
+    };
     void poll();
     document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("online", visibility);
+    window.addEventListener("online", networkChange);
+    window.addEventListener("offline", networkChange);
     return () => {
       stopped = true;
       clearTimeout(timer);
       controller?.abort();
       document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("online", visibility);
+      window.removeEventListener("online", networkChange);
+      window.removeEventListener("offline", networkChange);
     };
   }, [e]);
   const m =
@@ -106,7 +116,8 @@ export function LiveWorkspace({
     action: string,
     p: Record<string, unknown>,
   ): Promise<boolean> {
-    if (!m || busy || denied) return false;
+    if (!m || workingRequest.current || denied || offline) return false;
+    workingRequest.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -142,6 +153,7 @@ export function LiveWorkspace({
       );
       return false;
     } finally {
+      workingRequest.current = false;
       setBusy(false);
     }
   }
@@ -151,7 +163,8 @@ export function LiveWorkspace({
     reason: string,
     confirmed: boolean,
   ) {
-    if (!m || busy || denied) return;
+    if (!m || workingRequest.current || denied || offline) return;
+    workingRequest.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -178,6 +191,7 @@ export function LiveWorkspace({
         "No se pudo confirmar. Actualiza y comprueba el resultado antes de repetir.",
       );
     } finally {
+      workingRequest.current = false;
       setBusy(false);
     }
   }
@@ -208,16 +222,25 @@ export function LiveWorkspace({
       </section>
     );
   const editable = m.active && Boolean(m.home && m.away) && unresolved(m.kind),
-    canScore = editable && !m.control && !m.working?.needs_reset,
+    hasClockControl = doc.role === "owner" && Boolean(m.control),
+    canScore = editable && !offline && !m.control && !m.working?.needs_reset,
     hg = m.control?.hg ?? m.working?.hg ?? 0,
     ag = m.control?.ag ?? m.working?.ag ?? 0;
   return (
     <div className="live-workspace">
-      <p className="admin-note">
-        {doc.role === "owner"
-          ? "Propietario · los resultados oficiales requieren una confirmación separada."
-          : "Ayudante de este evento · solo puedes editar el marcador de trabajo."}
-      </p>
+      <section className="admin-surface live-overview" aria-label="Evento y sincronización">
+        <div><h2>{doc.event.name}</h2>
+          <p>{doc.matches.some((match) => match.control && !match.control.finished_at)
+            ? "Hay un partido con cronómetro activo." : "Sin partido activo."}</p>
+          {doc.role === "helper" && <p>Permiso de ayudante · marcador de trabajo.</p>}
+        </div>
+        <div>
+          <p role={network || offline ? "alert" : undefined}>
+            {offline ? "Sin conexión. Se conserva la última lectura." : network || "Marcador sincronizado"}
+          </p>
+          <p>Última lectura · <time dateTime={doc.now}>{knockoutDate(doc.now)}</time></p>
+        </div>
+      </section>
       <nav className="admin-tabs live-sections" aria-label="Herramientas de LIVE">
         <a href="#live-control">Control de partidos</a>
         {doc.role === "owner" && (
@@ -264,7 +287,16 @@ export function LiveWorkspace({
             ? m.control ? "Marcador provisional del partido" : "Marcador de trabajo; pendiente de resolución oficial"
             : (knockoutLabels[m.kind] ?? "Resolución oficial")}
         </p>
-        <div className="live-score-grid">
+        {hasClockControl && m.control ? <LiveClockConsole key={m.id} eventId={e} match={m} control={m.control} now={doc.now}
+          offline={offline || Boolean(network)} onSaved={(receipt) => {
+            setDoc((current) => {
+              const item = current.matches.find((entry) => entry.id === m.id);
+              if ((item?.control?.revision ?? 0) > receipt.control.revision) return current;
+              return { ...current, now: receipt.now, matches: current.matches.map((entry) =>
+                entry.id === m.id ? { ...entry, control: receipt.control } : entry) };
+            });
+            if (receipt.control.finished_at) router.refresh();
+          }} /> : <div className="live-score-grid">
           {[0, 1].map((i) => (
             <div className="live-score-team" key={i}>
               {(i === 0 ? m.home_crest : m.away_crest) && (
@@ -286,7 +318,7 @@ export function LiveWorkspace({
                     : ag
                   : ((i === 0 ? m.hg : m.ag) ?? "—")}
               </strong>
-              <div className="live-goal-controls">
+              {canScore && <div className="live-goal-controls">
                 <Button
                   variant="outline"
                   aria-label={`Quitar gol a ${(i === 0 ? m.home_name : m.away_name) ?? "equipo"}`}
@@ -312,14 +344,14 @@ export function LiveWorkspace({
                 >
                   <Plus />
                 </Button>
-              </div>
+              </div>}
             </div>
           ))}
-        </div>
-        {m.control && <MatchClock control={m.control} now={doc.now} received={null} />}
+        </div>}
+        {m.control && !hasClockControl && <MatchClock control={m.control} now={doc.now} received={null} />}
         {editable && m.kind !== "blocked" && doc.role === "owner" && (
           <Link className="action-link" href={"/admin/partidos/" + m.id + "?evento=" + e}>
-            {m.control ? "Abrir control del partido" : "Iniciar con cronómetro"}
+            {m.control ? "Ver alineaciones y detalle" : "Preparar alineaciones e iniciar"}
           </Link>
         )}
         {editable && !m.control && (
@@ -346,7 +378,6 @@ export function LiveWorkspace({
           </p>
         )}
         <p role="status">{message}</p>
-        <p role="alert">{network}</p>
         <Button
           variant="outline"
           disabled={busy}
@@ -364,16 +395,19 @@ export function LiveWorkspace({
           <RefreshCw /> Actualizar lectura
         </Button>
       </section>
+      {!hasClockControl && <details className="guided-options">
+      <summary>Convocatoria y marcador de trabajo</summary>
       <WaitControls
         key={m.id}
         now={doc.now}
         match={m}
         owner={doc.role === "owner"}
-        busy={busy}
+        busy={busy || offline}
         editable={editable}
         act={act}
         official={official}
       />
+      </details>}
       </section>
       {doc.role === "owner" && (
         <section
@@ -418,6 +452,7 @@ export function LiveWorkspace({
             <Link href={`/admin/resultados?evento=${e}`}>
               Ausencias dobles, repeticiones y correcciones oficiales
             </Link>
+            <Link href="/admin/kick">Estado del aviso de Kick</Link>
           </div>
         </section>
       )}

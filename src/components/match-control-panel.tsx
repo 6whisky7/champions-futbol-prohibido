@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { MatchClock, MatchDisplay, MatchState } from "./match-display";
 import { useEffect, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { changeMatchClock } from "@/app/admin/match-control-actions";
 
 import { readClock, type ClockOperation, type MatchControl, type ScoreSide } from "@/lib/live";
 import { unresolved } from "@/lib/public-matches";
@@ -24,12 +22,12 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { listenTeamUpdates } from "./team-update";
+import { canFinishClock, MatchClockButtons, MatchGoalButtons, useClockOperation } from "./clock-operations";
 
 
 
 const interval = () => feedIntervals.adminMatch;
 
-type RequestState = { op: ClockOperation; key: string; version: number; side?: ScoreSide };
 export function MatchControlPanel({ initial, eventId: event, matchId, duration, roster }: {
   initial: MatchDetailFeed; eventId: string; matchId: string; duration: number; roster: RosterSettings;
 }) {
@@ -56,11 +54,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
     if (showLineup) lineupHeading.current?.focus();
   }, [showLineup]);
   const [accepted, setAccepted] = useState<{ now: string; control: MatchControl }>();
-  const [status, setStatus] = useState("");
-  const [pending, setPending] = useState(false);
-  const [retry, setRetry] = useState<RequestState>();
   const [confirm, setConfirm] = useState<"start" | "finish">();
-  const executing = useRef(false);
   const match = sample.data.live?.matches.find((m) => m.id === matchId);
   const optimistic = accepted && Date.parse(accepted.now) > Date.parse(sample.data.now) ? accepted : undefined;
   const control = optimistic?.control ?? match?.control;
@@ -68,12 +62,15 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const received = optimistic ? null : sample.received;
   const stamp = useServerTime(now, received, Boolean(control && !control.finished_at && !control.paused) && !offline);
   const clock = control ? readClock(control, stamp) : null;
+  const operation = useClockOperation(event, matchId, control?.revision ?? 0, (result) => {
+    setAccepted(result);
+    if (result.control.finished_at) refresh();
+  });
+  const { status, setStatus, pending, retry } = operation;
   if (!match || unavailable) return <p role="status">El encuentro ya no está disponible.</p>;
   const back = match.phase === "knockout" ? "eliminatorias" : "calendario";
   const destination = "/admin/" + back + "?evento=" + event + "&partido=" + matchId;
   const mayStart = match.active && unresolved(match.kind) && Boolean(match.home && match.away);
-  const canScore = clock && ["playing", "golden_goal", "last_chance", "awaiting_finish", "paused", "goal_pause"].includes(clock.state);
-  const inGoalPause = clock?.state === "goal_pause";
   const lock = pending || offline || Boolean(retry);
   const lineups = sample.data.lineups;
   const editors = lineups?.editors ?? [];
@@ -99,33 +96,11 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
     lineupButton.current?.focus();
   }
 
-  async function submit(op: ClockOperation, side?: ScoreSide, previous?: RequestState) {
-    if (executing.current) return;
-    executing.current = true;
-    const request = previous ?? { op, side, key: crypto.randomUUID(), version: control?.revision ?? 0 };
-    setPending(true);
+  function submit(op: ClockOperation, side?: ScoreSide) {
     setConfirm(undefined);
-    setStatus("");
-    try {
-      const result = await changeMatchClock(event, matchId, request.op, request.version, request.key, request.side);
-      if ("error" in result) {
-        setStatus(result.error);
-        setRetry(result.error.startsWith("No se pudo confirmar") ? request : undefined);
-      } else {
-        setAccepted(result);
-        setStatus("Cambio guardado.");
-        setRetry(undefined);
-        if (result.control.finished_at) refresh();
-      }
-    } catch {
-      setStatus("Se perdió la respuesta. Puedes recuperar el resultado de la misma acción.");
-      setRetry(request);
-    } finally {
-      executing.current = false;
-      setPending(false);
-    }
+    void operation.submit(op, side);
   }
-  const canFinish = clock && !inGoalPause && control && clock.remaining === 0 && control.hg !== control.ag && !control.finished_at;
+  const canFinish = canFinishClock(clock, control);
   return <div className="match-arena"><section className="clock-board" aria-labelledby="clock-match-title">
     <header className="clock-header">
       <Link href={destination} onNavigate={(event) => guard(destination, event)}>Volver a {back === "calendario" ? "calendario" : "eliminatorias"}</Link>
@@ -133,13 +108,8 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       <p>{sample.data.live?.event.name} · {match.phase_label}</p>
       <details><summary>Identificación del encuentro</summary><code>{matchId}</code></details>
     </header>
-    <MatchDisplay match={match} control={control} tools={(side, name) => {
-      const goals = side === "home" ? control?.hg : control?.ag;
-      return <div className="clock-team-tools">
-        <button type="button" className="trophy-button" aria-label={"Restar gol a " + name} disabled={lock || !canScore || !goals} onClick={() => void submit("subtract", side)}><Minus aria-hidden="true" /></button>
-        <button type="button" className="action-link" aria-label={"Añadir gol a " + name} disabled={lock || !canScore || control?.paused || inGoalPause} onClick={() => void submit("add", side)}><Plus aria-hidden="true" /></button>
-      </div>;
-    }} />
+    <MatchDisplay match={match} control={control} tools={(side, name) =>
+      <MatchGoalButtons side={side} name={name} clock={clock} control={control} locked={lock} submit={submit} />} />
     {control ? <MatchClock control={control} now={now} received={received} stale={offline} serverTime={stamp} /> : <div className="match-clock">
       <MatchState state={mayStart ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
       <p>Duración reglamentaria · {duration} min</p>
@@ -149,7 +119,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       data-state={pending ? "saving" : status === "Cambio guardado." ? "saved" : undefined}>
       {pending ? "Guardando…" : status}
     </p>}
-    {retry && <button className="trophy-button" type="button" disabled={pending || offline} onClick={() => void submit(retry.op, retry.side, retry)}>Recuperar acción</button>}
+    {retry && <button className="trophy-button" type="button" disabled={pending || offline} onClick={() => void operation.recover()}>Recuperar acción</button>}
     <div className="clock-actions">
       {!control && mayStart && <>
         <button ref={lineupButton} className="trophy-button" type="button" disabled={lock || !editors.length}
@@ -161,9 +131,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         <button className="action-link" type="button" disabled={lock || startBlocked}
           onClick={() => exitDraft(() => { setShowLineup(false); setEditingTeam(undefined); setReviewingTeam(undefined); setConfirm("start"); })}>Iniciar partido</button>
       </>}
-      {(control?.paused || inGoalPause) && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("resume")}>Reanudar</button>}
-      {clock && ["playing", "golden_goal", "last_chance", "goal_pause"].includes(clock.state) && <button className="trophy-button" type="button" disabled={lock} onClick={() => void submit("pause")}>Pausar</button>}
-      {canFinish && <button className="trophy-button" type="button" data-danger="true" disabled={lock} onClick={() => setConfirm("finish")}>Finalizar partido</button>}
+      <MatchClockButtons clock={clock} control={control} locked={lock} submit={submit} onFinish={() => setConfirm("finish")} />
       {confirm && <div className="clock-confirm">
         <p>{confirm === "start" ? "Confirma que ambos equipos y la sala estén listos." : "Confirma el marcador para registrarlo como resultado oficial."}</p>
         <button className="trophy-button" type="button" onClick={() => setConfirm(undefined)}>Cancelar</button>

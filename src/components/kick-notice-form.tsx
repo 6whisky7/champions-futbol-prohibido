@@ -3,9 +3,9 @@
 import { useActionState, useEffect, useState } from "react";
 import { updateKickNotice } from "@/app/admin/(panel)/kick/actions";
 import { kickChannelUrl } from "@/lib/community";
-import { eventDate } from "@/lib/events";
+import { knockoutDate } from "@/lib/knockout";
 
-export function KickNoticeForm({ liveUntil }: { liveUntil: string | null }) {
+export function KickNoticeForm({ liveUntil, automatic = false }: { liveUntil: string | null; automatic?: boolean }) {
   const [result, save, pending] = useActionState(updateKickNotice, { liveUntil });
   const [expired, setExpired] = useState<string | null>(null);
   useEffect(() => {
@@ -16,12 +16,13 @@ export function KickNoticeForm({ liveUntil }: { liveUntil: string | null }) {
   }, [result.liveUntil]);
   const visible = result.liveUntil && expired !== result.liveUntil;
   return <form action={save} className="kick-notice-form">
-    <p>Activa el aviso al empezar tu directo en <a className="plain-link" href={kickChannelUrl} target="_blank"
-      rel="noopener noreferrer">Kick (abre otra pestaña)</a>. El aviso se apaga solo después de cuatro horas.</p>
+    <p>El aviso manual de <a className="plain-link" href={kickChannelUrl} target="_blank"
+      rel="noopener noreferrer">Kick (abre otra pestaña)</a> caduca a las cuatro horas.
+      {automatic && " Si lo apagas durante un directo detectado, el siguiente directo volverá a poder anunciarse."}</p>
     <p><strong>{visible ? "Aviso activo" : "Aviso apagado"}</strong>
-      {visible && <> · Hasta el {eventDate(result.liveUntil!)}</>}</p>
+      {visible && <> · Hasta {knockoutDate(result.liveUntil!)}</>}</p>
     <div className="review-actions">
-      <button className="action-link" name="operation" value="start" disabled={pending}>{visible ? "Renovar aviso" : "Activar aviso"}</button>
+      <button className="action-link" name="operation" value="start" disabled={pending}>Activar aviso manual</button>
       {visible && <button className="trophy-button" name="operation" value="stop" disabled={pending}>Apagar aviso</button>}
     </div>
     <p role="status">{pending ? "Guardando…" : result.message}</p>
