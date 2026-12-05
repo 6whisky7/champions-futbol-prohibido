@@ -37,6 +37,12 @@ export default async function Privacy() {
             registros técnicos de los proveedores tienen su propia gestión.
           </p>
         </section>
+        <section id="comunidad-privacidad">
+          <h2>Comunidad y predicciones</h2>
+          <p>Las ideas se publican sin perfil y caducan a los 90 días junto con sus votos y reportes. Evita incluir nombres personales, datos de contacto u otros datos privados. Puedes reportar contenido y solicitar su retirada al organizador.</p>
+          <p>Al participar, el navegador guarda un identificador aleatorio durante hasta 90 días. El servidor usa un código derivado para contar votos y un contador temporal de conexión para limitar el abuso. CFP no guarda la dirección IP en estos registros. El navegador guarda los avisos leídos durante siete días.</p>
+          <p>Las predicciones cuentan votos emitidos, sin identificar personas. Al cerrar una edición, los registros individuales de predicción se eliminan pasado su plazo de 90 días y se conservan los totales.</p>
+        </section>
         <section>
           <h2>Qué se publica</h2>
           <p>

@@ -9,6 +9,7 @@ import { KickNotice } from "./kick-notice";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
+import { CommunityNotices } from "./community-notices";
 
 let currentEvent: { until: number; result: Promise<string | undefined> } | undefined;
 
@@ -49,7 +50,7 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
     { href: "/escudos", label: "Escudos", current: isUnder("/escudos") },
     { href: "/como-se-juega", label: "Reglas", current: isUnder("/como-se-juega") },
     { href: "/campeones", label: "Campeones", current: isUnder("/campeones") },
-    ...(!publicTheme ? [{ href: "/#comunidad", label: "Comunidad", current: false }] : []),
+    { href: "/comunidad", label: "Comunidad", current: isUnder("/comunidad") },
   ];
   return (
     <>
@@ -69,12 +70,12 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
             <span>{open ? "Cerrar" : "Menú"}</span>
           </Button>
           <nav id="main-navigation" aria-label="Navegación principal" className={cn("main-nav", open && "is-open")}>
-            {links.map(({ href, label, current }) => <Link key={label} href={href} prefetch={false}
+            {links.map(({ href, label, current }) => <Link key={label} href={href} prefetch={false} className={href === "/comunidad" ? "community-nav-link" : undefined}
               aria-current={current ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>)}
           </nav>
-          {publicTheme && <a className="chapizza-link" href={chapizzaUrl} target="_blank" rel="noopener noreferrer">
+          {publicTheme && <div className="community-header-actions"><CommunityNotices /><a className="chapizza-link" href={chapizzaUrl} target="_blank" rel="noopener noreferrer">
             La Chapizza <ArrowUpRight aria-hidden="true" /><span className="sr-only"> (abre otra pestaña)</span>
-          </a>}
+          </a></div>}
         </div>
       </header>
       {publicTheme && <>

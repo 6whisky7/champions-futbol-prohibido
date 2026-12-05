@@ -1,6 +1,6 @@
 import type { League, LeagueRow } from "@/lib/league/types";
 import type { Knockout } from "@/lib/knockout";
-export type PublicMatch = { id: string; phase: string; order: number; home: string | null; away: string | null; homeName: string; awayName: string; homeCrest: string | null; awayCrest: string | null; kind: string; hg: number | null; ag: number | null; scheduled_at: string | null; room?: number | null; reprogrammed?: boolean; winner: string | null };
+export type PublicMatch = { id: string; phase: string; order: number; home: string | null; away: string | null; homeName: string; awayName: string; homeCrest: string | null; awayCrest: string | null; kind: string; hg: number | null; ag: number | null; scheduled_at: string | null; room?: number | null; reprogrammed?: boolean; schedule_tentative?: boolean; winner: string | null };
 export const unresolved = (kind: string) => ["pending", "postponed", "replay", "blocked"].includes(kind);
 export function publicMatches(l: League | null, k: Knockout | null): PublicMatch[] {
   const lm = l?.state && l.state !== "preview" ? l.matches.map(m => {
