@@ -15,5 +15,3 @@ export type MatchLineups = {
   review_pending?: boolean;
 };
 export type MatchDetailFeed = CompetitionFeed & { live_active?: boolean; standings?: LeagueRow[]; round?: MatchRound; lineups?: MatchLineups | null };
-export const matchupActive = (feed: MatchDetailFeed) =>
-  Boolean(feed.live_active);

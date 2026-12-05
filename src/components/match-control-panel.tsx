@@ -10,7 +10,8 @@ import { changeMatchClock } from "@/app/admin/match-control-actions";
 import { readClock, type ClockOperation, type MatchControl, type ScoreSide } from "@/lib/live";
 import { unresolved } from "@/lib/public-matches";
 import { useMatchFeed, useServerTime } from "./use-match-feed";
-import { matchupActive, type MatchDetailFeed } from "@/lib/match-lineups";
+import type { MatchDetailFeed } from "@/lib/match-lineups";
+import { feedIntervals } from "@/lib/feed-intervals";
 import type { RosterSettings } from "@/lib/applications";
 import { MatchRosterVerification } from "./match-roster-verification";
 import { TeamIdentity } from "./team-identity";
@@ -26,11 +27,13 @@ import { listenTeamUpdates } from "./team-update";
 
 
 
+const interval = () => feedIntervals.adminMatch;
+
 type RequestState = { op: ClockOperation; key: string; version: number; side?: ScoreSide };
 export function MatchControlPanel({ initial, eventId: event, matchId, duration, roster }: {
   initial: MatchDetailFeed; eventId: string; matchId: string; duration: number; roster: RosterSettings;
 }) {
-  const { sample, offline, unavailable } = useMatchFeed("/api/live/" + event + "?partido=" + matchId, initial, matchupActive);
+  const { sample, offline, unavailable, refresh } = useMatchFeed("/api/live/" + event + "?partido=" + matchId, initial, interval);
   useEffect(() => listenTeamUpdates(event, () => window.dispatchEvent(new Event("cfp-team-refresh"))), [event]);
   const router = useRouter();
   const [draft, setDraft] = useState<RosterDraftState>({ dirty: false, saving: false });
@@ -59,7 +62,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const [confirm, setConfirm] = useState<"start" | "finish">();
   const executing = useRef(false);
   const match = sample.data.live?.matches.find((m) => m.id === matchId);
-  const optimistic = accepted && accepted.now > sample.data.now ? accepted : undefined;
+  const optimistic = accepted && Date.parse(accepted.now) > Date.parse(sample.data.now) ? accepted : undefined;
   const control = optimistic?.control ?? match?.control;
   const now = optimistic?.now ?? sample.data.now;
   const received = optimistic ? null : sample.received;
@@ -112,6 +115,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         setAccepted(result);
         setStatus("Cambio guardado.");
         setRetry(undefined);
+        if (result.control.finished_at) refresh();
       }
     } catch {
       setStatus("Se perdió la respuesta. Puedes recuperar el resultado de la misma acción.");
@@ -136,7 +140,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         <button type="button" className="action-link" aria-label={"Añadir gol a " + name} disabled={lock || !canScore || control?.paused || inGoalPause} onClick={() => void submit("add", side)}><Plus aria-hidden="true" /></button>
       </div>;
     }} />
-    {control ? <MatchClock control={control} now={now} received={received} stale={offline} /> : <div className="match-clock">
+    {control ? <MatchClock control={control} now={now} received={received} stale={offline} serverTime={stamp} /> : <div className="match-clock">
       <MatchState state={mayStart ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
       <p>Duración reglamentaria · {duration} min</p>
     </div>}

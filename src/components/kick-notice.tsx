@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { kickChannelUrl } from "@/lib/community";
+import { feedIntervals } from "@/lib/feed-intervals";
 
 const dismissedKey = "cfp-kick-dismissed";
 
@@ -54,7 +55,7 @@ export function KickNotice() {
       } finally {
         if (!request.signal.aborted) {
           inFlight = undefined;
-          timer = window.setTimeout(check, 30_000);
+          timer = window.setTimeout(check, feedIntervals.kick);
         }
       }
     }

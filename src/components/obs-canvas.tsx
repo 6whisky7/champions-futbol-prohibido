@@ -5,8 +5,13 @@ import type { ObsDocument } from "@/lib/obs-types";
 import { getCrest } from "@/lib/crests";
 import { classificationZone, unresolved } from "@/lib/public-matches";
 import { MatchClock } from "./match-display";
+import { feedIntervals } from "@/lib/feed-intervals";
 import { liveTime } from "@/lib/live";
 import { knockoutLabels } from "@/lib/knockout";
+import { useMatchFeed } from "./use-match-feed";
+
+const obsInterval = () => feedIntervals.obs;
+
 export function ObsCanvas({
   initial,
   query,
@@ -14,65 +19,12 @@ export function ObsCanvas({
   initial: ObsDocument;
   query: string;
 }) {
-  const [data, setData] = useState<ObsDocument | null>(initial),
-    [error, setError] = useState("");
-  useEffect(() => {
-    let stopped = false,
-      controller: AbortController | undefined,
-      timer: ReturnType<typeof setTimeout> | undefined,
-      generation = 0;
-    async function poll(g: number) {
-      if (stopped || document.hidden || g !== generation) return;
-      controller = new AbortController();
-      try {
-        const r = await fetch(
-          `/api/obs/${initial.event.id}/${initial.view}?${query}`,
-          { cache: "no-store", signal: controller.signal },
-        );
-        if (r.status === 404) {
-          setData(null);
-          setError("No hay datos publicados para esta vista.");
-          return;
-        }
-        if (!r.ok) throw Error();
-        const next = (await r.json()) as ObsDocument;
-        if (!stopped && g === generation) {
-          setData((old) =>
-            old &&
-            old.match &&
-            next.match &&
-            (old.match.official_revision > next.match.official_revision ||
-              (old.match.official_revision === next.match.official_revision &&
-                (old.match.working?.revision ?? 0) >
-                  (next.match.working?.revision ?? 0)))
-              ? old
-              : next,
-          );
-          setError("");
-        }
-      } catch (e) {
-        if (e instanceof Error && e.name !== "AbortError")
-          setError("Sin actualización · se conserva la última lectura");
-      } finally {
-        if (!stopped && g === generation && !document.hidden)
-          timer = setTimeout(() => void poll(g), 5000);
-      }
-    }
-    const visibility = () => {
-      generation++;
-      clearTimeout(timer);
-      controller?.abort();
-      if (!document.hidden) void poll(generation);
-    };
-    void poll(generation);
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      controller?.abort();
-      document.removeEventListener("visibilitychange", visibility);
-    };
-  }, [initial.event.id, initial.view, query]);
+  const { sample, offline, unavailable } = useMatchFeed(
+    "/api/obs/" + initial.event.id + "/" + initial.view + "?" + query, initial, obsInterval,
+  );
+  const data = unavailable ? null : sample.data;
+  const error = unavailable ? "No hay datos publicados para esta vista."
+    : offline ? "Sin actualización · se conserva la última lectura" : "";
   return (
     <main className={`obs-canvas obs-${initial.view}`}>
       <header>
@@ -95,7 +47,8 @@ export function ObsCanvas({
                   <section key={i}>
                     {crest && (
                       <Image
-                        src={getCrest(crest).src}
+                        src={"/escudos-mini/" + getCrest(crest).id + ".png"}
+                        unoptimized
                         alt=""
                         width={120}
                         height={120}
@@ -119,7 +72,7 @@ export function ObsCanvas({
                 ? "Marcador de trabajo · provisional"
                 : (knockoutLabels[data.match.kind] ?? "Resultado oficial")}
             </p>
-            {data.match.control ? <MatchClock control={data.match.control} now={data.now} received={null} /> : unresolved(data.match.kind) && (
+            {data.match.control ? <MatchClock control={data.match.control} now={data.now} received={sample.received} stale={offline} /> : unresolved(data.match.kind) && (
               <ObsTimer
                 now={data.now}
                 called={data.match.working?.called_at ?? null}

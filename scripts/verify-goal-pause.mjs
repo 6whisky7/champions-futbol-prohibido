@@ -46,8 +46,8 @@ try {
   assert.deepEqual(a, b);
   assert.equal(a.control.hg, 1);
   assert.equal(a.control.state, "goal_pause");
-  assert.equal(Date.parse(a.control.running_since) - Date.parse(a.now), 12000);
-  assert.equal(readClock(a.control, Date.parse(a.now)).resumeIn, 12);
+  assert.equal(Date.parse(a.control.running_since) - Date.parse(a.now), 20000);
+  assert.equal(readClock(a.control, Date.parse(a.now)).resumeIn, 20);
   assert.match((await change("add", 1, "away", randomUUID(), second)).error, /otra pantalla/);
   await assert.rejects(() => change("add", 2, "away"), /no está disponible/);
   for (const scope of ["score", "competition", "bracket"]) {
@@ -70,7 +70,7 @@ try {
   assert.equal(readClock(a.control, Date.parse(after.now)).state, "playing");
   const history = await db.query("select count(*)::int n from cfp_private.live_history where event_id=$1 and match_id=$2 and action='clock_add'", [e, mid]);
   assert.equal(history.rows[0].n, 1);
-  console.log("PASS pausa real de 12 s, marcador inmediato, dos conexiones, corrección, reanudación sin pestaña y proyecciones públicas/OBS");
+  console.log("PASS pausa real de 20 s, marcador inmediato, dos conexiones, corrección, reanudación sin pestaña y proyecciones públicas/OBS");
 
   const goal = await change("add", 3, "home");
   const early = await change("resume", 4);
@@ -87,7 +87,7 @@ try {
   const lastSeconds = await change("add", 8, "home");
   assert.equal(lastSeconds.control.state, "goal_pause");
   assert.equal(readClock(lastSeconds.control, Date.parse(lastSeconds.now)).remaining, 1);
-  assert.equal(readClock(lastSeconds.control, Date.parse(lastSeconds.now) + 12000).remaining, 1);
+  assert.equal(readClock(lastSeconds.control, Date.parse(lastSeconds.now) + 20000).remaining, 1);
   const extendedDeadline = await db.query(
     "select cfp_private.control_state(s,s.running_since+interval '1 second') v from cfp_private.live_control s where event_id=$1 and match_id=$2", [e, mid]);
   assert.equal(extendedDeadline.rows[0].v, "awaiting_finish");
@@ -103,6 +103,16 @@ try {
   const golden = await change("add", 1, "home", randomUUID(), db, other);
   assert.equal(golden.control.state, "finished");
   assert.equal(golden.control.finish_reason, "Gol de oro");
+  const third = matches[2].id;
+  assert.equal((await change("start", 0, null, randomUUID(), db, third)).control.state, "countdown");
+  await moveClock(4000, 0, third);
+  assert.equal((await change("add", 1, "home", randomUUID(), db, third)).control.hg, 1);
+  await change("resume", 2, null, randomUUID(), db, third);
+  const visitor = await change("add", 3, "away", randomUUID(), db, third);
+  assert.equal(visitor.control.state, "goal_pause");
+  assert.equal(visitor.control.ag, 1);
+  assert.equal(Date.parse(visitor.control.running_since) - Date.parse(visitor.now), 20000);
+  console.log("PASS anotación consecutiva de equipos local y visitante");
   console.log("PASS reanudación anticipada, pausa manual, reloj casi agotado, misericordia y gol de oro");
 } finally {
   await Promise.all([db.end(), second.end()]);

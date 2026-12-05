@@ -12,17 +12,18 @@ export function MatchState({ state }: { state: string }) {
   return <span className="clock-state" data-state={state === "En juego" || state.startsWith("Tiempo adicional") || state === "En vivo" ? "live" : undefined}>{state}</span>;
 }
 
-export function MatchClock({ control, now, received, stale = false }: {
-  control: MatchControl; now: string; received: number | null; stale?: boolean;
+export function MatchClock({ control, now, received, stale = false, snapshot = false, serverTime }: {
+  control: MatchControl; now: string; received: number | null; stale?: boolean; snapshot?: boolean; serverTime?: number;
 }) {
-  const stamp = useServerTime(now, received, !control.finished_at && !control.paused && !stale);
+  const estimate = useServerTime(now, received, serverTime === undefined && !snapshot && !control.finished_at && !control.paused && !stale);
+  const stamp = serverTime ?? (snapshot ? Date.parse(now) : estimate);
   const clock = readClock(control, stamp);
   const kickoff = stamp - Date.parse(control.kickoff_at);
   const justStarted = clock.state === "playing" && kickoff >= 0 && kickoff < 225;
   return <div className="match-clock">
     <MatchState state={clockStates[clock.state]} />
-    {clock.state === "goal_pause" && <p className="clock-goal-pause">Reanudación en <strong role="timer">{clock.resumeIn} s</strong></p>}
-    <div className="clock-digits" role="timer" aria-label={clock.state === "countdown" ? "Segundos para el inicio" : "Cronómetro del partido"}>
+    {clock.state === "goal_pause" && <p className="clock-goal-pause">{snapshot ? "Pausa registrada · " : "Reanudación en "}<strong role={snapshot ? undefined : "timer"}>{clock.resumeIn} s</strong></p>}
+    <div className="clock-digits" role={snapshot ? undefined : "timer"} aria-label={clock.state === "countdown" ? "Segundos para el inicio" : "Cronómetro del partido"}>
       {justStarted ? 0 : clock.state === "countdown" ? clock.countdown
         : clock.state === "finished" ? clockDigits(clock.played)
           : clock.extra > 0 || clock.state === "golden_goal" || clock.state === "last_chance" ? "+" + clockDigits(clock.extra)
@@ -33,6 +34,7 @@ export function MatchClock({ control, now, received, stale = false }: {
       <span>Restante <strong>{clockDigits(clock.remaining)}</strong></span>
       <span>Reglamentario <strong>{clockDigits(control.duration_ms / 1000)}</strong></span>
     </p>
+    {snapshot && !control.finished_at && <p className="clock-caption">Lectura del servidor · <time dateTime={now}>{new Intl.DateTimeFormat("es-CR", { timeZone: "America/Costa_Rica", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(stamp)}</time> (Costa Rica)</p>}
     {control.finish_reason && <p>{control.finish_reason}</p>}
   </div>;
 }
@@ -49,7 +51,7 @@ export function MatchDisplay({ match, control, tools, showScore = true }: {
     const name = match[side === "home" ? "home_name" : "away_name"] ?? "Por definir";
     const crest = match[side === "home" ? "home_crest" : "away_crest"];
     return <div className={"clock-team clock-team-" + side}>
-      {crest && <Image src={getCrest(crest).src} alt="" width={104} height={104} />}
+      {crest && <Image src={"/escudos-mini/" + getCrest(crest).id + ".png"} alt="" width={104} height={104} unoptimized />}
       <h2>{name}</h2>
       {tools?.(side, name)}
     </div>;

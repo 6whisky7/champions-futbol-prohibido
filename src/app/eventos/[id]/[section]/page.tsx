@@ -22,9 +22,12 @@ export default async function PublicCompetition({ params, searchParams }: {
   if (!event) notFound();
   const client = await createClient();
 
-  const competition = await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" || knockoutResults ? "bracket" : "competition" });
-  if (competition.error || !competition.data) throw new Error("No se pudo consultar la competición.");
-  const initial = competition.data as CompetitionFeed;
+  const classification = section === "clasificacion";
+  const competition = classification
+    ? await client.rpc("cfp_standings_poll", { e: id, seen: null })
+    : await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" || knockoutResults ? "bracket" : "competition" });
+  const initial = (classification ? competition.data?.feed : competition.data) as CompetitionFeed | null;
+  if (competition.error || !initial) throw new Error("No se pudo consultar la competición.");
 
   return (
     <>
@@ -40,12 +43,12 @@ export default async function PublicCompetition({ params, searchParams }: {
           <Link prefetch={false} href={"/eventos/" + id + "/resultados"} aria-current={!knockoutResults ? "page" : undefined}>Resultados de liguilla</Link>
           <Link prefetch={false} href={"/eventos/" + id + "/resultados?fase=eliminatoria"} aria-current={knockoutResults ? "page" : undefined}>Resultados de eliminatorias</Link>
         </nav>}
-        <CompetitionLive eventId={id} section={section} initial={initial} knockoutResults={knockoutResults} />
+        <CompetitionLive eventId={id} section={section} initial={initial} knockoutResults={knockoutResults} finished={event.status === "finished"} />
         {(initial.league?.state || initial.knockout) && (
           <details className="public-event-tools">
             <summary>Más del torneo</summary>
-            <Link href={"/eventos/" + id + "/exportar"}>Exportar tabla y resultados</Link>
-            <Link href={"/eventos/" + id + "/revelacion"}>Ver sorteo del calendario</Link>
+            <Link prefetch={false} href={"/eventos/" + id + "/exportar"}>Exportar tabla y resultados</Link>
+            <Link prefetch={false} href={"/eventos/" + id + "/revelacion"}>Ver sorteo del calendario</Link>
           </details>
         )}
       </main>

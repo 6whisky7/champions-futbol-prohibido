@@ -12,7 +12,7 @@ export async function GET() {
     const { data, error } = await client.rpc("cfp_kick_notice").abortSignal(AbortSignal.timeout(2500));
     if (error) throw new Error("Aviso no disponible");
     return Response.json({ liveUntil: data ?? null }, {
-      headers: { "Cache-Control": "public, max-age=0, s-maxage=15" },
+      headers: { "Cache-Control": "public, max-age=15, s-maxage=15" },
     });
   } catch {
     return Response.json({ liveUntil: null }, {

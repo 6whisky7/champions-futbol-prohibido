@@ -13,8 +13,8 @@ export function SiteFooter() {
         </p>
         <nav aria-label="Enlaces de pie de página">
           <a href="/evento-actual">Evento actual</a>
-          <Link href="/campeones">Campeones y récords</Link>
-          <Link href="/privacidad">Privacidad y contacto</Link>
+          <Link prefetch={false} href="/campeones">Campeones y récords</Link>
+          <Link prefetch={false} href="/privacidad">Privacidad y contacto</Link>
           <a className="footer-top" href="#inicio-pagina">Volver arriba</a>
         </nav>
       </div>

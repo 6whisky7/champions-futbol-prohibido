@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const id = await currentPublicEventId();
     const href = id ? "/eventos/" + id : "/eventos?sin-actual=1";
     if (lookup) return Response.json({ id: id ?? null, href }, {
-      headers: { "Cache-Control": "public, max-age=0, s-maxage=30" },
+      headers: { "Cache-Control": "public, max-age=30, s-maxage=30" },
     });
     return Response.redirect(new URL(href, request.url), 307);
   } catch {

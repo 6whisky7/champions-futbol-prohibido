@@ -2,12 +2,31 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { chapizzaUrl } from "@/lib/community";
 import { KickNotice } from "./kick-notice";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
+
+let currentEvent: { until: number; result: Promise<string | undefined> } | undefined;
+
+function currentEventPath() {
+  if (currentEvent && currentEvent.until > Date.now()) return currentEvent.result;
+  const result = fetch("/evento-actual?consulta=1")
+    .then(async (response) => {
+      if (!response.ok) throw Error("Evento actual no disponible");
+      const { id } = await response.json() as { id: string | null };
+      return id ? "/eventos/" + id : undefined;
+    })
+    .catch(() => {
+      if (currentEvent?.result === result) currentEvent = undefined;
+      return undefined;
+    });
+  currentEvent = { until: Date.now() + 30_000, result };
+  return result;
+}
 
 export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
   const pathname = usePathname();
@@ -16,15 +35,9 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!publicTheme && !pathname.startsWith("/eventos")) return;
-    const controller = new AbortController();
-    void fetch("/evento-actual?consulta=1", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const { id } = await response.json() as { id: string | null };
-        setEventPath(id ? "/eventos/" + id : undefined);
-      })
-      .catch(() => { /* The server redirect remains available. */ });
-    return () => controller.abort();
+    let subscribed = true;
+    void currentEventPath().then((event) => { if (subscribed) setEventPath(event); });
+    return () => { subscribed = false; };
   }, [pathname, publicTheme]);
 
   const isUnder = (href: string) => pathname === href || pathname.startsWith(href + "/");
@@ -56,8 +69,8 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
             <span>{open ? "Cerrar" : "Menú"}</span>
           </Button>
           <nav id="main-navigation" aria-label="Navegación principal" className={cn("main-nav", open && "is-open")}>
-            {links.map(({ href, label, current }) => <a key={label} href={href}
-              aria-current={current ? "page" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
+            {links.map(({ href, label, current }) => <Link key={label} href={href} prefetch={false}
+              aria-current={current ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>)}
           </nav>
           {publicTheme && <a className="chapizza-link" href={chapizzaUrl} target="_blank" rel="noopener noreferrer">
             La Chapizza <ArrowUpRight aria-hidden="true" /><span className="sr-only"> (abre otra pestaña)</span>

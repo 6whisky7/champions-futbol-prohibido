@@ -69,12 +69,12 @@ export default async function MatchPage({ params, searchParams }: Props) {
     <>
       <SiteHeader />
       <main id="contenido" tabIndex={-1} className="management-page page-width">
-        <Link href={back.href}>{back.label}</Link>
+        <Link prefetch={false} href={back.href}>{back.label}</Link>
         <p className="eyebrow">
           {d.event.name} · {m.phase}
         </p>
         <h1>Detalle del partido</h1>
-        <PublicMatchClock key={id + "/" + m.id} eventId={id} initial={initial} matchId={m.id} homeId={m.home} awayId={m.away}
+        <PublicMatchClock key={id + "/" + m.id} eventId={id} initial={initial} matchId={m.id} finished={d.event.status === "finished"} homeId={m.home} awayId={m.away}
           pendingTools={unresolved(m.kind) ? <NextMatch eventId={id} match={m} onMatchPage /> : undefined}
           fallback={{ home_name: m.homeName, away_name: m.awayName, home_crest: m.homeCrest ?? null,
             away_crest: m.awayCrest ?? null, kind: m.kind, hg: m.hg, ag: m.ag }} />

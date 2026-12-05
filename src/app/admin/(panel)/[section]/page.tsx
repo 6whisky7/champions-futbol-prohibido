@@ -70,7 +70,7 @@ export default async function Competition({
     .map(({ id }) => id);
   return (
     <div>
-      <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state !== "closed"} />
+      <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state === "active"} />
       <LeagueView
         key={event.id + ":" + section}
         eventId={event.id}

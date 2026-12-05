@@ -2,13 +2,13 @@
 
 ## C01 · Pausa por gol
 
-Un gol registrado durante un encuentro habilitado guarda el marcador y el instante de reanudación en la misma operación. El reloj de CFP permanece detenido 12 segundos. Administración, partido público, LIVE y OBS muestran la misma pausa y su cuenta regresiva. El reloj continúa al llegar al instante guardado, aunque el navegador esté cerrado. Si el juego se reanuda antes, pulsa «Reanudar». Si el juego sigue detenido al terminar la celebración, pulsa «Pausar» durante la cuenta para convertirla en una pausa manual y pulsa «Reanudar» al retomar el juego.
+Un gol registrado durante un encuentro habilitado guarda el marcador y el instante de reanudación en la misma operación. El reloj de CFP permanece detenido 20 segundos. Administración, LIVE y OBS muestran la pausa y su cuenta regresiva. El público ve el estado de la última lectura cada 45 segundos durante el partido. El reloj continúa al llegar al instante guardado, aunque el navegador esté cerrado. Si el juego se reanuda antes, pulsa «Reanudar». Si el juego sigue detenido al terminar la celebración, pulsa «Pausar» durante la cuenta para convertirla en una pausa manual y pulsa «Reanudar» al retomar el juego.
 
 Roblox y CFP tienen relojes separados. El propietario confirmó que Roblox detiene su reloj tras el gol y que puede coordinar la reanudación. El panel modifica exclusivamente el reloj de CFP. La pausa empieza cuando se registra el gol en CFP.
 
 Un gol de oro o una diferencia de cuatro goles conservan su cierre inmediato. Restar un gol no crea ni reinicia una pausa. Las solicitudes repetidas reutilizan el recibo y una ventana desactualizada debe volver a leer la revisión.
 
-La migración `20261203151000_goal_pause.sql` crea la habilitación privada por evento y mantiene las demás ediciones desactivadas. La activación se realiza por separado para la edición autorizada, con el evento bloqueado durante la operación y sin partidos en marcha. Para deshabilitarla, se retira únicamente la configuración de ese evento cuando no haya un partido en curso. Un reloj ya pausado conserva su instante de reanudación.
+La migración `20261203151000_goal_pause.sql` crea la habilitación privada por evento y mantiene las demás ediciones desactivadas. La activación se realiza por separado para la edición autorizada, con el evento bloqueado durante la operación y sin partidos en marcha. Para deshabilitarla, se retira únicamente la configuración de ese evento cuando no haya un partido en curso. Un reloj ya pausado conserva su instante de reanudación. OPT-01 aplica la duración de 20 segundos a nuevos goles mediante `20261204173100_opt01_goal_pause_twenty_seconds.sql`.
 
 ## C02, C04, C05 y C06 · Editar plantilla
 

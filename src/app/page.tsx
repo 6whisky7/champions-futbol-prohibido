@@ -31,7 +31,7 @@ export default function Home() {
           <h2 id="tournament-title">De la liguilla a la final</h2>
           <p>Tres titulares por equipo, cinco minutos por partido y una copa en juego.</p>
         </div>
-        <Link className="trophy-button" href="/como-se-juega">Cómo se juega</Link>
+        <Link prefetch={false} className="trophy-button" href="/como-se-juega">Cómo se juega</Link>
       </section>
 
       <section className="community-section" id="comunidad" tabIndex={-1} aria-labelledby="community-title">

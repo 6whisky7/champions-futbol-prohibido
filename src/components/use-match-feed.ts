@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 type Timed = { now: string };
 export type TimedSample<T extends Timed> = { data: T; received: number | null };
@@ -8,96 +8,146 @@ export type TimedSample<T extends Timed> = { data: T; received: number | null };
 export function useMatchFeed<T extends Timed>(
   url: string,
   initial: T,
-  frequent: (data: T) => boolean,
-  activeInterval = 1500,
-  idleInterval = 4500,
+  interval: (data: T) => number | null,
+  { enabled = true, immediate = true }: { enabled?: boolean; immediate?: boolean } = {},
 ) {
   const [result, setResult] = useState<{ url: string; sample: TimedSample<T> }>();
   const [unavailable, setUnavailable] = useState(false);
   const [offline, setOffline] = useState(false);
-  const sample = result?.url === url && result.sample.data.now >= initial.now
+  const requestRefresh = useRef<() => void>(() => {});
+  const refresh = useCallback(() => requestRefresh.current(), []);
+  const sample = result?.url === url && Date.parse(result.sample.data.now) >= Date.parse(initial.now)
     ? result.sample : { data: initial, received: null };
+  const latestSample = useEffectEvent(() => sample.data);
 
   useEffect(() => {
+    if (!enabled) return;
     let running: AbortController | undefined;
     let timer: number | undefined;
-    let latest = "";
+    let lastSent = -Infinity;
     let etag: string | null = null;
     let disposed = false;
+    let refreshAfterRequest = false;
+    let missing = false;
 
-    async function refresh() {
-      if (disposed || running || document.hidden) return;
+    function schedule(data: T, elapsed = 0) {
+      const delay = interval(data);
+      if (!disposed && !missing && !document.hidden && navigator.onLine && delay !== null)
+        timer = window.setTimeout(() => { timer = undefined; void check(); }, Math.max(500, delay - elapsed));
+    }
+
+    async function check() {
+      if (disposed || running || document.hidden || !navigator.onLine) return;
       const request = new AbortController();
       running = request;
       const sent = performance.now();
-      let delay = idleInterval;
+      lastSent = sent;
+      let current = latestSample();
       try {
-        const response = await fetch(url, { signal: request.signal, credentials: "same-origin", headers: etag ? { "If-None-Match": etag } : undefined });
+        const response = await fetch(url, {
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]),
+          credentials: "same-origin",
+          headers: etag ? { "If-None-Match": etag } : undefined,
+        });
+        if (disposed || request.signal.aborted) return;
         if (response.status === 304) {
-          if (!disposed && !request.signal.aborted) setOffline(false);
+          missing = false;
+          setUnavailable(false);
+          setOffline(false);
           return;
         }
-        if (response.status === 404) {
-          if (!disposed && !request.signal.aborted) setUnavailable(true);
+        if ([401, 403, 404].includes(response.status)) {
+          etag = null;
+          missing = true;
+          setUnavailable(true);
           return;
         }
         if (!response.ok) throw new Error("Sin actualización");
         const data: T = await response.json();
-        if (typeof data.now !== "string" || !Number.isFinite(Date.parse(data.now))) throw new Error("Hora de servidor inválida");
-        if (request.signal.aborted || disposed) return;
+        if (typeof data.now !== "string" || !Number.isFinite(Date.parse(data.now)))
+          throw new Error("Hora de servidor inválida");
+        if (disposed || request.signal.aborted) return;
         etag = response.headers.get("etag");
-        delay = frequent(data) ? activeInterval : idleInterval;
-        if (data.now > latest) {
-          latest = data.now;
-          const received = (performance.now() + sent) / 2;
-          setResult({ url, sample: { data, received } });
+        current = latestSample();
+        if (Date.parse(data.now) >= Date.parse(current.now)) {
+          current = data;
+          setResult({ url, sample: { data, received: (performance.now() + sent) / 2 } });
         }
+        missing = false;
         setUnavailable(false);
         setOffline(false);
       } catch {
         if (!request.signal.aborted && !disposed) setOffline(true);
       } finally {
-        if (running === request) {
-          running = undefined;
-          if (!disposed && !document.hidden) timer = window.setTimeout(refresh, delay);
-        }
+        running = undefined;
+        if (refreshAfterRequest) {
+          refreshAfterRequest = false;
+          wake(true);
+        } else schedule(current, performance.now() - sent);
       }
     }
 
-    function wake() {
-      window.clearTimeout(timer);
+    function wake(force = false) {
+      if (disposed) return;
       if (document.hidden) {
-        const old = running;
-        running = undefined;
-        old?.abort();
+        window.clearTimeout(timer);
         return;
       }
-      void refresh();
-    }
-    function disconnect() {
-      setOffline(true);
+      if (running) {
+        if (force) refreshAfterRequest = true;
+        return;
+      }
+      // Visibility and connectivity events may arrive together.
+      if (!force && performance.now() - lastSent < 750) {
+        if (timer === undefined) schedule(latestSample());
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = undefined;
+      void check();
     }
 
-    wake();
-    document.addEventListener("visibilitychange", wake);
-    window.addEventListener("online", wake);
-    window.addEventListener("cfp-team-refresh", wake);
+    function visibility() {
+      if (document.hidden) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      } else wake();
+    }
+    function disconnect() {
+      window.clearTimeout(timer);
+      timer = undefined;
+      setOffline(true);
+    }
+    function reconnect() {
+      wake();
+    }
+    function teamChanged() {
+      wake(true);
+    }
+
+    requestRefresh.current = teamChanged;
+    if (immediate) wake();
+    else schedule(latestSample());
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("cfp-team-refresh", teamChanged);
     window.addEventListener("offline", disconnect);
     return () => {
       disposed = true;
+      requestRefresh.current = () => {};
       window.clearTimeout(timer);
       running?.abort();
-      document.removeEventListener("visibilitychange", wake);
-      window.removeEventListener("online", wake);
-      window.removeEventListener("cfp-team-refresh", wake);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("cfp-team-refresh", teamChanged);
       window.removeEventListener("offline", disconnect);
     };
-  }, [url, frequent, activeInterval, idleInterval]);
+  }, [url, interval, enabled, immediate]);
 
-  return { sample, offline, unavailable };
+  return { sample, offline, unavailable, refresh };
 }
 
-export function useServerTime(now: string, received: number | null, ticking: boolean) {
+export function useServerTime(now: string, received: number | null, ticking: boolean, frameInterval = 135) {
   const [frame, setFrame] = useState<{ anchor: string; ms: number }>();
   const estimated = frame?.anchor === now ? frame.ms : Date.parse(now);
   useEffect(() => {
@@ -107,12 +157,12 @@ export function useServerTime(now: string, received: number | null, ticking: boo
     function tick() {
       if (!document.hidden) setFrame({ anchor: now, ms: from + Math.max(0, performance.now() - at) });
     }
-    const id = window.setInterval(tick, 135);
+    const id = window.setInterval(tick, frameInterval);
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [now, received, ticking]);
+  }, [now, received, ticking, frameInterval]);
   return estimated;
 }
