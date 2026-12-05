@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
 import Image from "next/image";
+import { RegistrationUsernameHelp } from "./registration-username-help";
 import { crestCategories, crests } from "@/lib/crests";
 import { submitApplication } from "@/app/eventos/actions";
 import type { ApplicationPayload, Member } from "@/lib/applications";
@@ -270,7 +271,8 @@ export function ApplicationForm({
                   value={m[k]}
                   onChange={(e) => memberField(i, k, e.target.value)}
                 />
-                <p className="application-field-help" id={`${k}-${i}-help`}>{k === "roblox" ? "Usuario real del perfil, no el nombre visible. De 3 a 20 letras, números o guion bajo." : "Usuario real, con o sin @. De 2 a 24 letras, números, puntos o guiones bajos."}</p>
+                <p className="application-field-help" id={`${k}-${i}-help`}>{k === "roblox" ? "Identificador del perfil, con o sin @. De 3 a 20 letras, números o guion bajo." : "Identificador del perfil, con o sin @. De 2 a 24 letras, números, puntos o guiones bajos."}</p>
+                <RegistrationUsernameHelp platform={k} />
                 {feedback(`${k}-${i}`)}
                 {touched[`${k}-${i}`] && m[k] && !usernameError(m[k], k, !onSave) && !issueFor(`${k}-${i}`) && <p className="application-format-ok"><CheckCircle2 size={16} aria-hidden="true" />Formato válido; no verifica la cuenta.</p>}
                 {issueFor(`${k}-${i}`) && usernameSuggestion(m[k], k) && <div className="application-suggestion">
