@@ -2,6 +2,12 @@ import type { League, LeagueRow } from "@/lib/league/types";
 import type { Knockout } from "@/lib/knockout";
 export type PublicMatch = { id: string; phase: string; order: number; home: string | null; away: string | null; homeName: string; awayName: string; homeCrest: string | null; awayCrest: string | null; kind: string; hg: number | null; ag: number | null; scheduled_at: string | null; room?: number | null; reprogrammed?: boolean; schedule_tentative?: boolean; winner: string | null };
 export const unresolved = (kind: string) => ["pending", "postponed", "replay", "blocked"].includes(kind);
+export function matchStartBlock(match: { kind: string; home: string | null; away: string | null; active: boolean }) {
+  if (match.kind === "blocked") return "Resuelve la decisión administrativa pendiente en el cuadro.";
+  if (!match.home || !match.away) return "El control se habilita cuando estén definidos los dos equipos.";
+  if (!match.active) return "El partido pertenece a una fase que ya no admite iniciar encuentros.";
+  return null;
+}
 export function publicMatches(l: League | null, k: Knockout | null): PublicMatch[] {
   const lm = l?.state && l.state !== "preview" ? l.matches.map(m => {
     const h = l.teams.find(t => t.id === m.home), a = l.teams.find(t => t.id === m.away);

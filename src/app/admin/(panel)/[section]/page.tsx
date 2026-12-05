@@ -18,7 +18,7 @@ export default async function Competition({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ evento?: string; partido?: string }>;
+  searchParams: Promise<{ evento?: string; partido?: string; fase?: string; ronda?: string; vista?: string; dia?: string; jornada?: string }>;
 }) {
   const { client, events } = await readAdminWorkspace();
   const { section } = await params;
@@ -28,8 +28,9 @@ export default async function Competition({
     )
   )
     notFound();
-  const { evento, partido } = await searchParams;
-  const event = selectWorkspaceEvent(events, "/admin/" + section, { evento, partido });
+  const query = await searchParams;
+  const { evento, partido } = query;
+  const event = selectWorkspaceEvent(events, "/admin/" + section, query);
   if (!event) return <div><SelectAdminEvent invalid={Boolean(evento)} /></div>;
   const { data, error: err } = await client.rpc("cfp_league_read", { e: event.id, admin: true });
   let league = data as League | null;
@@ -62,11 +63,16 @@ export default async function Competition({
     hasPicker ? client.rpc("cfp_live_read", { e: event.id }) : null,
   ]);
   if (pickerBracket?.error) throw new Error("No se pudieron cargar los partidos de eliminatorias");
-  if (league && live?.data) {
-    const controls = new Map((live.data as LiveDocument).matches.map((match) => [match.id, match.control]));
+  const liveDocument = (live?.data as LiveDocument | null)?.matches ?? [];
+  const controls = new Map(liveDocument.map((match) => [match.id, match.control]));
+  const bracket = (pickerBracket?.data as Knockout | null) ?? null;
+  if (league && controls.size) {
     league = { ...league, matches: league.matches.map((match) => ({ ...match, control: controls.get(match.id) })) };
   }
-  const liveMatches = ((live?.data as LiveDocument | null)?.matches ?? [])
+  const knockout = bracket && controls.size
+    ? { ...bracket, matches: bracket.matches.map((match) => ({ ...match, control: controls.get(match.id) })) }
+    : bracket;
+  const liveMatches = liveDocument
     .filter(({ active, working }) => active && working?.called_at && !working.needs_reset &&
       ((working.hg ?? 0) > 0 || (working.ag ?? 0) > 0))
     .map(({ id }) => id);
@@ -74,7 +80,7 @@ export default async function Competition({
         key={event.id + ":" + section}
         eventId={event.id}
         data={league}
-        bracketChoices={knockoutMatchChoices((pickerBracket?.data as Knockout | null) ?? null)}
+        bracketChoices={knockoutMatchChoices(knockout)}
         liveMatches={liveMatches}
         admin
         tab={
@@ -89,7 +95,8 @@ export default async function Competition({
     <div>
       <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state === "active"} />
       {section === "calendario" ? <UnifiedCalendar eventId={event.id} league={league}
-        knockout={(pickerBracket?.data as Knockout | null) ?? null} admin>{leagueView}</UnifiedCalendar> : leagueView}
+        knockout={knockout} admin controlAvailable={event.status === "published" && !event.is_test &&
+          event.public_visibility !== "private" && event.management_bucket !== "trash"}>{leagueView}</UnifiedCalendar> : leagueView}
       {section === "resultados" && league?.state === "closed" && (
         <Link href={"/admin/eliminatorias?evento=" + event.id}>Ver resultados de eliminatorias</Link>
       )}

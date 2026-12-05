@@ -83,6 +83,6 @@ export function knockoutRoundName(round: number, final: number) {
 
 export function knockoutScheduleLabel(match: KnockoutMatch) {
   return match.scheduled_at
-    ? match.schedule_tentative ? "Horario tentativo" : "Horario confirmado"
+    ? match.schedule_tentative ? "Horario provisional" : "Horario confirmado"
     : "Sin horario";
 }

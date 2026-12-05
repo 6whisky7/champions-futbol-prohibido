@@ -1,5 +1,6 @@
 import type { CompetitionFeed, MatchControl } from "./live";
 import { publicMatches, unresolved } from "./public-matches";
+import { knockoutRoundName } from "./knockout";
 
 export type RoundMatch = {
   id: string;
@@ -14,7 +15,7 @@ export type RoundMatch = {
   score: [number, number] | null;
 };
 
-export type MatchRound = { title: string; matches: RoundMatch[]; nextId: string | null };
+export type MatchRound = { number: number; title: string; matches: RoundMatch[]; nextId: string | null };
 
 export function matchRound(feed: CompetitionFeed, id: string) {
   const matches = publicMatches(feed.league ?? null, feed.knockout ?? null);
@@ -49,5 +50,8 @@ export function matchRound(feed: CompetitionFeed, id: string) {
       kind: match.kind, clock: active?.state ?? null, score,
     };
   });
-  return { selected, group: { title: ko ? (round === 0 ? "Repesca" : "Ronda " + round) : "Jornada " + round, matches: games, nextId: next?.id ?? null } };
+  const title = ko && feed.knockout
+    ? knockoutRoundName(round, Math.max(...feed.knockout.matches.map((m) => m.round)))
+    : "Jornada " + round;
+  return { selected, group: { number: round, title, matches: games, nextId: next?.id ?? null } };
 }

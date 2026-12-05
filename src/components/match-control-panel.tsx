@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { readClock, type ClockOperation, type MatchControl, type ScoreSide } from "@/lib/live";
-import { unresolved } from "@/lib/public-matches";
+import { matchStartBlock, unresolved } from "@/lib/public-matches";
+import { adminKnockoutCalendarHref } from "@/lib/match-navigation";
 import { useMatchFeed, useServerTime } from "./use-match-feed";
 import type { MatchDetailFeed } from "@/lib/match-lineups";
 import { feedIntervals } from "@/lib/feed-intervals";
@@ -68,14 +69,20 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   });
   const { status, setStatus, pending, retry } = operation;
   if (!match || unavailable) return <p role="status">El encuentro ya no está disponible.</p>;
-  const back = match.phase === "knockout" ? "eliminatorias" : "calendario";
-  const destination = "/admin/" + back + "?evento=" + event + "&partido=" + matchId;
-  const mayStart = match.active && unresolved(match.kind) && Boolean(match.home && match.away);
+  const round = sample.data.round;
+  const knockout = match.phase === "knockout";
+  const destination = knockout && round
+    ? adminKnockoutCalendarHref(event, round.number, matchId)
+    : "/admin/calendario?evento=" + event + "&partido=" + matchId;
+  const pendingMatch = unresolved(match.kind);
+  const startBlock = pendingMatch ? matchStartBlock(match) : null;
+  const mayStart = pendingMatch && !startBlock;
   const lock = pending || offline || Boolean(retry);
   const lineups = sample.data.lineups;
   const editors = lineups?.editors ?? [];
   const editing = editors.find(({ id }) => id === editingTeam);
-  const startBlocked = Boolean(lineups?.review_pending) || editors.length < 2;
+  const shortLineups = editors.filter((team) => team.payload.members.length < roster.min_start);
+  const startBlocked = Boolean(lineups?.review_pending) || editors.length < 2 || shortLineups.length > 0;
   function exitDraft(action: () => void, navigation = false) {
     if (draft.saving) {
       setStatus("Espera a que termine el guardado de la alineación.");
@@ -103,7 +110,9 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const canFinish = canFinishClock(clock, control);
   return <div className="match-arena"><section className="clock-board" aria-labelledby="clock-match-title">
     <header className="clock-header">
-      <Link href={destination} onNavigate={(event) => guard(destination, event)}>Volver a {back === "calendario" ? "calendario" : "eliminatorias"}</Link>
+      <Link href={destination} prefetch={false} onNavigate={(event) => guard(destination, event)}>
+        {knockout ? "Volver al calendario de eliminatorias" : "Volver a calendario"}
+      </Link>
       <h2 id="clock-match-title">Marcador y cronómetro</h2>
       <p>{sample.data.live?.event.name} · {match.phase_label}</p>
       <details><summary>Identificación del encuentro</summary><code>{matchId}</code></details>
@@ -111,9 +120,10 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
     <MatchDisplay match={match} control={control} tools={(side, name) =>
       <MatchGoalButtons side={side} name={name} clock={clock} control={control} locked={lock} submit={submit} />} />
     {control ? <MatchClock control={control} now={now} received={received} stale={offline} serverTime={stamp} /> : <div className="match-clock">
-      <MatchState state={mayStart ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
+      <MatchState state={mayStart ? "Por jugar" : pendingMatch ? "Inicio bloqueado" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
       <p>Duración reglamentaria · {duration} min</p>
     </div>}
+    {!control && startBlock && <p className="match-review-warning" role="status">{startBlock}</p>}
     {offline && <p className="save-status" data-state="error" role="status">Sin conexión con el marcador. Se conserva la última lectura.</p>}
     {(pending || status) && <p className="save-status" role="status"
       data-state={pending ? "saving" : status === "Cambio guardado." ? "saved" : undefined}>
@@ -140,7 +150,9 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
     </div>
     <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={event} admin guard={guard} />
     {!control && mayStart && startBlocked && <div className="match-review-warning" role="status">
-      <strong>{lineups?.review_pending ? "Hay cuentas por revisar antes del inicio." : "Falta una plantilla habilitada."}</strong>
+      {editors.length < 2 && <p>Falta una plantilla habilitada. Revisa el equipo en Inscripciones y equipos.</p>}
+      {shortLineups.map((team) => <p key={team.id}>{team.payload.name} necesita al menos {roster.min_start} jugadores habilitados para iniciar.</p>)}
+      {lineups?.review_pending && <strong>Hay cuentas por revisar antes del inicio.</strong>}
       {editors.filter((team) => team.roster_review_pending).map((team) => <button key={team.id} type="button" className="trophy-button"
         onClick={() => exitDraft(() => {
           setShowLineup(true);
