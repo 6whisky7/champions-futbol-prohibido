@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { requireOwner } from "@/lib/owner";
+import { VercelTraffic } from "@/components/admin-vercel-traffic";
+import { dimensions, type TrafficDimension } from "@/lib/vercel-traffic";
 
 const periods = [[1, "Hoy"], [7, "7 días"], [30, "30 días"]] as const;
 const community = [["ideas", "Ideas visibles"], ["positive", "Votos a favor"], ["negative", "Votos en contra"], ["predictions", "Predicciones"]] as const;
@@ -11,13 +12,13 @@ const numbers = new Intl.NumberFormat("es-CR");
 const shortDay = new Intl.DateTimeFormat("es-CR", { day: "numeric", month: "short", timeZone: "America/Costa_Rica" });
 const dateLabel = (date: string) => shortDay.format(new Date(date + "T12:00:00-06:00"));
 const activity = (day: Daily) => community.reduce((sum, [key]) => sum + day[key], 0);
-const vercelAnalytics = "https://vercel.com/whiskyideas/champions-futbol-prohibido/analytics";
 
 export default async function AnalyticsPage({ searchParams }: {
-  searchParams: Promise<{ periodo?: string }>;
+  searchParams: Promise<{ periodo?: string; desglose?: string }>;
 }) {
-  const { periodo } = await searchParams;
+  const { periodo, desglose } = await searchParams;
   const days = periods.find(([days]) => String(days) === periodo)?.[0] ?? 7;
+  const dimension = typeof desglose === "string" && Object.hasOwn(dimensions, desglose) ? desglose as TrafficDimension : "country";
   const client = await requireOwner();
   const { data, error } = await client.rpc("cfp_admin_analytics", { days });
   const report = error ? null : data as { daily: Daily[]; matches: MatchVotes[] } | null;
@@ -25,18 +26,12 @@ export default async function AnalyticsPage({ searchParams }: {
   const peak = Math.max(0, ...daily.map(activity));
 
   return <div className="admin-stack analytics">
-    <section className="admin-card analytics-traffic">
-      <div>
-        <h2>Visitas a la web</h2>
-        <p>Consulta visitas, tendencia y páginas más vistas en Vercel, si hay datos recogidos. CFP aún no mide formularios iniciados ni abandonos.</p>
-      </div>
-      <a className="trophy-button" href={vercelAnalytics} target="_blank" rel="noopener noreferrer">Abrir Vercel Analytics <ExternalLink size={17} aria-hidden="true" /><span className="sr-only"> (nueva pestaña)</span></a>
-    </section>
+    <VercelTraffic days={days} dimension={dimension} />
     <section className="admin-card admin-stack" aria-labelledby="analytics-activity">
       <div className="analytics-toolbar">
         <div><h2 id="analytics-activity">Actividad en CFP</h2><p>Toda la web · Hora de Costa Rica</p></div>
         <nav className="analytics-periods" aria-label="Periodo de analítica">
-          {periods.map(([n, label]) => <Link key={n} href={"/admin/analitica?periodo=" + n} prefetch={false}
+          {periods.map(([n, label]) => <Link key={n} href={`/admin/analitica?periodo=${n}&desglose=${dimension}`} prefetch={false}
             aria-current={days === n ? "page" : undefined}>{label}</Link>)}
         </nav>
       </div>

@@ -9,10 +9,18 @@ En **Administración → Analítica**, el dueño puede consultar 1, 7 o 30 días
 
 ## Visitas
 
-El proyecto tiene un identificador de Web Analytics de Vercel, pero el sitio publicado consultado el 5 de diciembre de 2026 no carga el recolector de Web Analytics. Su panel puede mostrar lo que ya tenga registrado. La API REST pública documentada no incluye un endpoint de Web Analytics para recuperar estos informes. La vista enlaza al panel autenticado, que ofrece páginas principales y tendencia si hay datos.
+El recolector oficial se monta únicamente en Production y en páginas públicas conocidas sin parámetros. Excluye acceso, administración, OBS y API. El filtro `beforeSend` elimina fragmentos, reemplaza UUID de evento, equipo y partido por el patrón de la página y descarta referencias que podrían incluir datos privados. CFP no envía eventos personalizados.
 
-Vercel Hobby publica un límite de 50 000 eventos por mes, sin eventos personalizados ni ampliación gratuita de cuota. Conectar su recolector añade una solicitud por vista registrada a Vercel. Los contadores propios necesitarían una infraestructura de agregación que justifique su coste y revisiones de privacidad; con el volumen actual se usa el acceso al panel existente y agregados internos. Las visitas durante jornadas se consultan por fecha en el panel cuando hay datos. El embudo de inscripción permanece sin instrumentar.
+La [API oficial de Web Analytics](https://vercel.com/docs/analytics/web-analytics-api) devuelve visitantes y vistas por periodo, tendencias, rutas y dimensiones de procedencia. Los periodos de tráfico siguen UTC, tal como los agrupa Vercel. Comunidad usa Costa Rica. La API documentada no expone tasa de rebote ni visitantes en directo. El embudo de inscripción permanece sin instrumentar.
 
-No se añaden cookies, tokens, IP, almacenamiento de contenido, escrituras por vista ni scripts de seguimiento. Los índices de actividad acotan las lecturas por fecha en las tablas existentes.
+### Conectar la lectura de tráfico
+
+1. Desde la cuenta propietaria, crea un token en [Vercel Tokens](https://vercel.com/account/tokens). Restringe el ámbito a `whiskyideas` y elige un vencimiento. Usa permisos de lectura si el plan los ofrece para ese token. CFP limita su uso al identificador fijo del proyecto y a consultas GET de Analytics.
+2. Guarda el token como variable secreta `VERCEL_ANALYTICS_API_TOKEN` de **Production** en Vercel. Redepliega para que la función lo reciba.
+3. Abre **Administración → Analítica**. Si está sin configurar, CFP sigue recogiendo vistas públicas y muestra el enlace autenticado a Vercel.
+
+Los agregados se solicitan solo tras comprobar el propietario y se guardan diez minutos. Las consultas comparten solicitudes en curso y respetan pausas tras un 429. Los tokens y las respuestas sin procesar quedan en el servidor. El registro público no depende del token privado.
+
+Vercel Hobby incluye 50 000 eventos de Web Analytics al mes, sin eventos personalizados ni ampliación gratuita de cuota. El recolector añade una solicitud por vista elegible y un script servido con caché. CFP no incluye un rastreador propio ni escribe visitas en Supabase.
 
 Fuentes oficiales: [Web Analytics](https://vercel.com/docs/analytics), [límites de Vercel](https://vercel.com/docs/analytics/limits-and-pricing), [referencia REST](https://vercel.com/docs/rest-api).

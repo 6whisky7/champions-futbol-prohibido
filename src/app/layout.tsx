@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
+import { PublicAnalytics } from "@/components/public-analytics";
 import "./globals.css";
 import "./live-competition.css";
 import "./season.css";
@@ -40,7 +42,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${manrope.variable} ${barlow.variable}`}>
-      <body id="inicio-pagina">{children}</body>
+      <body id="inicio-pagina">
+        {children}
+        {process.env.VERCEL_ENV === "production" && <Suspense fallback={null}><PublicAnalytics /></Suspense>}
+      </body>
     </html>
   );
 }
