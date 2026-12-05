@@ -25,7 +25,7 @@ export default async function PublicCompetition({ params, searchParams }: {
   const classification = section === "clasificacion";
   const competition = classification
     ? await client.rpc("cfp_standings_poll", { e: id, seen: null })
-    : await client.rpc("cfp_match_feed", { e: id, scope: section === "eliminatorias" || knockoutResults ? "bracket" : "competition" });
+    : await client.rpc("cfp_match_feed", { e: id, scope: section === "calendario" || section === "eliminatorias" || knockoutResults ? "bracket" : "competition" });
   const initial = (classification ? competition.data?.feed : competition.data) as CompetitionFeed | null;
   if (competition.error || !initial) throw new Error("No se pudo consultar la competición.");
 

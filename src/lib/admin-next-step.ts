@@ -1,11 +1,11 @@
 import type { TournamentEvent } from "@/lib/events";
 import type { League } from "@/lib/league/types";
-import type { Knockout } from "@/lib/knockout";
+import { knockoutRoundName, type Knockout } from "@/lib/knockout";
 import { unresolved } from "@/lib/public-matches";
 
 export const adminPhases = [
   "Preparar evento", "Inscripciones y equipos", "Calendario y liguilla",
-  "Clasificación final", "Cuartos de final", "Semifinales", "Final y campeón",
+  "Clasificación final", "Rondas eliminatorias", "Semifinales", "Final y campeón",
 ];
 
 export function adminNextStep(event: TournamentEvent & { roster_locked: boolean }, league: League | null, knockout: Knockout | null, registrationsEnabled: boolean) {
@@ -21,8 +21,9 @@ export function adminNextStep(event: TournamentEvent & { roster_locked: boolean 
     const next = knockout.matches.filter((m) => !m.winner && m.kind !== "void").sort((a, b) => a.round - b.round)[0];
     if (!next) return step(6, "La final tiene un ganador.", "Confirmar campeón", href("eliminatorias") + "#ko-final");
     const phase = next.round === last ? 6 : next.round === last - 1 ? 5 : 4;
-    const label = phase === 6 ? "la final" : phase === 5 ? "las semifinales" : event.format === "quarters" ? "los cuartos de final" : "las eliminatorias";
-    return step(phase, "El cuadro está confirmado. Continúa con " + label + ".", "Continuar con " + label, href("eliminatorias"));
+    const label = knockoutRoundName(next.round, last);
+    return step(phase, "Siguiente ronda · " + label, "Continuar a " + label.toLowerCase(),
+      href("calendario") + "&fase=eliminatoria&ronda=" + next.round);
   }
   if (league?.state === "closed") {
     const stage = event.format === "quarters" ? "cuartos de final" : "eliminatorias";

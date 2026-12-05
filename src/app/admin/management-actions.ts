@@ -32,9 +32,10 @@ export async function confirmRound(_previous: string, form: FormData) {
   const e = String(form.get("event")), jornada = Number(form.get("round")), expected = String(form.get("signature"));
   const reason = String(form.get("reason") ?? "").trim();
   if (!validId.test(e) || !Number.isSafeInteger(jornada) || jornada < 1 || !/^[0-9a-f]{64}$/.test(expected) ||
-    form.get("confirm") !== "on" || reason.length < 3 || reason.length > 1000) return "Revisa la jornada, el motivo y la confirmación.";
-  const { error } = await c.rpc("cfp_close_round", { e, jornada, expected, reason });
+    form.get("confirm") !== "on" || (reason.length > 0 && reason.length < 3) || reason.length > 1000) return "Revisa la jornada y confirma el cierre.";
+  const { error } = await c.rpc("cfp_close_round", { e, jornada, expected, reason: reason || null });
   if (error) return error.code === "P0001" ? error.message : "No se pudo confirmar el cierre. Vuelve a revisar.";
   revalidatePath("/admin/eventos/" + e + "/jornadas");
-  return "Jornada cerrada y registrada.";
+  revalidatePath("/admin/calendario");
+  redirect("/admin/calendario?evento=" + e + "&jornada=" + jornada + "&cierre=jornada");
 }

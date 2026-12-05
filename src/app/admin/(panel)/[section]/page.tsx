@@ -11,6 +11,8 @@ import { LeagueEligibility } from "@/components/league-eligibility";
 import { knockoutMatchChoices } from "@/lib/admin-match-choices";
 import type { LiveDocument } from "@/lib/live";
 import type { League } from "@/lib/league/types";
+import { UnifiedCalendar } from "@/components/unified-calendar";
+import { scheduleSettings } from "@/lib/round-planning";
 export default async function Competition({
   params,
   searchParams,
@@ -49,7 +51,7 @@ export default async function Competition({
     const selected = knockout?.matches.find((match) => match.id === partido)?.id;
     return (
       <div>
-        {!knockout && (league.eligibility?.missing ?? 0) > 0 ? <LeagueEligibility data={league} eventId={event.id} /> : <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} admin />}
+        {!knockout && (league.eligibility?.missing ?? 0) > 0 ? <LeagueEligibility data={league} eventId={event.id} /> : <KnockoutView key={event.id + ":" + (selected ?? "")} eventId={event.id} data={knockout} format={event.format} initialMatch={selected} schedule={scheduleSettings(league)} admin />}
       </div>
     );
   }
@@ -68,10 +70,7 @@ export default async function Competition({
     .filter(({ active, working }) => active && working?.called_at && !working.needs_reset &&
       ((working.hg ?? 0) > 0 || (working.ag ?? 0) > 0))
     .map(({ id }) => id);
-  return (
-    <div>
-      <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state === "active"} />
-      <LeagueView
+  const leagueView = <LeagueView
         key={event.id + ":" + section}
         eventId={event.id}
         data={league}
@@ -85,7 +84,12 @@ export default async function Competition({
               ? "results"
               : "calendar"
         }
-      />
+      />;
+  return (
+    <div>
+      <OwnerCompetitionRefresh active={section === "clasificacion" && league?.state === "active"} />
+      {section === "calendario" ? <UnifiedCalendar eventId={event.id} league={league}
+        knockout={(pickerBracket?.data as Knockout | null) ?? null} admin>{leagueView}</UnifiedCalendar> : leagueView}
       {section === "resultados" && league?.state === "closed" && (
         <Link href={"/admin/eliminatorias?evento=" + event.id}>Ver resultados de eliminatorias</Link>
       )}

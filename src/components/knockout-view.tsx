@@ -13,11 +13,11 @@ import { getCrest } from "@/lib/crests";
 import { unresolved } from "@/lib/public-matches";
 import { useSearchParams } from "next/navigation";
 import { matchHref } from "@/lib/match-navigation";
-import { localDate } from "@/lib/events";
-import { type Knockout, knockoutLabels, knockoutDate, knockoutRoundName } from "@/lib/knockout";
+import { type Knockout, knockoutLabels, knockoutDate, knockoutRoundName, knockoutScheduleLabel } from "@/lib/knockout";
 import { knockoutAction } from "@/app/admin/knockout-actions";
 import { ChampionPresentation } from "./champion";
 import { CompetitionAuditChanges } from "@/components/competition-audit-changes";
+import { KnockoutSchedule } from "./knockout-schedule";
 export function KnockoutView({
   eventId,
   data: initial,
@@ -25,6 +25,7 @@ export function KnockoutView({
   mode = "bracket",
   format,
   initialMatch,
+  schedule,
 }: {
   eventId: string;
   data: Knockout | null;
@@ -32,6 +33,7 @@ export function KnockoutView({
   mode?: string;
   format?: string;
   initialMatch?: string;
+  schedule?: { duration: number; setup: number; interval: number };
 }) {
   const params = useSearchParams();
   const initialRound = params.get("ronda");
@@ -112,7 +114,7 @@ export function KnockoutView({
     );
   const matches = data.matches;
   const maxRound = Math.max(...matches.map((m) => m.round));
-  const rounds = [...new Set(matches.map((m) => m.round))];
+  const rounds = [...new Set(matches.map((m) => m.round))].sort((a, b) => a - b);
   const pending = matches.filter((m) => !m.winner && m.kind !== "void");
   const nextRound = rounds.find((r) => pending.some((m) => m.round === r));
   const currentRound = round === -1 ? (admin ? nextRound : undefined) ?? rounds[0] : round;
@@ -268,6 +270,8 @@ export function KnockoutView({
             <button className="action-link" disabled={busy} onClick={() => { setRound(nextRound); setSelected(null); }}>
               Continuar a {nextStage}
             </button>
+          ) : done === total && currentRound === maxRound && winner ? (
+            <a className="action-link" href="#ko-final">Revisar campeón</a>
           ) : readyMatch && (
             <button className="action-link" disabled={busy} onClick={() => { setRound(currentRound); open(readyMatch.id); }}>
               {selected ? "Registrar siguiente resultado" : "Registrar resultados"}
@@ -275,6 +279,8 @@ export function KnockoutView({
           )}
         </div>
       )}
+      {admin && <KnockoutSchedule key={eventId + ":" + currentRound} eventId={eventId} data={data} round={currentRound}
+        duration={schedule ? schedule.duration + schedule.setup : undefined} interval={schedule?.interval} />}
       {admin && (winner || data.state === "finished") && <section
         className="closure-review ko-final-review"
         id="ko-final"
@@ -421,44 +427,9 @@ export function KnockoutView({
                   Guardar decisión del partido
                 </Button>
               </form>
-              <form
-                key={selectedMatch.id + "-schedule-" + data.revision}
-                className="event-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = new FormData(e.currentTarget);
-                  const raw = String(f.get("date"));
-                  void act("schedule", {
-                    id: selectedMatch.id,
-                    scheduled_at: raw
-                      ? new Date(raw + ":00-06:00").toISOString()
-                      : null,
-                    reason: f.get("reason"),
-                  });
-                }}
-              >
-                <label htmlFor="ko-date">
-                  Programar o reprogramar · hora de Costa Rica
-                </label>
-                <input
-                  id="ko-date"
-                  name="date"
-                  type="datetime-local"
-                  defaultValue={localDate(selectedMatch.scheduled_at)}
-                />
-                <label htmlFor="ko-schedule-reason">Motivo de la fecha</label>
-                <input
-                  id="ko-schedule-reason"
-                  name="reason"
-                  required
-                  minLength={3}
-                  maxLength={1000}
-                />
-                <Button type="submit" variant="outline" disabled={busy}>
-                  Guardar fecha
-                </Button>
-              </form>
               </details>
+              <KnockoutSchedule key={selectedMatch.id} eventId={eventId} data={data} round={selectedMatch.round} matchId={selectedMatch.id}
+                duration={schedule ? schedule.duration + schedule.setup : undefined} interval={schedule?.interval} />
             </>
           )}
         </section>
@@ -541,7 +512,9 @@ export function KnockoutView({
                         {m.control && !m.control.finished_at ? <MatchState state={clockStates[m.control.state]} /> : !admin && m.kind === "sport" ? "Finalizado" : knockoutLabels[m.kind]}
                         {(admin || m.attempt > 1) && " · Intento " + m.attempt}
                       </p>
-                      {m.scheduled_at && <p>{admin ? knockoutDate(m.scheduled_at) : <VisitorTime date={m.scheduled_at} />}</p>}
+                      {m.scheduled_at && <p>{admin ? knockoutDate(m.scheduled_at) : <VisitorTime date={m.scheduled_at} />}
+                        {unresolved(m.kind) && <> · {knockoutScheduleLabel(m)}{m.schedule_reprogrammed && " · Reprogramado"}</>}
+                      </p>}
                       {m.winner && <p>Avanza: {team(m.winner)?.name}</p>}
                       {next && (
                         <a
@@ -661,6 +634,7 @@ export function KnockoutView({
                   reset: "Resultado retirado",
                   double_absence: "Doble ausencia",
                   schedule: "Fecha programada",
+                  schedule_round: "Horarios de eliminatorias guardados",
                   ineligible: "Inhabilitación confirmada",
                   close: "Campeón confirmado",
                 }[h.action] ?? h.action}{" "}
