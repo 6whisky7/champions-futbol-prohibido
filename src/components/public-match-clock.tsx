@@ -11,6 +11,7 @@ import { unresolved } from "@/lib/public-matches";
 import { MatchClock, MatchDisplay, MatchState } from "./match-display";
 import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
+import { MatchPrediction } from "./match-prediction";
 
 const interval = (data: MatchDetailFeed) => {
   const match = data.live?.matches[0];
@@ -37,6 +38,11 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
     <p className="clock-caption">{!official ? control ? "Marcador provisional" : "Pendiente de resolución oficial" : match.kind === "sport" ? "Resultado deportivo oficial" : "Resolución administrativa · fuera del récord deportivo"}</p>
     {offline && <p className="clock-caption" role="status">Sin actualización · última lectura disponible</p>}
     {official && unresolved(fallback.kind) && <a className="action-link" href={"./" + matchId + "/imagen?vertical=1"} download>Descargar tarjeta vertical (PNG)</a>}
+    {(current?.home ?? homeId) && (current?.away ?? awayId) && <MatchPrediction
+      key={matchId + "/" + (current?.home ?? homeId) + "/" + (current?.away ?? awayId)}
+      event={eventId} match={matchId} homeName={match.home_name ?? "Local"} awayName={match.away_name ?? "Visitante"}
+      closed={finished || official || Boolean(control)}
+    />}
     <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={eventId} />
     <MatchLineupCards lineups={sample.data.lineups} home={match.home_name} away={match.away_name} />
   </section><div className="match-arena-sidebar">

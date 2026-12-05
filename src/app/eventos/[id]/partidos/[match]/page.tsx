@@ -12,7 +12,6 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
 import { matchReturn, type MatchNavigation } from "@/lib/match-navigation";
-import { MatchPrediction } from "@/components/match-prediction";
 type Props = { params: Promise<{ id: string; match: string }>; searchParams: Promise<MatchNavigation> };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const publicMatchPanel = cache(async (id: string, match: string) => {
@@ -81,7 +80,6 @@ export default async function MatchPage({ params, searchParams }: Props) {
             away_crest: m.awayCrest ?? null, kind: m.kind, hg: m.hg, ag: m.ag }} />
         {m.reprogrammed && <p>Partido reprogramado.</p>}
         {m.room && <p>Sala {m.room}</p>}
-        {m.home && m.away && <MatchPrediction key={m.id} event={id} match={m.id} homeName={m.homeName} awayName={m.awayName} />}
         {!unresolved(m.kind) && m.scheduled_at && <p><VisitorTime date={m.scheduled_at} /></p>}
         {clip && (
           <p>
