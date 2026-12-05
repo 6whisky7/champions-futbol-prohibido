@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { teamContactNoticeVersion } from "@/lib/team-contact-notice";
 export const metadata = {
   title: "Privacidad y contacto | Champions Fútbol Prohibido",
 };
@@ -62,7 +63,7 @@ export default async function Privacy() {
           <h2>Qué queda privado</h2>
           <p>
             TikTok y número opcional de los integrantes, notas, motivos e historial de revisión.
-            En Equipos solo se enlazan perfiles de titulares con autorización individual verificada.
+            En Equipos solo se enlazan perfiles del capitán y los titulares con autorización vigente.
             El acceso a estos datos está reservado al propietario. Un ayudante
             necesita una cuenta verificada y una asignación expresa por evento;
             solo puede editar su marcador de trabajo. Su correo y el historial
@@ -71,8 +72,11 @@ export default async function Privacy() {
         </section>
         <section id="contacto-equipos">
           <h2>Contacto opcional en Equipos</h2>
-          <p>Si eres titular y deseas mostrar tu enlace, contacta al organizador desde la cuenta de TikTok que registraste. Indica tu equipo y edición, y confirma que autorizas publicar ese perfil en la pestaña Equipos. Para menores, el organizador debe verificar también la autorización de su responsable legal por un medio privado. La declaración del capitán no sustituye la confirmación individual.</p>
-          <p>El enlace es opcional y puedes pedir que lo retiren. La autorización se guarda con una fecha y una referencia privada. Tu decisión no afecta la inscripción ni el resultado deportivo.</p>
+          <p>Versión del aviso de contacto <strong>{teamContactNoticeVersion}</strong>.</p>
+          <p>Quien inscribe a un equipo puede declarar una sola vez que informó a toda la plantilla y obtuvo su autorización específica. Si el equipo ya está inscrito, su capitán verificado puede hacer la misma declaración mediante un enlace privado.</p>
+          <p>La declaración abre el proceso de confirmación. El capitán y los titulares adultos pueden autorizar personalmente su enlace con una invitación privada entregada a su cuenta registrada. Para un menor, el organizador verifica por separado la autorización expresa y la representación legal por un canal privado. Si falta respaldo, el contacto queda privado.</p>
+          <p>Cuando se valida la autorización, cualquier visitante de Equipos puede abrir el perfil correspondiente en TikTok. Los suplentes quedan fuera de esta publicación. La declaración, sus fechas, los integrantes incluidos y los respaldos de confirmación se guardan de forma privada.</p>
+          <p>Publicar el enlace es opcional. Puedes mantenerlo privado o solicitar su retirada en cualquier momento. Tu decisión no afecta la inscripción ni el resultado deportivo.</p>
         </section>
         <section>
           <h2>Corrección o retirada</h2>

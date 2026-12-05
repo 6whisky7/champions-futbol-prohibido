@@ -5,6 +5,7 @@ import Image from "next/image";
 import { RegistrationUsernameHelp } from "./registration-username-help";
 import { crestCategories, crests } from "@/lib/crests";
 import { submitApplication } from "@/app/eventos/actions";
+import { teamContactNoticeVersion, teamContactStatement } from "@/lib/team-contact-notice";
 import type { ApplicationPayload, Member } from "@/lib/applications";
 import { defaultRoster, memberRole, stateLabels, type RosterSettings } from "@/lib/applications";
 import { validateApplication, usernameError, usernameSuggestion, validReceipt, uncertainMessage, type ApplicationIssue, type ApplicationReceipt } from "@/lib/application-validation";
@@ -52,6 +53,7 @@ export function ApplicationForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [contactAccepted, setContactAccepted] = useState(false);
   const [requirementsAccepted, setRequirementsAccepted] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -88,10 +90,12 @@ export function ApplicationForm({
   const selectedCrest = crests.find((crest) => crest.id === p.crest);
   function field(k: "name" | "crest" | "captain", v: string) {
     mark(k === "name" ? "team-name" : k);
+    if (k === "captain") setContactAccepted(false);
     setP((value) => ({ ...value, [k]: v }));
   }
   function memberField(index: number, key: keyof Member, value: string) {
     mark(key === "number" ? `player-number-${index}` : `${key}-${index}`);
+    if (key !== "number") setContactAccepted(false);
     setTouched(previous => ({ ...previous, [`confirm-${key}-${index}`]: false }));
 
     setP((previous) => ({
@@ -111,7 +115,10 @@ export function ApplicationForm({
         if (outcome === "Guardado.") setNotice(outcome);
         else setError(outcome);
       } else {
-        const r = await submitApplication(eventId, p, key, waiting, privacyVersion ? {version:privacyVersion,accepted:privacyAccepted,requirements:requirementsAccepted} : undefined);
+        const r = await submitApplication(eventId, p, key, waiting, privacyVersion ? {
+          version: privacyVersion, accepted: privacyAccepted, requirements: requirementsAccepted,
+          contactVersion: contactAccepted ? teamContactNoticeVersion : undefined,
+        } : undefined);
         if (r.error) {
           setError(r.error); setUncertain(!!r.uncertain);
           setServerIssues(r.issues ?? []);
@@ -297,10 +304,12 @@ export function ApplicationForm({
         <p id="player-number-help">Del 01 al 99. Puede repetirse entre jugadores y queda privado.</p>
         <div className="admin-tabs">
           {p.members.length < maxMembers && <button className="trophy-button" type="button" onClick={() => {
+            setContactAccepted(false);
             setP((before) => ({...before, members: [...before.members, { roblox: "", tiktok: "" }]}));
             focusField("roblox-" + p.members.length);
           }}>Añadir suplente</button>}
           {p.members.length > roster.starters && <button className="trophy-button" type="button" onClick={() => {
+            setContactAccepted(false);
             setP((before) => ({...before, members: before.members.slice(0, -1)}));
           }}>Quitar último suplente</button>}
         </div>
@@ -344,11 +353,19 @@ export function ApplicationForm({
         </section>
       )}
       {review && !onSave && <section className="registration-lock">
-        <p>Whisky usa estos datos para organizar el torneo. Equipo, escudo y Roblox pueden publicarse. TikTok y el número del jugador quedan privados. <a href="/privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>.</p>
+        <p>Whisky usa estos datos para organizar el torneo. Equipo, escudo y Roblox pueden publicarse. El número del jugador y los perfiles de TikTok sin autorización quedan privados. <a href="/privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>.</p>
         {privacyVersion ? <label className={issueFor("privacy-confirmation") ? "application-confirmation-invalid" : undefined}><input id="privacy-confirmation" type="checkbox" disabled={busy || uncertain} checked={privacyAccepted} aria-invalid={!!issueFor("privacy-confirmation")} aria-describedby={describedBy("privacy-confirmation")} onChange={e=> { setPrivacyAccepted(e.target.checked); mark("privacy-confirmation"); }} required /> He leído el aviso de privacidad presentado (versión {privacyVersion}).</label> : <p>Falta completar el aviso definitivo y el procedimiento de autorización de los integrantes y menores. El envío todavía no está habilitado.</p>}
         {feedback("privacy-confirmation")}
-        <p>La aceptación registra la decisión de quien envía. El organizador debe verificar por separado la autorización de cada integrante.</p>
       </section>}
+      {review && !onSave && privacyVersion && <fieldset className="registration-lock">
+        <legend>Autorización de contacto del equipo</legend>
+        <label>
+          <input type="checkbox" checked={contactAccepted} disabled={busy || uncertain}
+            aria-describedby="team-contact-explanation" onChange={e => setContactAccepted(e.target.checked)} />
+          {teamContactStatement}
+        </label>
+        <p id="team-contact-explanation">Es opcional. Solo se podrán mostrar enlaces confirmados del capitán y los titulares. Cada integrante puede pedir que retiren su enlace.</p>
+      </fieldset>}
       <p role="status">{notice}</p>
       {error && <div className="application-error-summary" role="alert" tabIndex={-1} ref={serverError}><p><AlertCircle size={20} aria-hidden="true" />{error}</p></div>}
       {uncertain && <button className="action-link" type="button" disabled={busy} onClick={() => void send()}>{busy ? "Comprobando…" : "Comprobar este mismo envío"}</button>}

@@ -13,6 +13,9 @@ type RosterTeam = Omit<PublicTeam, "members"> & {
   members: (PublicTeam["members"][number] & { contact?: string })[];
 };
 
+// Contact withdrawals must be reflected on the next server request.
+export const dynamic = "force-dynamic";
+
 export default async function EventTeams({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const event = await publicEvent(id);

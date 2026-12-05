@@ -4,10 +4,14 @@ import { isIP } from "node:net";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { rosterSettings, type ApplicationPayload } from "@/lib/applications";
+import { teamContactNoticeVersion } from "@/lib/team-contact-notice";
 import { applicationResponse, uncertainMessage, validateApplication, type ApplicationResponse } from "@/lib/application-validation";
-export async function submitApplication(e:string,p:ApplicationPayload,k:string,waiting:boolean,acceptance?:{accepted:boolean;version:string;requirements?:boolean}): Promise<ApplicationResponse> {
+export async function submitApplication(e:string,p:ApplicationPayload,k:string,waiting:boolean,acceptance?:{accepted:boolean;version:string;requirements?:boolean;contactVersion?:string}): Promise<ApplicationResponse> {
   if (acceptance?.accepted !== true || !/^[A-Za-z0-9._-]{1,64}$/.test(acceptance.version)) return {error:"Lee y acepta el aviso de privacidad vigente antes de enviar."};
   if (acceptance.requirements !== true) return {error:"Confirma que revisaste la plantilla y los requisitos vigentes."};
+  if (acceptance.contactVersion !== undefined && acceptance.contactVersion !== teamContactNoticeVersion) {
+    return {error:"La autorización de contacto cambió. Revisa el aviso antes de enviar."};
+  }
   if (!/^[a-f0-9-]{36}$/i.test(e) || !/^[a-f0-9-]{36}$/i.test(k) || typeof waiting!=="boolean") return {error:"Solicitud inválida."};
   const secret=process.env.CFP_SUBMISSION_HMAC_KEY;
   if (!secret || secret.length<32) return {error:"La recepción de solicitudes está pendiente de configuración."};
@@ -30,7 +34,13 @@ export async function submitApplication(e:string,p:ApplicationPayload,k:string,w
   const policy_version=acceptance.version;
   const message=[e.toLowerCase(),k.toLowerCase(),String(issued),client_digest,waiting?"1":"0",raw_payload,policy_version].join("\n");
   const proof=createHmac("sha256",secret).update(message).digest("hex");
-  const {data,error}=await c.rpc("cfp_submit_application_secure",{e,k,raw_payload,waiting,issued,client_digest,policy_version,proof});
+  const submission={e,k,raw_payload,waiting,issued,client_digest,policy_version,proof};
+  const {data,error}=acceptance.contactVersion
+    ? await c.rpc("cfp_submit_application_contact", {
+        ...submission, contact_version: acceptance.contactVersion,
+        contact_proof: createHmac("sha256",secret).update(acceptance.contactVersion+"\n"+proof).digest("hex"),
+      })
+    : await c.rpc("cfp_submit_application_secure", submission);
   if(error) return {error:uncertainMessage,uncertain:true};
   return applicationResponse(data);
 }

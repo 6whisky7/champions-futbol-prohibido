@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     const headers = [{ key: "Cache-Control", value: "public, max-age=3600" }];
     return [
       { source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
+      { source: "/contactos/confirmar", headers: [
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Cache-Control", value: "private, no-store" },
+      ] },
       { source: "/escudos-mini/:file", headers },
       { source: "/trofeo/:file*", headers },
     ];
