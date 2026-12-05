@@ -2,6 +2,16 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 type Destination = "calendario" | "resultados" | "clasificacion" | "eliminatorias" | "equipo";
 export type MatchNavigation = { desde?: string; jornada?: string; equipo?: string; ronda?: string; fase?: string; vista?: string; dia?: string };
 
+export function adminMatchControlHref(event: string, match: string) {
+  return "/admin/partidos/" + match + "?" + new URLSearchParams({ evento: event });
+}
+
+export function adminKnockoutCalendarHref(event: string, round: number, match?: string) {
+  const query = new URLSearchParams({ evento: event, fase: "eliminatoria", ronda: String(round) });
+  if (match) query.set("partido", match);
+  return "/admin/calendario?" + query + (match ? "#partido-" + match : "");
+}
+
 export function matchHref(event: string, match: string, from: Destination, context: Omit<MatchNavigation, "desde"> = {}) {
   const params = new URLSearchParams({ desde: from });
   for (const [key, value] of Object.entries(context)) if (value) params.set(key, value);

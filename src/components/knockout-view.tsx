@@ -247,7 +247,7 @@ export function KnockoutView({
         />
       )}
       {admin && data.state === "preview" && (
-        <div className="admin-tabs">
+        <div className="admin-tabs" id="ko-confirm">
           <ConfirmAction
             label="Confirmar emparejamientos"
             title="Fijar el cuadro de eliminatorias"

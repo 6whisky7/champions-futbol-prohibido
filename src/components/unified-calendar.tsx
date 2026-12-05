@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { matchLabels, type League } from "@/lib/league/types";
 import { knockoutDate, knockoutLabels, knockoutRoundName, knockoutScheduleLabel, type Knockout } from "@/lib/knockout";
-import { matchHref } from "@/lib/match-navigation";
-import { publicMatches, unresolved, type PublicMatch } from "@/lib/public-matches";
+import { adminMatchControlHref, matchHref } from "@/lib/match-navigation";
+import { matchStartBlock, publicMatches, unresolved, type PublicMatch } from "@/lib/public-matches";
 import { scheduleSettings } from "@/lib/round-planning";
 import { KnockoutSchedule } from "./knockout-schedule";
 import { TeamIdentity } from "./team-identity";
@@ -20,8 +20,8 @@ const serverZone = () => costaRica;
 const byDate = (a: PublicMatch, b: PublicMatch) =>
   (a.scheduled_at ? Date.parse(a.scheduled_at) : Infinity) - (b.scheduled_at ? Date.parse(b.scheduled_at) : Infinity) || a.order - b.order;
 
-export function UnifiedCalendar({ eventId, league, knockout, admin = false, children }: {
-  eventId: string; league: League | null; knockout: Knockout | null; admin?: boolean; children: ReactNode;
+export function UnifiedCalendar({ eventId, league, knockout, admin = false, controlAvailable = false, children }: {
+  eventId: string; league: League | null; knockout: Knockout | null; admin?: boolean; controlAvailable?: boolean; children: ReactNode;
 }) {
   const params = useSearchParams();
   const localZone = useSyncExternalStore(subscribe, visitorZone, serverZone);
@@ -32,6 +32,7 @@ export function UnifiedCalendar({ eventId, league, knockout, admin = false, chil
   const rounds = Array.from(new Set(stages?.matches.map((m) => m.round))).sort((a, b) => a - b);
   const final = rounds.at(-1) ?? 0;
   const parsedRound = params.get("ronda");
+  const selectedMatch = admin ? params.get("partido") : null;
   const pendingRound = stages?.matches.find((m) => unresolved(m.kind))?.round;
   const round = parsedRound !== null && rounds.includes(Number(parsedRound)) ? Number(parsedRound) : pendingRound ?? rounds[0];
   const schedule = league && scheduleSettings(league);
@@ -48,15 +49,24 @@ export function UnifiedCalendar({ eventId, league, knockout, admin = false, chil
     : view === "proximos" ? knownMatches.filter((m) => unresolved(m.kind)).sort(byDate)
     : knownMatches.filter((m) => !unresolved(m.kind)).sort((a, b) =>
       Date.parse(b.scheduled_at ?? "1970-01-01") - Date.parse(a.scheduled_at ?? "1970-01-01") || b.order - a.order);
+  useEffect(() => {
+    const target = "partido-" + selectedMatch;
+    if (selectedMatch && window.location.hash === "#" + target) {
+      document.getElementById(target)?.focus({ preventScroll: true });
+    }
+  }, [selectedMatch]);
   function navigate(values: Record<string, string>) {
     const url = new URL(window.location.href);
     Object.entries(values).forEach(([key, value]) => value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
+    if (values.partido === "") url.hash = "";
     window.history.replaceState(null, "", url);
   }
   const bracketLink = (r: number) => "/admin/eliminatorias?evento=" + eventId + "&ronda=" + r;
   const nextRound = stages?.matches.filter((m) => m.round > round && unresolved(m.kind))
     .reduce<number | undefined>((next, m) => next === undefined ? m.round : Math.min(next, m.round), undefined);
   const allRoundDone = Boolean(list.length && list.every((m) => !unresolved(m.kind)));
+  const preview = admin && stages?.state === "preview" &&
+    (Boolean(useKnockout) && view === "fase" || view !== "fase" && list.some((m) => koMatches.has(m.id)));
   return <section className="unified-calendar" aria-label="Calendario de la competición">
     {admin && params.get("cierre") === "jornada" && <p className="save-status" role="status" data-state="saved">Jornada cerrada y registrada.</p>}
     <div className="calendar-navigation">
@@ -81,13 +91,19 @@ export function UnifiedCalendar({ eventId, league, knockout, admin = false, chil
         <span>{admin || localZone === costaRica ? "Hora de Costa Rica (UTC−6)" : "Hora local de tu dispositivo"}</span>
       </div>}
     </div>
+    {preview && <section className="calendar-ko-tools">
+      <h3>Cuadro en revisión privada</h3>
+      <p>Confirma los emparejamientos para habilitar el inicio de los partidos.</p>
+      <div className="guided-actions">
+        <Link className="action-link" prefetch={false} href={bracketLink(round) + "#ko-confirm"}>Revisar y confirmar cuadro</Link>
+      </div>
+    </section>}
     {view === "fase" && !useKnockout ? children : <>
       {view === "fase" && useKnockout && <section className="calendar-ko-tools">
         <h3>{knockoutRoundName(round, final)}</h3>
-        <p>{list.filter((m) => !unresolved(m.kind)).length} de {list.length} partidos resueltos
-          {useKnockout.state === "preview" && " · Cuadro en revisión privada"}</p>
-        {admin && <div className="guided-actions">
-          <Link className="trophy-button" href={bracketLink(round)}>{useKnockout.state === "preview" ? "Revisar cuadro" : "Abrir cuadro de la ronda"}</Link>
+        <p>{list.filter((m) => !unresolved(m.kind)).length} de {list.length} partidos resueltos</p>
+        {admin && useKnockout.state !== "preview" && <div className="guided-actions">
+          <Link className="trophy-button" prefetch={false} href={bracketLink(round)}>Abrir cuadro de la ronda</Link>
           {allRoundDone && nextRound !== undefined &&
             <button className="action-link" type="button" onClick={() => navigate({ ronda: String(nextRound), partido: "" })}>
               Continuar a {knockoutRoundName(nextRound, final).toLowerCase()}
@@ -112,12 +128,22 @@ export function UnifiedCalendar({ eventId, league, knockout, admin = false, chil
           const awayName = !m.away && awaySource ? "Ganador del partido " + awaySource.number : m.awayName;
           const context = { ronda: ko ? String(ko.round) : undefined, jornada: leagueMatch ? String(leagueMatch.round) : undefined,
             vista: view === "fase" ? undefined : view, dia: view === "fecha" ? day : undefined };
-          const href = admin ? ko ? bracketLink(ko.round) + "&partido=" + m.id + "#ko-detail"
-            : "/admin/calendario?evento=" + eventId + "&jornada=" + leagueMatch?.round + "&partido=" + m.id
-            : matchHref(eventId, m.id, "calendario", context);
-          return <li className="match-row calendar-match" key={m.id}>
+          const block = admin && ko && !completed && stages?.state !== "preview"
+            ? controlAvailable ? matchStartBlock({ ...ko, active: stages?.state === "active" })
+              : "El control requiere un evento publicado y visible por enlace." : null;
+          const bracketHref = ko && bracketLink(ko.round) + "&partido=" + m.id + "#ko-detail";
+          const href = !admin ? matchHref(eventId, m.id, "calendario", context)
+            : !ko ? "/admin/calendario?evento=" + eventId + "&jornada=" + leagueMatch?.round + "&partido=" + m.id
+            : stages?.state === "preview" ? null
+            : completed || block ? bracketHref : adminMatchControlHref(eventId, m.id);
+          const action = !admin ? "Ver partido" : !ko ? "Gestionar partido"
+            : completed ? "Ver resultado" : block ? "Revisar cruce" : "Abrir control del partido";
+          const selected = Boolean(ko && selectedMatch === m.id);
+          return <li className="match-row calendar-match" key={m.id}
+            id={admin && ko ? "partido-" + m.id : undefined} data-selected={selected || undefined} tabIndex={selected ? -1 : undefined}>
             <div className="calendar-match-meta">
               <strong>{phase}</strong>
+              {selected && <span className="calendar-status">Seleccionado</span>}
               <span className="calendar-status">{status ?? (completed ? "Finalizado" : "Pendiente")}</span>
               {(m.reprogrammed || ko?.schedule_reprogrammed) && <span className="calendar-status">Reprogramado</span>}
               {ko && !completed && <span className="calendar-status">{knockoutScheduleLabel(ko)}</span>}
@@ -128,9 +154,9 @@ export function UnifiedCalendar({ eventId, league, knockout, admin = false, chil
               <strong className="match-center">{completed && m.kind !== "null" && m.hg !== null && m.ag !== null ? m.hg + " – " + m.ag : "—"}</strong>
               <TeamIdentity name={awayName} crest={m.awayCrest} />
             </div>
-            <Link prefetch={false} href={href} aria-label={(admin ? "Gestionar " : "Ver ") + homeName + " contra " + awayName}>
-              {admin ? "Gestionar partido" : "Ver partido"}
-            </Link>
+            {block && <p className="calendar-match-block">{block}</p>}
+            {href && <Link prefetch={false} href={href} className={admin && ko ? completed || block ? "trophy-button" : "action-link" : undefined}
+              aria-label={(admin && ko ? action + " · " : admin ? "Gestionar " : "Ver ") + homeName + " contra " + awayName}>{action}</Link>}
           </li>;
         })}
       </ol>

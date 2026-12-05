@@ -268,6 +268,9 @@
 }
 
 .calendar-match .match-center { white-space: normal; }
+.calendar-match[data-selected] { border-color: var(--primary); scroll-margin-top: 5rem; }
+.calendar-match-block { margin: 0; color: var(--muted-foreground); }
+#ko-confirm { scroll-margin-top: 5rem; }
 .calendar-match-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .calendar-match-meta time { font-size: .9rem; }
 .calendar-status {

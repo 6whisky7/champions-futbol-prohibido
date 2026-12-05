@@ -8,12 +8,13 @@ import type { MatchRound, RoundMatch } from "@/lib/match-round";
 import { unresolved } from "@/lib/public-matches";
 import { clockStates } from "@/lib/live";
 import { VisitorTime } from "./visitor-time";
+import { adminMatchControlHref } from "@/lib/match-navigation";
 
 export type MatchLinkGuard = (href: string, event: Parameters<NonNullable<LinkProps["onNavigate"]>>[0]) => void;
 type RoundLinks = { round?: MatchRound; matchId: string; eventId: string; admin?: boolean; guard?: MatchLinkGuard };
 
 function matchHref(event: string, match: string, admin?: boolean) {
-  return admin ? "/admin/partidos/" + match + "?evento=" + event : "/eventos/" + event + "/partidos/" + match;
+  return admin ? adminMatchControlHref(event, match) : "/eventos/" + event + "/partidos/" + match;
 }
 
 export function MatchNeighbors({ round, matchId, eventId, admin, guard }: RoundLinks) {
@@ -32,7 +33,7 @@ export function MatchNeighbors({ round, matchId, eventId, admin, guard }: RoundL
       return <Link key={label} className="trophy-button" href={href} prefetch={false} onNavigate={(event) => guard?.(href, event)}>{text}</Link>;
     })}
     <a className="round-shortcut" href="#match-round-title" onClick={() => document.getElementById("match-round-title")?.focus({ preventScroll: true })}>
-      Ver partidos de la jornada
+      Ver partidos de la {round?.title.startsWith("Jornada ") ? "jornada" : "ronda"}
     </a>
   </nav>;
 }

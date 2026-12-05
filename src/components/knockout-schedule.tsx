@@ -22,7 +22,7 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
     !m.winner && !m.control && ["pending", "postponed", "replay"].includes(m.kind));
   const team = (id: string | null) => data.teams.find((t) => t.id === id)?.name ?? "Por definir";
   const initial = matches.map((m) => ({
-    id: m.id, date: localDate(m.scheduled_at), tentative: m.schedule_tentative ?? !(m.home && m.away),
+    id: m.id, date: localDate(m.scheduled_at), tentative: Boolean(m.schedule_tentative || !m.home || !m.away),
   }));
   const [drafts, setDrafts] = useState(initial);
   const [start, setStart] = useState(initial.find((d) => d.date)?.date ?? "");
@@ -56,8 +56,21 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
   function prepare(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (outOfDate) return;
-    const changes = drafts.filter((d, i) => d.date !== initial[i]?.date ||
-      Boolean(d.date && d.tentative) !== Boolean(initial[i]?.date && initial[i].tentative));
+    const changes: KnockoutScheduleDraft[] = [];
+    for (const match of matches) {
+      const draft = drafts.find((d) => d.id === match.id);
+      if (!draft) continue;
+      const previous = localDate(match.scheduled_at);
+      const date = draft.date === previous ? match.scheduled_at : costaRicaInstant(draft.date);
+      if (draft.date && !date) {
+        setMessage("Indica una fecha y hora válidas para " + label(draft.id) + ".");
+        return;
+      }
+      const tentative = Boolean(date && (draft.tentative || !match.home || !match.away));
+      if (date !== match.scheduled_at || tentative !== Boolean(match.scheduled_at && match.schedule_tentative)) {
+        changes.push({ id: match.id, date, tentative });
+      }
+    }
     if (!changes.length) {
       setMessage("Cambia al menos un horario o su confirmación.");
       return;
@@ -66,7 +79,7 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
     const schedule = data.matches.flatMap((m) => {
       if (m.winner || !["pending", "postponed", "replay"].includes(m.kind)) return [];
       const change = changesById.get(m.id);
-      const date = change ? costaRicaInstant(change.date) : m.scheduled_at;
+      const date = change ? change.date : m.scheduled_at;
       return date ? [{ m, start: Date.parse(date), changed: Boolean(change) }] : [];
     });
     const slot = duration * 60000;
@@ -114,6 +127,8 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
     <summary>{matchId ? "Programar este partido" : "Programar horarios de la ronda"}</summary>
     <div className="admin-surface">
       <h4 ref={editHeading} tabIndex={-1}>Horarios en Costa Rica (UTC−6)</h4>
+      <p><strong>Horario provisional.</strong> Fecha y hora previstas, todavía pueden cambiar.</p>
+      <p><strong>Horario confirmado.</strong> Fecha y hora oficialmente programadas.</p>
       {message && <p role={saved ? "status" : "alert"}>{message}</p>}
       {outOfDate && !saved && <p role="alert">El cuadro cambió mientras editabas. <button type="button" className="trophy-button" onClick={reset}>Cargar fechas actuales</button></p>}
       {saved ? <p>Consulta las fechas actualizadas en esta ronda.{" "}
@@ -121,11 +136,11 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
         ? <div className="schedule-review">
           <h4 ref={reviewHeading} tabIndex={-1}>Revisión antes de guardar</h4>
           <ol>{review.map((d) => {
-            const date = costaRicaInstant(d.date);
+            const date = d.date;
             const previous = matches.find((m) => m.id === d.id)?.scheduled_at;
             return <li key={d.id}><strong>{label(d.id)}</strong>
               <span>Antes · {previous ? knockoutDate(previous) : "Sin horario"}</span>
-              <span>Ahora · {date ? knockoutDate(date) + (d.tentative ? " · Tentativo" : " · Confirmado") : "Sin horario"}</span>
+              <span>Ahora · {date ? knockoutDate(date) + (d.tentative ? " · Provisional" : " · Confirmado") : "Sin horario"}</span>
             </li>;
           })}</ol>
           <div className="guided-actions">
@@ -154,10 +169,12 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
               <legend>{label(draft.id)}</legend>
               <label>Fecha y hora <input type="datetime-local" value={draft.date}
                 onChange={(e) => setDrafts(drafts.map((d) => d.id === draft.id ? { ...d, date: e.target.value } : d))} /></label>
-              <label className="management-ack"><input type="checkbox" checked={draft.tentative || !known} disabled={!known}
-                onChange={(e) => setDrafts(drafts.map((d) => d.id === draft.id ? { ...d, tentative: e.target.checked } : d))} />
-                {known ? "Horario tentativo" : "Tentativo hasta conocer a los dos equipos"}
-              </label>
+              <label>Estado del horario <select value={draft.tentative || !known ? "provisional" : "confirmed"}
+                onChange={(e) => setDrafts(drafts.map((d) => d.id === draft.id ? { ...d, tentative: e.target.value === "provisional" } : d))}>
+                <option value="provisional">Provisional</option>
+                <option value="confirmed" disabled={!known}>Confirmado</option>
+              </select></label>
+              {!known && <p>Se puede confirmar cuando estén definidos los dos equipos.</p>}
             </fieldset>;
           })}
           <label>Motivo del cambio <input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={1000} /></label>
