@@ -6,7 +6,7 @@ Las acciones de partido utilizan la misma RPC del control individual. Se envían
 
 ## Autorizar el mecanismo automático
 
-Estado revisado el 5 de diciembre de 2026. Las variables de la aplicación oficial de Kick siguen pendientes en Production. El aviso manual está disponible. El inicio y fin reales se comprueban después de conectar el canal.
+Estado revisado el 5 de diciembre de 2026. Production tiene las credenciales sensibles de Kick configuradas y la automatización de `whiskyzc1` habilitada. La última sincronización oficial registrada terminó correctamente a las 11:17 de Costa Rica y el aviso estaba apagado en la revisión. El siguiente directo permitirá verificar las dos entregas reales: inicio y fin.
 
 1. Crea o abre la aplicación del canal en Kick Developer y habilita webhooks con la URL pública `https://champions-futbol-prohibido.vercel.app/api/kick/webhook`. [Configuración oficial de Kick](https://github.com/KickEngineering/KickDevDocs/blob/main/events/introduction.md)
 2. Añade `CFP_KICK_CLIENT_ID` y `CFP_KICK_CLIENT_SECRET` como variables privadas de **Production** en Vercel y vuelve a desplegar. La recepción utiliza también la clave de firma de servidor ya configurada para CFP, con un mensaje separado por propósito. [OAuth de aplicación](https://github.com/KickEngineering/KickDevDocs/blob/main/getting-started/generating-tokens-oauth2-flow.md)
