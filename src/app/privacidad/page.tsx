@@ -44,6 +44,11 @@ export default async function Privacy() {
           <p>Las predicciones cuentan votos emitidos, sin identificar personas. Al cerrar una edición, los registros individuales de predicción se eliminan pasado su plazo de 90 días y se conservan los totales.</p>
         </section>
         <section>
+          <h2>Medición de visitas</h2>
+          <p>CFP usa Vercel Web Analytics en páginas públicas para conocer el tráfico agregado. Excluye el panel privado, las rutas de acceso y las direcciones con parámetros. También omite fragmentos de la dirección enviada.</p>
+          <p>Vercel estima visitantes con un identificador que se renueva a diario. Puedes leer cómo trata estos datos en <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener noreferrer">la política de Web Analytics</a>.</p>
+        </section>
+        <section>
           <h2>Qué se publica</h2>
           <p>
             Si un evento oficial está publicado: equipo, escudo y usuarios Roblox necesarios para identificar la plantilla,

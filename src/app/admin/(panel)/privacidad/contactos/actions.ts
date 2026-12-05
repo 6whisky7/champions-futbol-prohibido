@@ -10,7 +10,8 @@ export async function changeTeamContact(form: FormData) {
   const e = field("evento"), aid = field("equipo"), authorization = field("authorization");
   const rawSlot = field("slot");
   if (!idPattern.test(e) || !idPattern.test(aid) || !/^\d{1,2}$/.test(rawSlot)) redirect("/admin/privacidad/contactos");
-  const base = "/admin/privacidad/contactos?evento=" + e;
+  const view = field("vista");
+  const base = "/admin/privacidad/contactos?evento=" + e + (["pendientes", "autorizados"].includes(view) ? "&vista=" + view : "");
   const anchor = "#contact-" + aid + "-" + rawSlot;
   const operation = field("operation");
   let saved = false;

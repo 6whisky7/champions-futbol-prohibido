@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   async headers() {
     const headers = [{ key: "Cache-Control", value: "public, max-age=3600" }];
     return [
+      { source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
       { source: "/escudos-mini/:file", headers },
       { source: "/trofeo/:file*", headers },
     ];

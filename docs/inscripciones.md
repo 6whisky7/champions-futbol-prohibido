@@ -33,6 +33,8 @@ El vencimiento se reconoce en consultas públicas y validaciones aunque la limpi
 
 ## Revisión y privacidad
 
+En el paso Jugadores, los enlaces de ayuda junto a Roblox y TikTok abren un recorte de las capturas originales proporcionadas por el organizador. Se resalta el identificador que empieza por `@`. El formulario acepta los identificadores con y sin ese símbolo. La normalización solo se utiliza para comparar y validar. La captura de ejemplo no confirma que la cuenta escrita exista.
+
 La aprobación exige confirmar al capitán desde el perfil de TikTok declarado y marcar revisados los requisitos de toda la plantilla: seguir a `@whiskyzc`, pertenecer a [La Chapizza](https://tiktok.me/group/ZSgLCxnLr/) y tener aceptada la amistad con `SOYWHYSKY` en Roblox. No hay confirmación individual. LIVE, comentarios y tap tap son voluntarios.
 
 TikTok, motivos e historial están en `cfp_private`. Las tablas tienen RLS y carecen de permisos directos para `anon` y `authenticated`. Las funciones administrativas verifican el propietario en la base además de `requireOwner()` en el servidor. No se incorporan claves privilegiadas a la aplicación.

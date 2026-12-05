@@ -1,10 +1,9 @@
 /* Body tokens also cover administrative dialogs rendered through a portal. */
 .analytics { --series-ideas: #16719e; --series-positive: #2559ca; --series-negative: #9a4f22; --series-predictions: #6d36ba; }
-.analytics :is(.analytics-traffic,.analytics-toolbar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.1rem; }
-.analytics-traffic > div { flex: 1 1 26rem; }
-.analytics-traffic h2, .analytics-toolbar h2 { margin-block-end: .25rem; }
+.analytics .analytics-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.1rem; }
+.analytics-toolbar h2 { margin-block-end: .25rem; font-size: clamp(1.75rem, 4vw, 2.45rem); }
 .analytics-toolbar p { color: var(--muted-foreground); }
-.analytics-traffic a { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; }
+.analytics-toolbar a.trophy-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; }
 .analytics-periods { display: flex; flex-wrap: wrap; gap: .35rem; }
 .analytics-periods a { display: inline-grid; place-items: center; min-height: 44px; padding-inline: .68rem; border: 1px solid var(--border); border-radius: .5rem; color: var(--primary); font-weight: 700; }
 .analytics-periods a[aria-current="page"] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
@@ -17,7 +16,7 @@
 .analytics-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
 .analytics-legend li { display: inline-flex; align-items: center; gap: .35rem; font-size: .84rem; }
 .analytics-legend i { display: inline-block; inline-size: .68rem; block-size: .68rem; border-radius: .2rem; }
-.analytics i[data-series="ideas"] { background: var(--series-ideas); }
+.analytics i:is([data-series="ideas"], [data-series="created"]) { background: var(--series-ideas); }
 .analytics i[data-series="positive"] { background: var(--series-positive); }
 .analytics i[data-series="negative"] { background: var(--series-negative); }
 .analytics i[data-series="predictions"] { background: var(--series-predictions); }
@@ -34,6 +33,47 @@
 .analytics-matches li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; padding-block: .6rem; border-block-start: 1px solid var(--border); overflow-wrap: anywhere; }
 .analytics-matches li div { display: grid; min-width: 0; }
 .analytics-matches li span { color: var(--muted-foreground); font-size: .88rem; }
+.traffic-trend { display: grid; gap: .45rem; }
+.traffic-trend figcaption { font-weight: 750; }
+.traffic-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; margin: 0; padding: 0; font-size: .88rem; }
+.traffic-legend li { display: flex; gap: .4rem; align-items: center; }
+.traffic-legend li::before { content: ""; display: block; width: .85rem; height: .2rem; background: var(--primary); }
+.traffic-legend li[data-series="visitors"]::before { background: #16719e; }
+.traffic-trend svg { width: 100%; height: auto; max-height: 15rem; }
+.traffic-trend line { stroke: var(--border); }
+.traffic-trend polyline { stroke: var(--primary); stroke-width: 2.4; stroke-linejoin: round; }
+.traffic-trend circle { fill: var(--primary); }
+.traffic-trend polyline[data-series="visitors"] { stroke: #16719e; stroke-dasharray: 4 5; }
+.traffic-trend circle[data-series="visitors"] { fill: #16719e; }
+.traffic-chart-endpoints { display: flex; justify-content: space-between; font-size: .84rem; color: var(--muted-foreground); }
+.traffic-trend details li { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.traffic-breakdowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.traffic-breakdowns section { display: grid; align-content: start; gap: .7rem; min-width: 0; }
+.traffic-ranking { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.traffic-ranking :is(td,th) { border-block-end: 1px solid var(--border); padding: .5rem .36rem; overflow-wrap: anywhere; }
+.traffic-ranking :is(td,th):first-child { text-align: start; }
+.traffic-ranking :is(td,th):not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+.traffic-rank-bar { display: block; width: 100%; height: .25rem; border-radius: 1rem; overflow: hidden; margin-block-start: .35rem; background: var(--secondary); }
+.traffic-rank-bar span { display: block; height: 100%; background: var(--primary); }
+.analytics-section-nav { display: flex; flex-wrap: wrap; gap: .3rem .6rem; }
+.analytics-section-nav a { display: grid; place-items: center; padding-inline: .4rem; min-height: 44px; color: var(--primary); font-weight: 700; }
+.analytics-section-nav a:hover { text-decoration: underline; }
+.analytics :is(#analytics-traffic,#analytics-community,#analytics-predictions,#analytics-capacity) { scroll-margin-top: 4rem; }
+.analytics-prediction-matches .traffic-rank-bar { flex-basis: 100%; }
+.analytics-prediction-matches .traffic-rank-bar span { background: var(--series-predictions); }
+.capacity-limits > div { display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: space-between; border-block-end: 1px solid var(--border); padding-block: .4rem; }
+.capacity-limits dd, .capacity-gauge strong { font-weight: 800; }
+.capacity-gauge { padding: .65rem .75rem; background: var(--secondary); border-radius: .5rem; }
+.capacity-gauge h4 { margin: 0; }
+.capacity-gauge meter { width: 100%; }
+.capacity-gauge p:last-child { color: var(--muted-foreground); font-size: .87rem; }
+.team-contacts { display: grid; gap: .35rem; }
+.team-contacts h3 { margin: 0; font-size: 1.6rem; }
+.team-contacts details { border-block-start: 1px solid var(--border); overflow-wrap: anywhere; }
+.team-contacts summary, .team-contact-instructions summary { min-height: 44px; padding-block: .55rem; cursor: pointer; color: var(--primary); }
+.team-contacts summary span { margin-inline-start: .6rem; color: var(--muted-foreground); font-size: .88rem; }
+.team-contacts form { padding: .6rem 0 1rem; }
+@media (max-width: 68rem) { .traffic-breakdowns { grid-template-columns: minmax(0, 1fr); } }
 
 body:has(.admin-workspace, .admin-access, .admin-error) {
   color-scheme: light;
