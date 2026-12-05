@@ -14,6 +14,7 @@ import { ProjectedBracket } from "./projected-bracket";
 import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
 import { feedIntervals } from "@/lib/feed-intervals";
+import { UnifiedCalendar } from "./unified-calendar";
 
 const active = (d: CompetitionFeed) => Boolean(d.live?.matches.some((m) => m.control && !m.control.finished_at));
 const tableInterval = (data: CompetitionFeed) => data.league?.state === "closed" ? null : feedIntervals.publicStandings;
@@ -22,7 +23,7 @@ export function CompetitionLive({ eventId, initial, section, event, knockoutResu
   eventId: string; initial: CompetitionFeed; section: string; knockoutResults?: boolean; finished?: boolean; event?: Pick<TournamentEvent, "id" | "name" | "status" | "starts_at">;
 }) {
   const classification = section === "clasificacion";
-  const scope = classification ? "standings" : section === "eliminatorias" || section === "resumen" || knockoutResults ? "bracket" : "competition";
+  const scope = classification ? "standings" : ["calendario", "eliminatorias", "resumen"].includes(section) || knockoutResults ? "bracket" : "competition";
   const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?vista=" + scope, initial,
     classification ? tableInterval : boardInterval, { enabled: !finished, immediate: false });
   const d = sample.data;
@@ -45,8 +46,11 @@ export function CompetitionLive({ eventId, initial, section, event, knockoutResu
     </section>)}
     {section === "clasificacion" && (league && league.table.length ? <LeagueTable data={league} played={played} eventId={eventId} />
       : <section className="public-event-empty"><h2>Clasificación</h2><p>Aquí aparecerán los equipos cuando se aprueben sus solicitudes.</p></section>)}
-        {knockoutResults ? <KnockoutView eventId={eventId} data={knockout} mode="results" /> :
-      (section === "calendario" || section === "resultados") && <LeagueView eventId={eventId} data={league} tab={section === "resultados" ? "results" : "calendar"} />}
+    {section === "calendario" && <UnifiedCalendar eventId={eventId} league={league} knockout={knockout}>
+      <LeagueView eventId={eventId} data={league} tab="calendar" />
+    </UnifiedCalendar>}
+    {section === "resultados" && (knockoutResults ? <KnockoutView eventId={eventId} data={knockout} mode="results" /> :
+      <LeagueView eventId={eventId} data={league} tab="results" />)}
     {offline && section !== "resumen" && <p role="status">Sin actualización · última lectura disponible</p>}
     <DrawResults key={eventId} eventId={eventId} draws={d.draws} baseline={initial.draws} />
   </>;

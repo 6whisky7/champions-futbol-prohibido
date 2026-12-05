@@ -48,7 +48,7 @@ export default async function ReviewRound({ params, searchParams }: {
         <summary>Historial de cierres</summary>
         <ul>{review.history.map((entry) => <li key={entry.at}>{eventDate(entry.at)} · {entry.reason}</li>)}</ul>
       </details>}
-      {!review.pending && !review.closed_at && <ManagementConfirm submit={confirmRound} label="Confirmar cierre de la jornada">
+      {!review.pending && !review.closed_at && <ManagementConfirm submit={confirmRound} label="Confirmar cierre" optionalReason>
         <input type="hidden" name="event" value={id} />
         <input type="hidden" name="round" value={round} />
         <input type="hidden" name="signature" value={review.signature} />

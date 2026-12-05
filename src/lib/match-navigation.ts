@@ -1,6 +1,6 @@
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 type Destination = "calendario" | "resultados" | "clasificacion" | "eliminatorias" | "equipo";
-export type MatchNavigation = { desde?: string; jornada?: string; equipo?: string; ronda?: string; fase?: string };
+export type MatchNavigation = { desde?: string; jornada?: string; equipo?: string; ronda?: string; fase?: string; vista?: string; dia?: string };
 
 export function matchHref(event: string, match: string, from: Destination, context: Omit<MatchNavigation, "desde"> = {}) {
   const params = new URLSearchParams({ desde: from });
@@ -14,12 +14,17 @@ export function matchReturn(event: string, context: MatchNavigation, knockout: b
   const team = context.equipo && uuid.test(context.equipo) ? context.equipo : null;
   if (context.desde === "equipo" && team) return { href: base + "/equipos/" + team, label: "Volver al equipo" };
   const destination = context.desde === "resultados" ? "resultados" : context.desde === "clasificacion" ? "clasificacion"
-    : knockout || context.desde === "eliminatorias" ? "eliminatorias" : "calendario";
+    : context.desde === "calendario" ? "calendario" : knockout || context.desde === "eliminatorias" ? "eliminatorias" : "calendario";
   const fromLeague = destination === "calendario" || (destination === "resultados" && !knockout);
   const round = context.jornada && /^[1-8]$/.test(context.jornada) ? context.jornada : leagueRound;
   if (fromLeague && round) query.set("jornada", round);
   if (fromLeague && team) query.set("equipo", team);
   if (knockout && destination === "resultados") query.set("fase", "eliminatoria");
+  if (knockout && destination === "calendario") query.set("fase", "eliminatoria");
+  if (destination === "calendario" && context.vista && ["fecha", "proximos", "finalizados"].includes(context.vista)) {
+    query.set("vista", context.vista);
+    if (context.vista === "fecha" && context.dia && /^\d{4}-\d{2}-\d{2}$/.test(context.dia)) query.set("dia", context.dia);
+  }
   if (knockout && context.ronda && /^[0-6]$/.test(context.ronda)) query.set("ronda", context.ronda);
   return {
     href: base + "/" + destination + (query.size ? "?" + query.toString() : ""),

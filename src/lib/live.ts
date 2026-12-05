@@ -113,12 +113,14 @@ export function mergeLive(
   if (previous.event.id !== incoming.event.id) return incoming;
   return {
     ...incoming,
+    now: Date.parse(incoming.now) < Date.parse(previous.now) ? previous.now : incoming.now,
     matches: incoming.matches.map((m) => {
       const old = previous.matches.find((x) => x.id === m.id);
       return old &&
         (old.official_revision > m.official_revision ||
           (old.official_revision === m.official_revision &&
-            (old.working?.revision ?? 0) > (m.working?.revision ?? 0)))
+            ((old.working?.revision ?? 0) > (m.working?.revision ?? 0) ||
+              (old.control?.revision ?? 0) > (m.control?.revision ?? 0))))
         ? old
         : m;
     }),

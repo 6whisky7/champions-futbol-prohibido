@@ -1,0 +1,18 @@
+# LIVE y aviso de Kick
+
+En `/admin/live`, selecciona el evento. Si tiene un cronómetro activo, aparece primero. LIVE muestra la última lectura, el marcador, el cronómetro, los controles de goles y pausa, y los accesos que ya existían para OBS e historial. Para iniciar, abre **Preparar alineaciones e iniciar** y confirma cuando estén listas. Los ayudantes conservan su alcance en el marcador de trabajo.
+
+Las acciones de partido utilizan la misma RPC del control individual. Se envían al pulsar el botón y se recuperan con la misma referencia si se pierde la respuesta. Los intervalos aprobados en OPT-01 y la pausa por gol de 20 segundos siguen vigentes. Las fuentes OBS y sus rutas se conservan.
+
+## Autorizar el mecanismo automático
+
+1. Crea o abre la aplicación del canal en Kick Developer y habilita webhooks con la URL pública `https://champions-futbol-prohibido.vercel.app/api/kick/webhook`. [Configuración oficial de Kick](https://docs.kick.com/getting-started/kick-apps-setup.md)
+2. Añade `CFP_KICK_CLIENT_ID` y `CFP_KICK_CLIENT_SECRET` como variables privadas de **Production** en Vercel y vuelve a desplegar. La recepción utiliza también la clave de firma de servidor ya configurada para CFP, con un mensaje separado por propósito. [OAuth de aplicación](https://github.com/KickEngineering/KickDevDocs/blob/main/getting-started/generating-tokens-oauth2-flow.md)
+3. Desde `/admin/kick`, pulsa **Conectar canal de Kick**. CFP busca el ID oficial de `whiskyzc1`, comprueba la suscripción y, si falta, registra exclusivamente `livestream.status.updated` v1. Después consulta el estado actual del canal. [API oficial de Kick](https://api.kick.com/swagger/doc.yaml)
+4. Verifica una apertura y un cierre reales del canal y su última sincronización. Si se pierde una entrega, usa **Comprobar estado en Kick**. Puedes revisar la suscripción o pausar la automatización sin perder acceso al aviso manual.
+
+Cada webhook valida la firma RSA sobre los bytes originales, la fecha, el canal y la versión. Las entregas duplicadas y las de una emisión anterior no alteran el aviso. El estado se comparte entre visitantes y el navegador conserva la caché y el intervalo de lectura ya existentes. Si falta el evento de fin, el aviso automático caduca a las doce horas desde el inicio o se corrige con una consulta desde el panel. El aviso manual dura hasta cuatro horas. [Seguridad de webhooks de Kick](https://github.com/KickEngineering/KickDevDocs/blob/main/events/webhook-security.md)
+
+## Evidencia
+
+`scripts/verify-kick-status.mjs` verifica criptografía, permisos, canal, entregas desordenadas o repetidas, fin, fallo de API, recuperación y emergencia. Las pruebas con datos ficticios de competición usan PostgreSQL real. Los recorridos de navegador e integración de Kick usan Auth y respuestas del proveedor simulados. La autorización y la entrega real dependen de la aplicación oficial del canal.

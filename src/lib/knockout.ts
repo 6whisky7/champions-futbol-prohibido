@@ -26,6 +26,8 @@ export type KnockoutMatch = {
   ag: number | null;
   attempt: number;
   scheduled_at: string | null;
+  schedule_tentative?: boolean;
+  schedule_reprogrammed?: boolean;
   control?: MatchControl | null;
 };
 export type Champion = {
@@ -77,4 +79,10 @@ export function knockoutDate(value: string) {
 export function knockoutRoundName(round: number, final: number) {
   if (round === 0) return "Repesca";
   return ["Final", "Semifinales", "Cuartos de final", "Octavos", "Dieciseisavos"][final - round] ?? "Ronda " + round;
+}
+
+export function knockoutScheduleLabel(match: KnockoutMatch) {
+  return match.scheduled_at
+    ? match.schedule_tentative ? "Horario tentativo" : "Horario confirmado"
+    : "Sin horario";
 }

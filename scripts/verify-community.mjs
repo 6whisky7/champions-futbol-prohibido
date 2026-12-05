@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import { Client, cfg, fixture, owner, rejects, read, act } from "./knockout-fixture.mjs";
+
+assert.match(cfg.database, /^cfp_fases_7_8_/);
+const db = new Client(cfg);
+await db.connect();
+const value = async (sql, args = []) => (await db.query(sql, args)).rows[0]?.v;
+const secret = "communidad-integration-fixture-only-" + randomUUID();
+const hash = (input) => createHmac("sha256", secret).update(input).digest("hex");
+const browser = hash("visitor");
+const note = "Propuestas sin datos personales para un torneo de prueba.";
+function commandArgs(action, body, key = randomUUID(), visitor = browser, network = hash("test-network")) {
+  const issued = Math.floor(Date.now()/1000);
+  const raw = JSON.stringify(body);
+  const proof = hash(["community-v1", action, key, visitor, network, issued, raw].join("\n"));
+  return [action, key, visitor, network, issued, raw, proof];
+}
+const signed = (args) => value("select public.cfp_community_command($1,$2,$3,$4,$5,$6,$7) v",args);
+const send = (...args) => signed(commandArgs(...args));
+const list = (order = "recent") => value("select public.cfp_community_list($1,0) v",[order]);
+const admin = () => value("select public.cfp_community_admin('reports',0) v");
+const moderate = (id,operation,data={}) => db.query("select public.cfp_community_moderate($1,$2,$3)",[id,operation,data]);
+try {
+  await db.query("begin");
+  await db.query("update cfp_private.ingress_config set signing_key=$1",[secret]);
+  await db.query("update cfp_private.community_config set suggestions=false,votes=false,predictions=false");
+  const event = await fixture(db, "quarters", 8);
+  await db.query("set local role anon");
+  assert.equal((await list()).suggestions,false);
+  assert.match((await send("suggest",{ title:"Idea de prueba",body:note,category:"web" })).error,/pausada/);
+  await rejects(db,admin,/permission denied/);
+  await rejects(db,() => db.query("select * from cfp_private.community_ideas"),/permission denied/);
+  const args = commandArgs("suggest", { title:"Una idea útil",body:note,category:"web" });
+  const fake = [...args]; fake[6] = "0".repeat(64);
+  assert.match((await signed(fake)).error,/no autorizada/);
+  await owner(db);
+  await moderate(null,"flags",{ suggestions:true,votes:true,predictions:true });
+  await db.query("set local role anon");
+  const suggestion=await signed(args);
+  assert.equal(suggestion.held,false);
+  assert.deepEqual(await signed(args),suggestion);
+  const risky=await send("suggest",{ title:"Enlace retenido",body:"Abrir https://example.invalid en el navegador",category:"web" });
+  assert.equal(risky.held,true);
+  assert.match((await send("suggest",{ title:"Otro envío",body:note,category:"web" })).error,/límite/);
+  assert.match((await send("suggest",{ title:"Datos privados",body:"Contacto personal name@example.invalid",category:"other" },randomUUID(),hash("other"))).error,/datos privados/);
+  assert.ok(!(await list()).ideas.some((i) => i.id === risky.id));
+  const voteKey=randomUUID(), vote = (direction, key) => send("vote",{ id:suggestion.id,direction },key);
+  assert.deepEqual(await vote(1,voteKey),{positive:1,negative:0});
+  assert.deepEqual(await vote(1,voteKey),{positive:1,negative:0});
+  assert.deepEqual(await vote(-1),{positive:0,negative:1});
+  assert.deepEqual(await vote(-1),{positive:0,negative:1});
+  await db.query("reset role");
+  await db.query("update cfp_private.community_votes set began_at=now()-interval '24 hours 1 minute' where idea=$1",[suggestion.id]);
+  await db.query("set local role anon");
+  assert.deepEqual(await vote(1),{positive:1,negative:1});
+  assert.equal((await list("support")).ideas.find((i) => i.id===suggestion.id).negative,1);
+  assert.deepEqual(await send("report",{ id:suggestion.id,reason:"spam" }),{reported:true});
+  await owner(db);
+  assert.equal((await admin()).ideas.find((i) => i.id===suggestion.id).pending_reports,1);
+  await moderate(suggestion.id,"review");
+  assert.equal((await admin()).ideas.find((i) => i.id===suggestion.id).pending_reports,0);
+  await moderate(suggestion.id,"done");
+  assert.equal((await list("done")).ideas.find((i) => i.id===suggestion.id).state,"done");
+  await moderate(suggestion.id,"hidden");
+  assert.ok(!(await list()).ideas.some((i) => i.id===suggestion.id));
+  await db.query("reset role");
+  await db.query("update cfp_private.community_ideas set expires_at=now()-interval '1 hour' where id=$1",[suggestion.id]);
+  await db.query("select cfp_private.prune_community()");
+  assert.equal((await db.query("select 1 from cfp_private.community_votes where idea=$1",[suggestion.id])).rowCount,0);
+  assert.equal((await db.query("select 1 from cfp_private.community_reports where idea=$1",[suggestion.id])).rowCount,0);
+  await owner(db);
+  await value("select public.cfp_knockout_preview($1) v",[event]);
+  const first=(await read(db,event)).matches[0];
+  const prediction=() => value("select public.cfp_community_prediction($1,$2) v",[event,first.id]);
+  const predict=(side, key) => send("predict",{event,match:first.id,side},key);
+  assert.equal(await prediction(),null);
+  await act(db,event,"confirm");
+  assert.deepEqual(await prediction(),{open:true,home:0,away:0});
+  const historyBefore=(await read(db,event)).matches;
+  const predictionKey=randomUUID();
+  await db.query("set local role anon");
+  assert.deepEqual(await predict("home"),{open:true,home:1,away:0});
+  assert.deepEqual(await predict("away",predictionKey),{open:true,home:0,away:1});
+  assert.deepEqual(await predict("away",predictionKey),{open:true,home:0,away:1});
+  const notices=await value("select public.cfp_community_notices() v");
+  assert.equal(notices.filter((n) => n.href === "/eventos/"+event+"/eliminatorias").length,1);
+  await owner(db);
+  assert.deepEqual((await read(db,event)).matches,historyBefore);
+  await db.query("select public.cfp_control_match($1,$2,'start',0,gen_random_uuid())",[event,first.id]);
+  assert.deepEqual(await prediction(),{open:false,home:0,away:1});
+  assert.equal((await predict("home")).closed,true);
+  await db.query("rollback");
+  console.log("PASS Comunidad: permisos, firma, spam, privacidad, 24 h, reintentos, estados, reportes, caducidad, pronósticos y avisos.");
+
+  await db.query("begin");
+  await db.query("update cfp_private.ingress_config set signing_key=$1",[secret]);
+  const concurrentEvent = await fixture(db, "quarters", 8);
+  await owner(db);
+  await moderate(null,"flags",{suggestions:true,votes:true,predictions:true});
+  await value("select public.cfp_knockout_preview($1) v",[concurrentEvent]);
+  const concurrentMatch = (await read(db,concurrentEvent)).matches[0].id;
+  await act(db,concurrentEvent,"confirm");
+  await db.query("commit");
+  const other = new Client(cfg);
+  await other.connect();
+  try {
+    const duplicate=commandArgs("suggest",{ title:"Un envío simultáneo",body:note,category:"games" });
+    const [left,right] = await Promise.all([signed(duplicate),other.query(
+      "select public.cfp_community_command($1,$2,$3,$4,$5,$6,$7) v",duplicate,
+    ).then((q)=>q.rows[0].v)]);
+    assert.ok(left.id);
+    assert.deepEqual(left,right);
+    const pick=commandArgs("predict",{event:concurrentEvent,match:concurrentMatch,side:"home"});
+    const choose = async () => (await other.query("select public.cfp_community_command($1,$2,$3,$4,$5,$6,$7) v",pick)).rows[0].v;
+    await db.query("begin");
+    await owner(db);
+    await db.query("select public.cfp_control_match($1,$2,'start',0,gen_random_uuid())",[concurrentEvent,concurrentMatch]);
+    assert.equal((await choose()).retry,true);
+    await db.query("commit");
+    assert.equal((await choose()).closed,true);
+    assert.equal((await value("select public.cfp_community_prediction($1,$2) v",[concurrentEvent,concurrentMatch])).home,0);
+    console.log("PASS dos conexiones: un solo envío simultáneo y predicción rechazada durante y después del inicio oficial.");
+  } finally { await other.end(); }
+} finally {
+  await db.query("rollback");
+  await db.end();
+}
