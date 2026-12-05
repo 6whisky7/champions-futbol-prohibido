@@ -11,7 +11,7 @@ export function EventStatus({ status, registrationOpen }: {
 }
 
 const sections = [
-  ["resumen", "Resumen"], ["calendario", "Calendario"], ["resultados", "Resultados"],
+  ["equipos", "Equipos"], ["resumen", "Resumen"], ["calendario", "Calendario"], ["resultados", "Resultados"],
   ["clasificacion", "Clasificación"], ["eliminatorias", "Eliminatorias"],
 ];
 

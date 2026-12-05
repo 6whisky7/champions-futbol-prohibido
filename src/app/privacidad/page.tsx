@@ -48,9 +48,8 @@ export default async function Privacy() {
           <p>
             Si un evento oficial está publicado: equipo, escudo y usuarios Roblox necesarios para identificar la plantilla,
             estado público de la solicitud, calendario, resultados,
-            clasificación e historial del campeón. Los datos de TikTok,
-            solicitudes privadas, notas, motivos y controles de revisión no se
-            publican. Los marcadores de trabajo se identifican como
+            clasificación e historial del campeón. Las solicitudes, notas,
+            motivos y controles de revisión son privados. Los marcadores de trabajo se identifican como
             provisionales. Un evento de prueba nunca aparece en las vistas
             públicas. Los clips solo aparecen como enlaces si el organizador
             elige publicarlos; el vídeo se abre en la plataforma externa.
@@ -58,11 +57,17 @@ export default async function Privacy() {
           <h2>Qué queda privado</h2>
           <p>
             TikTok y número opcional de los integrantes, notas, motivos e historial de revisión.
+            En Equipos solo se enlazan perfiles de titulares con autorización individual verificada.
             El acceso a estos datos está reservado al propietario. Un ayudante
             necesita una cuenta verificada y una asignación expresa por evento;
             solo puede editar su marcador de trabajo. Su correo y el historial
             de permisos no se publican.
           </p>
+        </section>
+        <section id="contacto-equipos">
+          <h2>Contacto opcional en Equipos</h2>
+          <p>Si eres titular y deseas mostrar tu enlace, contacta al organizador desde la cuenta de TikTok que registraste. Indica tu equipo y edición, y confirma que autorizas publicar ese perfil en la pestaña Equipos. Para menores, el organizador debe verificar también la autorización de su responsable legal por un medio privado. La declaración del capitán no sustituye la confirmación individual.</p>
+          <p>El enlace es opcional y puedes pedir que lo retiren. La autorización se guarda con una fecha y una referencia privada. Tu decisión no afecta la inscripción ni el resultado deportivo.</p>
         </section>
         <section>
           <h2>Corrección o retirada</h2>

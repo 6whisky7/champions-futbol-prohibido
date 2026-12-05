@@ -1248,11 +1248,8 @@ div[id] {
 .public-event-empty { padding: clamp(18px, 3.5vw, 26px); border: 1px solid #355373; border-radius: 12px; background: var(--surface); }
 .public-event-empty h2 { margin: 0 0 4px; }
 .public-event-empty p { margin: 0; color: var(--muted-foreground); }
-.public-event-teams, .public-event-tools { margin-block: 16px; }
-.public-event-teams > summary, .public-event-tools > summary { cursor: pointer; min-height: 44px; padding: 9px 0; color: var(--primary); }
-.public-event-teams ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 8px; list-style: none; padding: 0; }
-.public-event-teams li { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; align-items: center; padding: 8px; background: var(--surface); border-radius: 8px; }
-.public-event-teams li > span:last-child { font-size: .8rem; color: var(--muted-foreground); }
+.public-event-tools { margin-block: 16px; }
+.public-event-tools > summary { cursor: pointer; min-height: 44px; padding: 9px 0; color: var(--primary); }
 .public-event-tools > a { display: inline-flex; min-height: 44px; align-items: center; margin-inline-end: 16px; }
 .public-registration { margin-block: 24px; scroll-margin-top: 110px; }
 .public-registration h2 { font-size: clamp(1.9rem, 4vw, 2.5rem); margin: 0 0 8px; }

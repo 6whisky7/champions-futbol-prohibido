@@ -1,45 +1,64 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Plus, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { useCommunityCommand } from "./use-community-command";
 import { ideasCategories, ideaSorts, ideaStates, reportReasons, type CommunityList, type Idea } from "@/lib/whisky-community";
 
-function SuggestIdea() {
+const emptyIdea = { title: "", body: "", category: "" };
+
+function SuggestIdea({ onPublished }: { onPublished: (held: boolean) => void }) {
   const { busy, send } = useCommunityCommand();
-  const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(emptyIdea);
+  const [error, setError] = useState("");
+  const category = useRef<HTMLSelectElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fields = new FormData(form);
-    const result = await send<{ held: boolean }>("suggest", {
-      title: String(fields.get("title")), body: String(fields.get("body")), category: String(fields.get("category")),
-    });
+    setError("");
+    const result = await send<{ held: boolean }>("suggest", draft);
     if (!result) return;
     if (!result.ok) {
-      setNotice({ text: result.message, error: true });
+      setError(result.message);
       return;
     }
-    form.reset();
-    setNotice({ text: result.value.held ? "Recibimos tu propuesta. Se publicará si supera la revisión."
-      : "Propuesta publicada. Ya está en votación. El listado puede tardar unos segundos en actualizarse." });
+    setDraft(emptyIdea);
+    setOpen(false);
+    onPublished(result.value.held);
   }
-  return <section className="community-card">
-    <h2>Propón una idea</h2>
-    <p>Escribe una propuesta sin enlaces ni datos personales. Las ideas se retiran después de 90 días.</p>
-    <form className="event-form" onSubmit={(e) => void submit(e)}>
-      <label>Categoría <select name="category" required defaultValue="">
-        <option value="" disabled>Elige una categoría</option>
-        {Object.entries(ideasCategories).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select></label>
-      <label>Título <input name="title" required minLength={5} maxLength={80} /></label>
-      <label>Propuesta <textarea name="body" required minLength={15} maxLength={500} rows={4} /></label>
-      <Link href="/privacidad#comunidad-privacidad" prefetch={false}>Privacidad de Comunidad</Link>
-      <button className="action-link" disabled={busy} type="submit">{busy ? "Enviando…" : "Publicar idea"}</button>
-      {notice && <p className="save-status" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
-    </form>
-  </section>;
+  return <Dialog open={open} onOpenChange={value => { if (!busy) { setError(""); setOpen(value); } }}>
+    <DialogTrigger render={<Button ref={trigger} className="action-link" type="button" />}>
+      <Plus data-icon="inline-start" aria-hidden="true" /> ¿Tienes una idea? Propónla
+    </DialogTrigger>
+    <DialogContent className="community-suggestion-dialog" showCloseButton={false} initialFocus={category} finalFocus={trigger}>
+      <DialogHeader>
+        <DialogTitle>Propón una idea</DialogTitle>
+        <DialogDescription>Escribe sin enlaces ni datos personales. Las ideas se retiran después de 90 días.</DialogDescription>
+      </DialogHeader>
+      <form className="event-form" onSubmit={(e) => void submit(e)}>
+        <label>Categoría <select ref={category} name="category" required value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })}>
+          <option value="" disabled>Elige una categoría</option>
+          {Object.entries(ideasCategories).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+        <label>Título <input name="title" required minLength={5} maxLength={80} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+        <div className="community-proposal-field">
+          <label htmlFor="community-idea-body">Propuesta</label>
+          <textarea id="community-idea-body" name="body" required minLength={15} maxLength={500} rows={4} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} />
+        </div>
+        <Link href="/privacidad#comunidad-privacidad" prefetch={false}>Privacidad de Comunidad</Link>
+        {error && <p className="save-status" role="alert">{error}</p>}
+        <div className="community-dialog-actions">
+          <DialogClose render={<Button variant="outline" type="button" disabled={busy} />}>Cancelar</DialogClose>
+          <Button className="action-link" disabled={busy} type="submit">{busy ? "Enviando…" : "Publicar idea"}</Button>
+        </div>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
 
 function IdeaCard({ idea, voting }: { idea: Idea; voting: boolean }) {
@@ -72,14 +91,15 @@ function IdeaCard({ idea, voting }: { idea: Idea; voting: boolean }) {
       <Badge variant="outline" data-tone={idea.state === "done" ? "positive" : "neutral"}>{ideaStates[idea.state]}</Badge></div>
     <h3>{idea.title}</h3>
     <p className="idea-body">{idea.body}</p>
-    <p className="community-meta">{total} {total === 1 ? "voto emitido" : "votos emitidos"}
-      {total > 0 && <span> · {Math.round(100 * counts.positive / total)} % de apoyo</span>}</p>
-    {voting && idea.state === "voting" ? <div className="guided-actions" role="group" aria-label={"Votar en " + idea.title}>
-      <button className="trophy-button" type="button" disabled={busy} aria-pressed={choice === 1}
-        onClick={() => void vote(1)}>A favor · {counts.positive}</button>
-      <button className="trophy-button" type="button" disabled={busy} aria-pressed={choice === -1}
-        onClick={() => void vote(-1)}>En contra · {counts.negative}</button>
-    </div> : <p>{counts.positive} a favor · {counts.negative} en contra</p>}
+    <div className="community-idea-result">
+      <p>{total ? Math.round(100 * counts.positive / total) + " % de apoyo" : "Sin votos todavía"}</p>
+      {voting && idea.state === "voting" ? <div className="guided-actions" role="group" aria-label={"Votar en " + idea.title}>
+        <button className="community-vote" type="button" disabled={busy} aria-pressed={choice === 1}
+          onClick={() => void vote(1)}><ThumbsUp size={17} aria-hidden="true" /> A favor · {counts.positive}</button>
+        <button className="community-vote" type="button" disabled={busy} aria-pressed={choice === -1}
+          onClick={() => void vote(-1)}><ThumbsDown size={17} aria-hidden="true" /> En contra · {counts.negative}</button>
+      </div> : <p>{counts.positive} a favor · {counts.negative} en contra</p>}
+    </div>
     {!reported && <details className="community-report">
       <summary>Reportar</summary>
       <form className="event-form" onSubmit={(e) => void report(e)}>
@@ -100,6 +120,7 @@ export function CommunityBoard() {
   const [problem, setProblem] = useState("");
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
+  const [submission, setSubmission] = useState("");
   useEffect(() => {
     const request = new AbortController();
     fetch("/api/comunidad?" + new URLSearchParams({ orden: filters.sort, pagina: String(filters.page) }), { signal: request.signal })
@@ -116,22 +137,27 @@ export function CommunityBoard() {
     setLoading(true);
     setFilters({ sort, page });
   }
-  return <div className="community-columns">
-    <div>{data?.suggestions ? <SuggestIdea /> : data && <section className="community-card">
-      <h2>Propuestas de la comunidad</h2><p>El envío de nuevas ideas está pausado.</p>
-    </section>}</div>
-    <section className="community-feed" aria-busy={loading} aria-labelledby="community-feed-heading">
+  return <section className="community-feed" aria-labelledby="community-feed-heading">
       <div className="community-feed-heading">
-        <h2 id="community-feed-heading">Ideas</h2>
-        <label>Ordenar <select value={filters.sort} onChange={(e) => move(e.target.value, 0)}>
+        <div><h2 id="community-feed-heading">Ideas de la comunidad</h2>
+        {data && !loading && !problem && <p>{data.ideas.length} {data.ideas.length === 1 ? "propuesta" : "propuestas"} en esta página</p>}</div>
+        <div className="community-feed-controls"><label>Ordenar <select value={filters.sort} onChange={(e) => move(e.target.value, 0)}>
           {Object.entries(ideaSorts).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
+        {data?.suggestions && <SuggestIdea onPublished={held => {
+          setSubmission(held ? "Recibimos tu propuesta. Se publicará si supera la revisión."
+            : "Propuesta publicada. El listado puede tardar unos segundos en actualizarse.");
+          if (!held) move("recent", 0);
+        }} />}</div>
       </div>
+      {data && !data.suggestions && <p>El envío de nuevas ideas está pausado.</p>}
+      {submission && <p className="save-status" role="status">{submission}</p>}
       {data?.votes && <p className="admin-note">Puedes cambiar de opinión durante 24 h. Después puedes volver a votar, hasta cinco veces por idea.</p>}
+      <div className="community-feed-results" aria-busy={loading}>
       {loading ? <p role="status">Consultando propuestas…</p> : problem ? <div role="alert">
         <p>{problem}</p><button className="trophy-button" type="button" onClick={() => { setLoading(true); setRetry(retry + 1); }}>Reintentar</button>
       </div> : data && <>
-        {data.ideas.length ? data.ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} voting={data.votes} />)
+        {data.ideas.length ? <div className="community-idea-grid">{data.ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} voting={data.votes} />)}</div>
           : <p className="community-card">{filters.sort === "done" ? "Todavía no hay ideas realizadas." : "Todavía no hay propuestas en esta vista."}</p>}
         {(filters.page > 0 || data.more) && <nav className="guided-actions" aria-label="Páginas de ideas">
           <button className="trophy-button" type="button" disabled={filters.page === 0} onClick={() => move(filters.sort, filters.page - 1)}>Anterior</button>
@@ -139,6 +165,6 @@ export function CommunityBoard() {
           <button className="trophy-button" type="button" disabled={!data.more || filters.page >= 49} onClick={() => move(filters.sort, filters.page + 1)}>Siguiente</button>
         </nav>}
       </>}
-    </section>
-  </div>;
+      </div>
+    </section>;
 }

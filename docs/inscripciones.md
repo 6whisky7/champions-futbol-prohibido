@@ -39,6 +39,14 @@ TikTok, motivos e historial están en `cfp_private`. Las tablas tienen RLS y car
 
 `cfp_public_teams()` construye una proyección explícita: nombre, escudo, número, estado, capitán y Roblox. No devuelve TikTok, clave de reintento, notas ni historial. Los borradores no aparecen. Las correcciones conservan instantáneas privadas antes/después y el historial registra fecha, acción, motivo y actor.
 
+### Contacto público opcional
+
+En **Privacidad → Contactos públicos de Equipos** el propietario puede registrar y retirar autorizaciones por integrante y edición. Antes de registrar, recibe una confirmación individual desde el perfil exacto de TikTok vinculado al titular. Para un menor, verifica también la representación y autorización de su responsable por un canal privado. Si falta un respaldo verificable o hay dudas sobre la representación, no registres el contacto. La comprobación de la evidencia es humana. CFP exige la coincidencia de cuenta, fecha, referencia privada, declaración de revisión y una segunda referencia en el caso de menores.
+
+Invitación para inscripciones futuras, también disponible en el [aviso público](/privacidad#contacto-equipos) — «Si quieres que publiquemos un botón para abrir tu perfil de TikTok en esta edición, confírmalo desde ese perfil e indica tu equipo y el evento. Puedes pedir que retiremos el enlace». Pídela por separado al integrante, nunca como requisito para inscribirse o mediante una casilla que el capitán pueda marcar por otros. Guarda un respaldo verificable en custodia privada. Usa en CFP una referencia localizable, sin pegar mensajes, documentos de identidad, fechas de nacimiento, teléfonos ni capturas.
+
+La página Equipos consulta `cfp_public_event_rosters()` en bloque. Solo devuelve enlaces para titulares aprobados y vigentes con autorización. Si cambian las cuentas o el integrante pasa a suplente, el enlace deja de mostrarse. La retirada o el cambio de identidad no altera la plantilla. La anonimización existente elimina también el registro de autorización dentro de CFP. El propietario gestiona la copia externa de la evidencia.
+
 ## Migraciones y comprobación
 
 Solo el proyecto `cvenqmszdmhqaeokzbnz`:

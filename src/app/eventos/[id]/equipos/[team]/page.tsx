@@ -52,7 +52,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     ? current.members.map((member, i) => ({ ...member, captain: String(i) === current.captain }))
     : snapshot?.members ?? [];
   return <><SiteHeader /><main id="contenido" tabIndex={-1} className="management-page page-width">
-    <Link href={"/eventos/" + id}>← Evento</Link>
+    <Link href={"/eventos/" + id + "/equipos"}>← Equipos</Link>
     <div className="team-heading">
       <Image src={getCrest(team.crest).src} alt="" width={144} height={144} />
       <div><h1>{team.name}</h1>

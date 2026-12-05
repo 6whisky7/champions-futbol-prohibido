@@ -8,6 +8,14 @@ import { useServerTime } from "./use-match-feed";
 
 export { clockStates } from "@/lib/live";
 
+const serverReadingTime = new Intl.DateTimeFormat("es-CR", {
+  timeZone: "America/Costa_Rica",
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
 export function MatchState({ state }: { state: string }) {
   return <span className="clock-state" data-state={state === "En juego" || state.startsWith("Tiempo adicional") || state === "En vivo" ? "live" : undefined}>{state}</span>;
 }
@@ -34,7 +42,7 @@ export function MatchClock({ control, now, received, stale = false, snapshot = f
       <span>Restante <strong>{clockDigits(clock.remaining)}</strong></span>
       <span>Reglamentario <strong>{clockDigits(control.duration_ms / 1000)}</strong></span>
     </p>
-    {snapshot && !control.finished_at && <p className="clock-caption">Lectura del servidor · <time dateTime={now}>{new Intl.DateTimeFormat("es-CR", { timeZone: "America/Costa_Rica", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(stamp)}</time> (Costa Rica)</p>}
+    {snapshot && !control.finished_at && <p className="clock-caption">Lectura del servidor · <time dateTime={now}>{serverReadingTime.format(stamp)}</time> (Costa Rica)</p>}
     {control.finish_reason && <p>{control.finish_reason}</p>}
   </div>;
 }
