@@ -179,3 +179,9 @@ form.wizard:is(.wizard) input:not([type=hidden]):not([type=checkbox]):not([type=
   .actions button { flex: 1; }
   .progress ol { column-gap: 10px; }
 }
+.contactDeclaration {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: .625rem;
+  align-items: start;
+}
