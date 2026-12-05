@@ -49,7 +49,11 @@ function validCount(value: unknown): value is number {
 }
 
 async function fetchTraffic(token: string, query: Query, since: string, until: string): Promise<Reading> {
-  const params = new URLSearchParams({ projectId, teamId, since, until, filter: "environment eq 'production'" });
+  // Vercel treats count and daily ranges as inclusive dates, but rounds other groupings to the hour.
+  const end = query === "count" || query === "day" ? until : `${until}T23:59:59Z`;
+  const params = new URLSearchParams({
+    projectId, teamId, since, until: end, filter: "environment eq 'production'",
+  });
   if (query !== "count") {
     params.set("by", query === "route" ? "requestPath" : query);
     params.set("limit", query === "day" ? "30" : query === "route" ? "15" : "8");
