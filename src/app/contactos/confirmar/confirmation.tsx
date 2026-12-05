@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { contactInvitation } from "./actions";
+import styles from "./confirmation.module.css";
 
 export function ContactConfirmation() {
   const [result, setResult] = useState<Awaited<ReturnType<typeof contactInvitation>> | undefined>();
@@ -41,18 +42,19 @@ export function ContactConfirmation() {
   if (result && "done" in result) return <p role="status">La confirmación quedó registrada. Puedes cerrar esta página.</p>;
   if (result && "unavailable" in result) return <p role="alert">No pudimos consultar la invitación. Vuelve a abrir el enlace original en unos minutos.</p>;
   if (!result || !("purpose" in result)) return <p role="status">La invitación no está disponible. Pide al organizador un enlace nuevo.</p>;
-  return <form className="registration-lock" onSubmit={submit}>
+  return <form className={styles.form} onSubmit={submit}>
     <h2>{result.purpose === "captain" ? "Declaración del equipo" : "Publicar mi enlace"}</h2>
     <p><strong>{result.team}</strong> · {result.event} · Roblox: <b translate="no">{result.name}</b></p>
     <p>{result.purpose === "captain"
       ? "Una sola declaración para la plantilla actual. Cada enlace requiere confirmación antes de hacerse público."
       : "Este enlace es personal y solo para mayores de edad. Si eres menor, pide a tu responsable legal que contacte al organizador."}</p>
-    <label htmlFor="invitation-tiktok">Tu usuario de TikTok</label>
-    <input id="invitation-tiktok" required maxLength={25} autoComplete="off" autoCapitalize="none" spellCheck={false}
-      value={account} onChange={e => setAccount(e.target.value)} />
-    <label>
+    <label className={styles.field}>Tu usuario de TikTok
+      <input required maxLength={25} autoComplete="off" autoCapitalize="none" spellCheck={false}
+        value={account} onChange={e => setAccount(e.target.value)} />
+    </label>
+    <label className={styles.choice}>
       <input type="checkbox" required checked={accepted} onChange={e => setAccepted(e.target.checked)} />
-      {result.statement}
+      <span>{result.statement}</span>
     </label>
     {error && <p role="alert">{error}</p>}
     <button type="submit" className="action-link" disabled={pending}>{pending ? "Confirmando…" : "Registrar confirmación"}</button>

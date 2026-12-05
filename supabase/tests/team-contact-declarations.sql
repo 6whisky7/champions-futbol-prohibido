@@ -134,6 +134,12 @@ begin
   perform public.cfp_authorize_team_contact(e,a4,1,'rbx_team4player2','private.4.2',(now() at time zone 'America/Costa_Rica')::date,
     'evidence-verified-account','guardian','evidence-legal-guardian');
   if public.cfp_public_event_rosters(e)::text !~ 'private[.]4[.]2' then raise exception 'No publicó el caso respaldado'; end if;
+  if public.cfp_issue_contact_links(e,a3,'adult',array[0])::text ~ 'private[.]3[.]1'
+     or public.cfp_clear_contact_hold(e,a3,0,'private.3.2')
+     or not public.cfp_clear_contact_hold(e,a3,0,'@private.3.1')
+     or public.cfp_issue_contact_links(e,a3,'adult')::text !~ 'private[.]3[.]1'
+     or public.cfp_public_event_rosters(e)::text ~ 'private[.]3[.]1'
+     then raise exception 'La revisión no respetó la identidad o publicó al levantarse'; end if;
   reset role;
 
   update cfp_private.applications a set payload=jsonb_set(a.payload,'{captain}','"1"') where id=a4;

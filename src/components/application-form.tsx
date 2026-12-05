@@ -359,10 +359,10 @@ export function ApplicationForm({
       </section>}
       {review && !onSave && privacyVersion && <fieldset className="registration-lock">
         <legend>Autorización de contacto del equipo</legend>
-        <label>
+        <label className={styles.contactDeclaration}>
           <input type="checkbox" checked={contactAccepted} disabled={busy || uncertain}
             aria-describedby="team-contact-explanation" onChange={e => setContactAccepted(e.target.checked)} />
-          {teamContactStatement}
+          <span>{teamContactStatement}</span>
         </label>
         <p id="team-contact-explanation">Es opcional. Solo se podrán mostrar enlaces confirmados del capitán y los titulares. Cada integrante puede pedir que retiren su enlace.</p>
       </fieldset>}

@@ -32,8 +32,7 @@ export default async function AdminTeamContacts({ searchParams }: {
   return <div className="admin-stack">
     <p><Link href="/admin/privacidad">← Privacidad</Link></p>
     <section className="admin-card admin-stack">
-      <h2>Contactos públicos de Equipos</h2>
-      <p>{event.name} · {teams.length} {teams.length === 1 ? "equipo aprobado" : "equipos aprobados"}</p>
+      <p><strong>{teams.length} {teams.length === 1 ? "equipo aprobado" : "equipos aprobados"}</strong></p>
       <p>Gestiona la declaración por equipo. Cada titular adulto puede confirmar su enlace sin cuenta ni ficha administrativa.</p>
       <Link href="/privacidad#contacto-equipos">Consultar el aviso de contacto</Link>
       {estado === "activo" && <p role="status">Autorización con representante legal registrada.</p>}

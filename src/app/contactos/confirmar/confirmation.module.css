@@ -1,0 +1,85 @@
+.page {
+  min-height: 100svh;
+  background: #f3f6fc;
+  color: #101d36;
+  padding: clamp(2rem, 5vw, 4rem) 1rem;
+}
+
+.page > div {
+  max-width: 42rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.page h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.08;
+}
+
+.page a {
+  color: #174c9b;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #b7c4d7;
+  border-radius: .875rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.form h2 {
+  font-size: 1.45rem;
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  gap: .375rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #6b7b93;
+  border-radius: .5rem;
+  padding: .5rem .75rem;
+  font-weight: 400;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: .625rem;
+  align-items: start;
+}
+
+.choice input {
+  margin-top: .23em;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: #164caa;
+}
+
+.form input:focus-visible {
+  outline: 2px solid #164caa;
+  outline-offset: 3px;
+}
+
+.form button {
+  justify-self: start;
+  min-height: 2.75rem;
+  background: #164caa;
+  color: #fff;
+}
+
+.form [role="alert"] {
+  color: #a0202b;
+}
