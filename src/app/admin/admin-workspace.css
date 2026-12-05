@@ -16,7 +16,7 @@
 .analytics-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
 .analytics-legend li { display: inline-flex; align-items: center; gap: .35rem; font-size: .84rem; }
 .analytics-legend i { display: inline-block; inline-size: .68rem; block-size: .68rem; border-radius: .2rem; }
-.analytics i[data-series="ideas"] { background: var(--series-ideas); }
+.analytics i:is([data-series="ideas"], [data-series="created"]) { background: var(--series-ideas); }
 .analytics i[data-series="positive"] { background: var(--series-positive); }
 .analytics i[data-series="negative"] { background: var(--series-negative); }
 .analytics i[data-series="predictions"] { background: var(--series-predictions); }
@@ -55,6 +55,18 @@
 .traffic-ranking :is(td,th):not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
 .traffic-rank-bar { display: block; width: 100%; height: .25rem; border-radius: 1rem; overflow: hidden; margin-block-start: .35rem; background: var(--secondary); }
 .traffic-rank-bar span { display: block; height: 100%; background: var(--primary); }
+.analytics-section-nav { display: flex; flex-wrap: wrap; gap: .3rem .6rem; }
+.analytics-section-nav a { display: grid; place-items: center; padding-inline: .4rem; min-height: 44px; color: var(--primary); font-weight: 700; }
+.analytics-section-nav a:hover { text-decoration: underline; }
+.analytics :is(#analytics-traffic,#analytics-community,#analytics-predictions,#analytics-capacity) { scroll-margin-top: 4rem; }
+.analytics-prediction-matches .traffic-rank-bar { flex-basis: 100%; }
+.analytics-prediction-matches .traffic-rank-bar span { background: var(--series-predictions); }
+.capacity-limits > div { display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: space-between; border-block-end: 1px solid var(--border); padding-block: .4rem; }
+.capacity-limits dd, .capacity-gauge strong { font-weight: 800; }
+.capacity-gauge { padding: .65rem .75rem; background: var(--secondary); border-radius: .5rem; }
+.capacity-gauge h4 { margin: 0; }
+.capacity-gauge meter { width: 100%; }
+.capacity-gauge p:last-child { color: var(--muted-foreground); font-size: .87rem; }
 @media (max-width: 68rem) { .traffic-breakdowns { grid-template-columns: minmax(0, 1fr); } }
 
 body:has(.admin-workspace, .admin-access, .admin-error) {
