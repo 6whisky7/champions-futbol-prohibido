@@ -10,6 +10,7 @@ export default async function PrivacyAdminPage() {
     <div className="admin-stack">
       <p className="admin-note">El estado de esta página refleja la configuración guardada en Supabase. Cambiarla no abre inscripciones por sí solo.</p>
       <p><Link href="/privacidad" target="_blank" rel="noreferrer">Revisar el aviso público versión {data.notice_version} →</Link></p>
+      <p><Link href="/admin/privacidad/contactos">Gestionar contactos públicos de Equipos →</Link></p>
       <PrivacyControls status={data} />
     </div>
   );

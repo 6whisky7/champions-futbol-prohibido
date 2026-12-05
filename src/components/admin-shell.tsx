@@ -82,11 +82,13 @@ export function AdminShell({ events, isolatedTest, children }: {
 
   const inMatch = path.startsWith("/admin/partidos/");
   const inRounds = path.endsWith("/jornadas");
-  const currentPath = inMatch || inRounds ? "/admin/calendario" : routeEvent ? "/admin/eventos" : path;
+  const inContacts = path === "/admin/privacidad/contactos";
+  const currentPath = inMatch || inRounds ? "/admin/calendario" : routeEvent ? "/admin/eventos" : inContacts ? "/admin/privacidad" : path;
   const section = links.find((link) => link.path === currentPath);
   const title = path.endsWith("/nuevo") ? "Crear evento"
     : inMatch ? "Control del partido"
     : inRounds ? "Revisión de jornada"
+    : inContacts ? "Contactos de Equipos"
     : path.endsWith("/gestion") ? "Gestión del evento"
     : path.endsWith("/exportar") ? "Exportar ensayo"
     : routeEvent ? "Configuración del evento" : section?.label ?? "Administración";

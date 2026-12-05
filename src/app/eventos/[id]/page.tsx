@@ -5,7 +5,6 @@ import { rosterSettings } from "@/lib/applications";
 import { EventStatus, PublicEventNavigation } from "@/components/public-event-navigation";
 import { competitionPanel } from "@/lib/competition-panel";
 import { CompetitionPanel, TournamentProgress } from "@/components/competition-panel";
-import { TeamIdentity } from "@/components/team-identity";
 import { crests } from "@/lib/crests";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -86,17 +85,6 @@ export default async function PublicEvent({ params, searchParams }: {
             <ApplicationForm eventId={id} initialCrest={initialCrest} privacyVersion={privacyVersion}
               defaultWaiting={free === 0} forceWaiting={free === 0} reserved={reserved} roster={rosterSettings(event.competition_setup)} />
           </section>
-        )}
-        {!!teams.length && (
-          <details className="public-event-teams">
-            <summary>Equipos del evento ({teams.length})</summary>
-            <ul>{teams.map((team) => (
-              <li key={team.id}>
-                <TeamIdentity href={"/eventos/" + id + "/equipos/" + team.id} name={team.name} crest={team.crest} />
-                <span>{team.state === "approved" ? "Aprobado" : "Pendiente"}</span>
-              </li>
-            ))}</ul>
-          </details>
         )}
       </main>
       <SiteFooter />

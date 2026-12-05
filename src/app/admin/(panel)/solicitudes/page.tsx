@@ -2,6 +2,7 @@ import { SelectAdminEvent } from "@/components/select-admin-event";
 import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
 import { ApplicationManager } from "@/components/application-manager";
 import { rosterSettings, type Application } from "@/lib/applications";
+import Link from "next/link";
 export const dynamic = "force-dynamic";
 export default async function Applications({
   searchParams,
@@ -23,6 +24,7 @@ export default async function Applications({
   if (result.error || league.error) throw new Error("No se pudieron cargar las solicitudes.");
   return (
     <div className="admin-requests">
+      {vista === "approved" && <p><Link href={"/admin/privacidad/contactos?evento=" + event.id}>Gestionar contactos públicos de los titulares</Link></p>}
       <ApplicationManager
         initialFilter={vista ?? "pending"}
         initialSelected={solicitud}
