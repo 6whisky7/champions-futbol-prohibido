@@ -5,7 +5,7 @@ import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import {
   LayoutDashboard, CalendarDays, Inbox, FolderOpen, Goal, ListOrdered, GitFork,
-  Bell, ExternalLink, LogOut, Menu, X, Plus, Radio, ShieldCheck, MessagesSquare,
+  Bell, ExternalLink, LogOut, Menu, X, Plus, Radio, ShieldCheck, MessagesSquare, ChartNoAxesCombined,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./brand";
@@ -31,6 +31,7 @@ const groups = [
     { label: "LIVE", path: "/admin/live", icon: Radio },
     { label: "Aviso de Kick", path: "/admin/kick", icon: Bell },
     { label: "Comunidad", path: "/admin/comunidad", icon: MessagesSquare },
+    { label: "Analítica", path: "/admin/analitica", icon: ChartNoAxesCombined },
     { label: "Privacidad", path: "/admin/privacidad", icon: ShieldCheck },
   ] },
 ];
