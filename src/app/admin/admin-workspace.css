@@ -67,6 +67,12 @@
 .capacity-gauge h4 { margin: 0; }
 .capacity-gauge meter { width: 100%; }
 .capacity-gauge p:last-child { color: var(--muted-foreground); font-size: .87rem; }
+.team-contacts { display: grid; gap: .35rem; }
+.team-contacts h3 { margin: 0; font-size: 1.6rem; }
+.team-contacts details { border-block-start: 1px solid var(--border); overflow-wrap: anywhere; }
+.team-contacts summary, .team-contact-instructions summary { min-height: 44px; padding-block: .55rem; cursor: pointer; color: var(--primary); }
+.team-contacts summary span { margin-inline-start: .6rem; color: var(--muted-foreground); font-size: .88rem; }
+.team-contacts form { padding: .6rem 0 1rem; }
 @media (max-width: 68rem) { .traffic-breakdowns { grid-template-columns: minmax(0, 1fr); } }
 
 body:has(.admin-workspace, .admin-access, .admin-error) {
