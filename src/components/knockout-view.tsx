@@ -17,6 +17,7 @@ import { type Knockout, knockoutLabels, knockoutDate, knockoutRoundName, knockou
 import { knockoutAction } from "@/app/admin/knockout-actions";
 import { ChampionPresentation } from "./champion";
 import { CompetitionAuditChanges } from "@/components/competition-audit-changes";
+import type { EventBounds } from "@/lib/round-planning";
 import { KnockoutSchedule } from "./knockout-schedule";
 export function KnockoutView({
   eventId,
@@ -33,7 +34,7 @@ export function KnockoutView({
   mode?: string;
   format?: string;
   initialMatch?: string;
-  schedule?: { duration: number; setup: number; interval: number };
+  schedule?: EventBounds & { duration: number; setup: number; interval: number };
 }) {
   const params = useSearchParams();
   const initialRound = params.get("ronda");
@@ -279,7 +280,7 @@ export function KnockoutView({
           )}
         </div>
       )}
-      {admin && <KnockoutSchedule key={eventId + ":" + currentRound} eventId={eventId} data={data} round={currentRound}
+      {admin && <KnockoutSchedule bounds={schedule} key={eventId + ":" + currentRound} eventId={eventId} data={data} round={currentRound}
         duration={schedule ? schedule.duration + schedule.setup : undefined} interval={schedule?.interval} />}
       {admin && (winner || data.state === "finished") && <section
         className="closure-review ko-final-review"
@@ -428,7 +429,7 @@ export function KnockoutView({
                 </Button>
               </form>
               </details>
-              <KnockoutSchedule key={selectedMatch.id} eventId={eventId} data={data} round={selectedMatch.round} matchId={selectedMatch.id}
+              <KnockoutSchedule bounds={schedule} key={selectedMatch.id} eventId={eventId} data={data} round={selectedMatch.round} matchId={selectedMatch.id}
                 duration={schedule ? schedule.duration + schedule.setup : undefined} interval={schedule?.interval} />
             </>
           )}

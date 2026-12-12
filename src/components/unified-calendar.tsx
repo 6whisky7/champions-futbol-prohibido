@@ -111,7 +111,7 @@ export function UnifiedCalendar({ eventId, league, knockout, admin = false, cont
           {allRoundDone && round === final && useKnockout.matches.some((m) => m.round === final && m.winner) &&
             <Link className="action-link" href={bracketLink(final) + "#ko-final"}>Revisar campeón</Link>}
         </div>}
-        {admin && <KnockoutSchedule key={eventId + ":" + round} eventId={eventId} data={useKnockout} round={round}
+        {admin && <KnockoutSchedule bounds={schedule ?? undefined} key={eventId + ":" + round} eventId={eventId} data={useKnockout} round={round}
           duration={schedule ? schedule.duration + schedule.setup : undefined} interval={schedule?.interval} />}
       </section>}
       {list.length === 0 && <p className="public-event-empty">No hay partidos en esta vista.</p>}

@@ -4,11 +4,13 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { saveKnockoutSchedule, type KnockoutScheduleDraft } from "@/app/admin/knockout-schedule-action";
 import { costaRicaInstant } from "@/lib/event-setup";
-import { localDate } from "@/lib/events";
+import Link from "next/link";
+import { outsideEvent, type EventBounds } from "@/lib/round-planning";
+import { eventDate, localDate } from "@/lib/events";
 import { knockoutDate, type Knockout } from "@/lib/knockout";
 
 type ScheduleProps = {
-  eventId: string; data: Knockout; round: number; matchId?: string; duration?: number; interval?: number;
+  eventId: string; data: Knockout; round: number; bounds?: EventBounds; matchId?: string; duration?: number; interval?: number;
 };
 
 export function KnockoutSchedule(props: ScheduleProps) {
@@ -16,7 +18,7 @@ export function KnockoutSchedule(props: ScheduleProps) {
   return <ScheduleEditor key={session} {...props} reset={() => setSession((value) => value + 1)} />;
 }
 
-function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval = 15, reset }: ScheduleProps & { reset: () => void }) {
+function ScheduleEditor({ eventId, data, round, bounds, matchId, duration = 5, interval = 15, reset }: ScheduleProps & { reset: () => void }) {
   const router = useRouter();
   const matches = data.matches.filter((m) => m.round === round && (!matchId || m.id === matchId) &&
     !m.winner && !m.control && ["pending", "postponed", "replay"].includes(m.kind));
@@ -68,6 +70,10 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
       }
       const tentative = Boolean(date && (draft.tentative || !match.home || !match.away));
       if (date !== match.scheduled_at || tentative !== Boolean(match.scheduled_at && match.schedule_tentative)) {
+        if (date && bounds && outsideEvent(date, bounds)) {
+          setMessage(label(draft.id) + " queda fuera de las fechas del evento. Cambia la hora o revisa los límites antes de guardar.");
+          return;
+        }
         changes.push({ id: match.id, date, tentative });
       }
     }
@@ -127,6 +133,10 @@ function ScheduleEditor({ eventId, data, round, matchId, duration = 5, interval 
     <summary>{matchId ? "Programar este partido" : "Programar horarios de la ronda"}</summary>
     <div className="admin-surface">
       <h4 ref={editHeading} tabIndex={-1}>Horarios en Costa Rica (UTC−6)</h4>
+      {bounds?.starts && <p>Inicios permitidos desde {eventDate(bounds.starts)}
+        {bounds.ends ? " hasta " + eventDate(bounds.ends) : ", sin fecha final"}.{" "}
+        <Link href={"/admin/eventos/" + eventId} target="_blank" rel="noopener">Revisar fechas del evento (otra pestaña)</Link>
+      </p>}
       <p><strong>Horario provisional.</strong> Fecha y hora previstas, todavía pueden cambiar.</p>
       <p><strong>Horario confirmado.</strong> Fecha y hora oficialmente programadas.</p>
       {message && <p role={saved ? "status" : "alert"}>{message}</p>}
