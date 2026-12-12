@@ -6,7 +6,7 @@ import { saveKnockoutSchedule, type KnockoutScheduleDraft } from "@/app/admin/kn
 import { costaRicaInstant } from "@/lib/event-setup";
 import Link from "next/link";
 import { outsideEvent, type EventBounds } from "@/lib/round-planning";
-import { eventDate, localDate } from "@/lib/events";
+import { localDate } from "@/lib/events";
 import { knockoutDate, type Knockout } from "@/lib/knockout";
 
 type ScheduleProps = {
@@ -133,8 +133,8 @@ function ScheduleEditor({ eventId, data, round, bounds, matchId, duration = 5, i
     <summary>{matchId ? "Programar este partido" : "Programar horarios de la ronda"}</summary>
     <div className="admin-surface">
       <h4 ref={editHeading} tabIndex={-1}>Horarios en Costa Rica (UTC−6)</h4>
-      {bounds?.starts && <p>Inicios permitidos desde {eventDate(bounds.starts)}
-        {bounds.ends ? " hasta " + eventDate(bounds.ends) : ", sin fecha final"}{" "}
+      {bounds?.starts && <p>Inicios permitidos desde {localDate(bounds.starts).replace("T", " ")}
+        {bounds.ends ? " hasta " + localDate(bounds.ends).replace("T", " ") : ", sin fecha final"}{" "}
         <Link href={"/admin/eventos/" + eventId} target="_blank" rel="noopener">Revisar fechas del evento (otra pestaña)</Link>
       </p>}
       <p><strong>Horario provisional.</strong> Fecha y hora previstas, todavía pueden cambiar.</p>
