@@ -284,3 +284,9 @@
 .knockout-schedule summary { min-height: 44px; align-content: center; }
 .knockout-schedule fieldset, .knockout-schedule input { min-width: 0; max-width: 100%; }
 .knockout-schedule :is(legend, li) { overflow-wrap: anywhere; }
+.knockout-schedule :is(label, select, button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.knockout-schedule .schedule-sequence { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 480px) {
+  .knockout-schedule :is(.admin-surface, .schedule-sequence) { padding-inline: 6px; }
+  .knockout-schedule input { padding-inline: 3px; }
+}

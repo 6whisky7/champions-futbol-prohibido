@@ -21,7 +21,7 @@ try {
   assert.ok(deadline);
   await page.evaluate(at => {
     Date.now = () => at;
-    document.dispatchEvent(new Event("visibilitychange"));
+    document.dispatchEvent(new window.Event("visibilitychange"));
     window.ticks = 0;
   }, Date.parse(deadline) + 1000);
   await page.getByText(/Hora prevista alcanzada/).first().waitFor();
