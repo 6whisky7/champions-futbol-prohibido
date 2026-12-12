@@ -79,6 +79,9 @@ export function SyncStatus({
 }
 
 type Props = { card: Card; locked: boolean; send: (x: Change) => void };
+function persistDraft(slot: string, next: Draft) {
+  sessionStorage.setItem(slot, JSON.stringify({ ...next, stamp: Date.now() }));
+}
 export function Prepare({
   card,
   match,
@@ -159,10 +162,7 @@ export function Prepare({
     set(next);
     ask(undefined);
     try {
-      sessionStorage.setItem(
-        slot,
-        JSON.stringify({ ...next, stamp: Date.now() }),
-      );
+      persistDraft(slot, next);
     } catch {
       /* El borrador sigue en memoria. */
     }

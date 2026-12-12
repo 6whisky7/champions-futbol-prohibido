@@ -85,7 +85,7 @@ declare f text:=pg_get_functiondef('public.cfp_save_team_roster(uuid,uuid,uuid,j
 begin
  if strpos(f,needle)=0 then raise exception 'Revisar el contrato de plantillas'; end if;
  execute replace(f,needle,'perform set_config(''cfp.j00_origins'',jsonb_build_object(''team'',aid,''slots'',origins)::text,true); '||needle);
-end $;
+end $$;
 
 create function cfp_private.j00_roster(e uuid, m jsonb) returns jsonb
 language sql stable set search_path='' as $$
@@ -374,4 +374,3 @@ revoke all on function public.cfp_j00_at(uuid,uuid,uuid,bigint,int),public.cfp_j
  public.cfp_j00_command(uuid,uuid,int,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.cfp_j00_at(uuid,uuid,uuid,bigint,int),public.cfp_j00_receipt(uuid,uuid,uuid),
  public.cfp_j00_command(uuid,uuid,int,uuid,jsonb) to authenticated;
-
