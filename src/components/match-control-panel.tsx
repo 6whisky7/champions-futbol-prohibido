@@ -155,7 +155,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         <button className="action-link" type="button" disabled={lock || (confirm === "finish" && !canFinish) || (confirm === "start" && startBlocked)} onClick={() => void submit(confirm)}>{confirm === "start" ? "Confirmar inicio" : "Confirmar resultado"}</button>
       </div>}
     </div>
-    {card&&prep&&lineups?.scope&&<Prepare key={prep} match={match} event={event} scope={lineups.scope} card={card}
+    {card&&prep&&lineups?.scope&&<Prepare lastRead={sample.data.now} key={prep} match={match} event={event} scope={lineups.scope} card={card}
       locked={lock} correction={prep==="correct"} close={()=>prepare(undefined)} send={p=>void operation.submit("start",undefined,p)} />}
     {card?.attempt&&!prep&&<Pitch card={card} countdown={clock?.state==="countdown"} locked={lock}
       fix={()=>prepare("correct")} send={p=>void operation.submit("start",undefined,p)} />}

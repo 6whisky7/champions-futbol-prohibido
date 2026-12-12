@@ -12,8 +12,10 @@ export function MatchLineupCards({ lineups, home, away }: { lineups?: MatchLineu
     <div className="match-lineup-columns">
       {(["home", "away"] as const).map((side) => {
         const members = lineups?.[side] ?? [];
+        const starters = members.filter((m) => lineups?.starters?.[side]?.includes(m.roblox));
         return <div className="match-lineup-team" key={side}>
           <h4>{side === "home" ? "Local" : "Visitante"} · {side === "home" ? home ?? "Por definir" : away ?? "Por definir"}</h4>
+          {starters.length > 0 && <p className="admin-note" style={{ overflowWrap: "anywhere" }}><strong>Iniciaron</strong> · <span translate="no">{starters.map((p) => p.roblox).join(", ")}</span></p>}
           {members.length > 0 ? <RosterLineup compact members={members.map((m) => ({...m, captain: m.captain === true}))} />
             : <p className="admin-note">Alineación no disponible.</p>}
         </div>;

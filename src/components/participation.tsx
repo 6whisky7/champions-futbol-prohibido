@@ -90,12 +90,14 @@ export function Prepare({
   locked,
   send,
   close,
+  lastRead,
   correction = false,
 }: Props & {
   match: LiveMatch;
   scope: string;
   event: string;
   close: () => void;
+  lastRead: string;
   correction?: boolean;
 }) {
   const { roster: r } = card;
@@ -131,6 +133,8 @@ export function Prepare({
     }
     return fresh();
   });
+  // Keep the prior labels only in this view while comparing roster revisions.
+  const [original, rememberRoster] = useState(r);
   const [undo, remember] = useState<Draft>();
   const [current, tab] = useState<ScoreSide>("home");
   const [replace, ask] = useState<{ s: ScoreSide; id: string }>();
@@ -233,8 +237,8 @@ export function Prepare({
           {sides.map((s) => (
             <div key={s}>
               {label[s]} · Tu selección ({d.picks[s].on.length}){" "}
-              {d.picks[s].on.map((id) => player(r[s], id)).join(", ")} ·
-              Portería {player(r[s], d.picks[s].keeper)}
+              {d.picks[s].on.map((id) => player(original[s], id)).join(", ")} ·
+              Portería {player(original[s], d.picks[s].keeper)}
               <br />
               {conflict ? "Inicio confirmado" : "Plantilla actual"} ·{" "}
               {r[s]?.members
@@ -245,11 +249,20 @@ export function Prepare({
                 " · Portería " + player(r[s], card.initial[s].keeper)}
             </div>
           ))}
-          {!conflict && (
+          {!conflict && r.home && r.away && (
             <button
               type="button"
               onClick={() => {
-                save(fresh());
+                rememberRoster(r);
+                remember(undefined);
+                const next = fresh();
+                set(next);
+                ask(undefined);
+                try {
+                  persistDraft(slot, next);
+                } catch {
+                  /* Solo en memoria. */
+                }
                 room(false);
               }}
             >
@@ -404,6 +417,14 @@ export function Prepare({
                   CR · {when("America/Costa_Rica")}
                   {when() !== when("America/Costa_Rica") &&
                     " · Tu hora " + when()}
+                </p>
+                <p>
+                  Última lectura ·{" "}
+                  {new Date(lastRead).toLocaleTimeString("es-CR", {
+                    timeZone: "America/Costa_Rica",
+                    hourCycle: "h23",
+                  })}{" "}
+                  CR
                 </p>
                 <p>
                   Revisión al día ·{" "}
@@ -583,7 +604,9 @@ export function Pitch({
                   <div className={styles.move} key={p.id}>
                     <b translate="no">{p.roblox}</b> ·{" "}
                     {card.initial[s].on.includes(p.id)
-                      ? "Titular inicial"
+                      ? countdown
+                        ? "Inicio confirmado"
+                        : "Titular inicial"
                       : played
                         ? "Entró"
                         : active || countdown
