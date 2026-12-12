@@ -19,6 +19,7 @@ import {
 import { saveLive, saveLiveOfficial } from "@/app/live/actions";
 import { LiveOwnerTools } from "@/components/live-owner-tools";
 import { feedIntervals } from "@/lib/feed-intervals";
+import { Pitch, SyncStatus } from "./participation";
 import { LiveClockConsole } from "./live-clock-console";
 
 export function LiveWorkspace({
@@ -44,6 +45,7 @@ export function LiveWorkspace({
     [network, setNetwork] = useState(""),
     [offline, setOffline] = useState(false),
     [denied, setDenied] = useState(false);
+  const [timing,time]=useState<{received:number;rtt:number}>();
   const e = initial.event.id;
   const workingRequest = useRef(false);
   const router = useRouter();
@@ -69,6 +71,7 @@ export function LiveWorkspace({
         if (!r.ok) throw Error();
         const next = (await r.json()) as LiveDocument;
         if (!stopped) {
+          time({received:performance.now(),rtt:Math.round(performance.now()-lastSent)});
           setDoc((old) => mergeLive(old, next));
           setNetwork("");
         }
@@ -287,7 +290,7 @@ export function LiveWorkspace({
             ? m.control ? "Marcador provisional del partido" : "Marcador de trabajo; pendiente de resolución oficial"
             : (knockoutLabels[m.kind] ?? "Resolución oficial")}
         </p>
-        {hasClockControl && m.control ? <LiveClockConsole key={m.id} eventId={e} match={m} control={m.control} now={doc.now}
+        {hasClockControl && m.control ? <LiveClockConsole scope={doc.scope} key={m.id} eventId={e} match={m} control={m.control} now={doc.now}
           offline={offline || Boolean(network)} onSaved={(receipt) => {
             setDoc((current) => {
               const item = current.matches.find((entry) => entry.id === m.id);
@@ -348,6 +351,8 @@ export function LiveWorkspace({
             </div>
           ))}
         </div>}
+        {doc.role==="owner"&&<SyncStatus offline={offline||!!network} received={timing?.received??null} rtt={timing?.rtt} now={doc.now}/>}
+        {doc.role==="owner"&&doc.squads?.[m.id]&&!m.control?.finished_at&&<Pitch card={doc.squads[m.id]} locked compact countdown={m.control?.state==="countdown"} send={()=>{}}/>}
         {m.control && !hasClockControl && <MatchClock control={m.control} now={doc.now} received={null} />}
         {editable && m.kind !== "blocked" && doc.role === "owner" && (
           <Link className="action-link" href={"/admin/partidos/" + m.id + "?evento=" + e}>

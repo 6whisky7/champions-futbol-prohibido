@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 type Timed = { now: string };
-export type TimedSample<T extends Timed> = { data: T; received: number | null };
+export type TimedSample<T extends Timed> = { data: T; rtt?:number; received: number | null };
 
 export function useMatchFeed<T extends Timed>(
   url: string,
@@ -71,7 +71,7 @@ export function useMatchFeed<T extends Timed>(
         current = latestSample();
         if (Date.parse(data.now) >= Date.parse(current.now)) {
           current = data;
-          setResult({ url, sample: { data, received: (performance.now() + sent) / 2 } });
+          setResult({ url, sample: { data, rtt:Math.round(performance.now()-sent), received: (performance.now() + sent) / 2 } });
         }
         missing = false;
         setUnavailable(false);

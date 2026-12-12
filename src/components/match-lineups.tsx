@@ -4,9 +4,9 @@ import type { MatchLineups } from "@/lib/match-lineups";
 export function MatchLineupCards({ lineups, home, away }: { lineups?: MatchLineups | null; home: string | null; away: string | null }) {
   return <section className="match-lineups" aria-labelledby="match-lineups-title">
     <div>
-      <h3 id="match-lineups-title">Alineaciones</h3>
+      <h3 id="match-lineups-title">{lineups?.j00||lineups?.starters?"Plantillas inscritas":"Alineaciones"}</h3>
       {lineups?.historic && <p className="admin-note">
-        {lineups.recorded ? "Alineación guardada para este encuentro." : "Consulta histórica con la plantilla disponible."}
+        {lineups.recorded ? "Plantilla guardada. Figurar en ella no acredita participación." : "Consulta histórica con la plantilla disponible."}
       </p>}
     </div>
     <div className="match-lineup-columns">

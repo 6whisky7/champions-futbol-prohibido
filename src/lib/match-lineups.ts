@@ -7,6 +7,7 @@ export type LineupMember = { roblox: string; role: "Titular" | "Suplente"; capta
 export type RosterDraft = { members: Member[]; origins: (number | null)[]; captain: number };
 export type EditableRoster = Pick<Application, "id" | "payload" | "review_version" | "roster_review_pending">;
 export type MatchLineups = {
+  starters?: {home:string[];away:string[]}; scope?:string; j00?:import("./participation").Card|null;
   home: LineupMember[];
   away: LineupMember[];
   historic: boolean;

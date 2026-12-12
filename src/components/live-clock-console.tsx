@@ -6,12 +6,12 @@ import { canFinishClock, MatchClockButtons, MatchGoalButtons, useClockOperation,
 import { useServerTime } from "./use-match-feed";
 import { readClock, type LiveMatch, type MatchControl } from "@/lib/live";
 
-export function LiveClockConsole({ eventId, match, control, now, offline, onSaved }: {
-  eventId: string; match: LiveMatch; control: MatchControl; now: string; offline: boolean; onSaved: (receipt: ClockReceipt) => void;
+export function LiveClockConsole({ scope,eventId, match, control, now, offline, onSaved }: {
+  scope?:string; eventId: string; match: LiveMatch; control: MatchControl; now: string; offline: boolean; onSaved: (receipt: ClockReceipt) => void;
 }) {
   const clockTime = useServerTime(now, null, !offline && !control.paused && !control.finished_at);
   const clock = readClock(control, clockTime);
-  const operation = useClockOperation(eventId, match.id, control.revision, onSaved);
+  const operation = useClockOperation(eventId, match.id, control.revision, onSaved,scope);
   const [confirm, setConfirm] = useState(false);
   const locked = offline || operation.pending || Boolean(operation.retry);
   return <div className="live-clock-console">
@@ -25,6 +25,7 @@ export function LiveClockConsole({ eventId, match, control, now, offline, onSave
       {operation.retry && <button className="trophy-button" type="button" disabled={offline || operation.pending}
         onClick={() => void operation.recover()}>Recuperar acción</button>}
     </div>
+    {operation.retry&&!operation.retry.roster&&operation.status.startsWith("Sin recibo.")&&<button className="trophy-button" type="button" onClick={()=>void operation.resend()}>Reenviar misma acción</button>}
     {confirm && <div className="clock-confirm">
       <p>Confirma el marcador para registrarlo como resultado oficial.</p>
       <button className="trophy-button" type="button" onClick={() => setConfirm(false)}>Cancelar</button>

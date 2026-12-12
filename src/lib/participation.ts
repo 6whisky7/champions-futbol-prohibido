@@ -1,0 +1,71 @@
+import type { ScoreSide } from "./live";
+
+export type Pair<T> = Record<ScoreSide, T>;
+export const sides = ["home", "away"] as const;
+export type Player = {
+  id: string;
+  roblox: string;
+  role: string;
+  captain: boolean;
+};
+export type Squad = {
+  id: string;
+  name: string;
+  crest: string;
+  revision: number;
+  members: Player[];
+};
+export type Roster = Pair<Squad> & {
+  source: string;
+  rules: { starters: number; min_start: number };
+};
+export type Selection = {
+  id: string;
+  revision: number;
+  on: string[];
+  covered: string[];
+  keeper: string | null;
+};
+export type Field = Selection & { out: string[]; played: string[] };
+export type Change = {
+  op: string;
+  side?: ScoreSide;
+  player?: string | null;
+  attempt?: string;
+  rev?: number;
+  seq?: number;
+  reason?: string;
+  replacement?: unknown;
+};
+export type Card = {
+  roster: Roster;
+  rev: number;
+  attempt?: string;
+  kickoff: string;
+  outcome: string;
+  state: Pair<Field>;
+  initial: Pair<Field>;
+  points?: { ms: number; period: number; action: Change }[];
+};
+export const movements: Record<string, string> = {
+  start: "Inicio",
+  late: "Llegada tardía",
+  disconnect: "Desconexión",
+  return: "Reingreso",
+  exit: "Salida",
+  keeper: "Portería",
+  void: "Movimiento anulado",
+};
+
+export function proposed(team: Squad): Selection {
+  return {
+    id: team.id,
+    revision: team.revision,
+    on: team.members.filter((p) => p.role === "Titular").map((p) => p.id),
+    keeper: null,
+    covered: [],
+  };
+}
+export function player(team: Squad, id?: string | null) {
+  return team?.members.find((p) => p.id === id)?.roblox ?? "Pendiente";
+}
