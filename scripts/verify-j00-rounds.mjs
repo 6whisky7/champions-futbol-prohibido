@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prepare, picks } from "./verify-j00.mjs";
 import { act, read, Client, cfg } from "./knockout-fixture.mjs";
 
@@ -35,7 +36,7 @@ try {
   }
   const before = await immutable();
   for (const { id: mid } of games) {
-    const key = crypto.randomUUID();
+    const key = randomUUID();
     const r = await one(
       "select cfp_match_panel_snapshot($1,$2,true)#>'{lineups,j00,roster}' v",
       [e, mid],
