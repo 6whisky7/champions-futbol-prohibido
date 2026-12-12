@@ -17,18 +17,28 @@ export const publicEvent = cache(async (id: string) => {
   return data as TournamentEvent | null;
 });
 
-export const publicCompetition = cache(async (id: string) => {
+async function readCompetition(id: string, includeTeams: boolean) {
   const event = await publicEvent(id);
   if (!event) return null;
   const c = await createClient();
   const [l, k, t] = await Promise.all([
     c.rpc("cfp_league_read", { e: id, admin: false }),
     c.rpc("cfp_knockout_read", { e: id, admin: false }),
-    c.rpc("cfp_public_teams", { e: id }),
+    includeTeams ? c.rpc("cfp_public_teams", { e: id }) : null,
   ]);
-  if (l.error || k.error || t.error) throw new Error("No se pudo consultar la competición.");
+  if (l.error || k.error || t?.error) throw new Error("No se pudo consultar la competición.");
   const league = l.data as League | null, knockout = k.data as Knockout | null;
-  return { event: event as TournamentEvent, league, knockout, teams: (t.data ?? []) as PublicTeam[], matches: publicMatches(league, knockout) };
+  return { event: event as TournamentEvent, league, knockout, teams: (t?.data ?? []) as PublicTeam[], matches: publicMatches(league, knockout) };
+}
+
+export const publicCompetition = cache((id: string) => readCompetition(id, true));
+
+// Calendars and result artwork only need the public match projections.
+export const publicResults = cache(async (id: string) => {
+  const data = await readCompetition(id, false);
+  if (!data) return null;
+  const { event, league, knockout, matches } = data;
+  return { event, league, knockout, matches };
 });
 
 export async function publishedEvents() {
