@@ -4,7 +4,19 @@ import vm from "node:vm";
 import ts from "typescript";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import { validateApplication, usernameError, usernameSuggestion, canonicalHandle, applicationResponse, validReceipt } from "../src/lib/application-validation.ts";
+import * as applications from "../src/lib/applications.ts";
+import * as notice from "../src/lib/team-contact-notice.ts";
+
+// Resolve the app's extensionless TS import without changing the Next.js build.
+const code = await readFile(new URL("../src/lib/application-validation.ts", import.meta.url), "utf8");
+const validation = {};
+vm.compileFunction(ts.transpileModule(code, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, ["exports", "require"])(validation, (name) => {
+  assert.equal(name, "./applications");
+  return applications;
+});
+const { validateApplication, usernameError, usernameSuggestion, canonicalHandle, applicationResponse, validReceipt } = validation;
 
 let checks = 0;
 function check(name, run) { run(); checks++; console.log("PASS", name); }
@@ -76,15 +88,18 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 let calls = 0, captured, transport = { data: { result: receipt }, error: null };
 const exports = {};
 vm.runInNewContext(compiled, { exports, Buffer, Date, process: { env: { CFP_SUBMISSION_HMAC_KEY: "isolated-test-signing-key-32-characters" } }, require(name) {
+  if (name === "@/lib/applications") return applications;
+  if (name === "@/lib/team-contact-notice") return notice;
   if (name === "node:crypto") return { createHmac };
   if (name === "node:net") return { isIP };
   if (name === "next/headers") return { headers: async () => ({ get: key => key === "x-forwarded-for" ? "127.0.0.1" : null }) };
-  if (name === "@/lib/supabase/server") return { createClient: async () => ({ rpc: async (name, args) => { calls++; captured = { name, args }; return transport; } }) };
+  if (name === "@/lib/supabase/server") return { createClient: async () => ({ rpc: async (name, args) => { if (name === "cfp_public_event") return { data: { competition_setup: null }, error: null };
+    calls++; captured = { name, args }; return transport; } }) };
   if (name === "@/lib/application-validation") return { applicationResponse, validateApplication, uncertainMessage: "Uncertain isolated response" };
   throw Error(`Unexpected import ${name}`);
 } });
 const id = receipt.id, key = "22222222-2222-4333-8444-555555555555";
-const accept = { accepted: true, version: "isolated-v1" };
+const accept = { accepted: true, requirements: true, version: "isolated-v1" };
 let r = await exports.submitApplication(id, valid, key, false, accept);
 assert.equal(r.result.id, id); assert.equal(calls, 1);
 assert.equal(captured.name, "cfp_submit_application_secure");
@@ -95,6 +110,14 @@ console.log("PASS Server Action preserves signature, raw JSON, key, waiting and 
 const bad = payload(); bad.members[0].roblox = "Jugador⚽10";
 r = await exports.submitApplication(id, bad, key, false, accept); assert.equal(r.issues[0].field, "roblox-0"); assert.equal(calls, 1); checks++;
 r = await exports.submitApplication(id, valid, key, false, { ...accept, accepted: false }); assert.ok(r.error); assert.equal(calls, 1); checks++;
+r = await exports.submitApplication(id, valid, key, false, { ...accept, requirements: false });
+assert.ok(r.error); assert.equal(calls, 1); checks++;
+r = await exports.submitApplication(id, valid, key, false, { ...accept, contactVersion: "obsolete" });
+assert.ok(r.error); assert.equal(calls, 1); checks++;
+r = await exports.submitApplication(id, valid, key, false, { ...accept, contactVersion: notice.teamContactNoticeVersion });
+assert.equal(r.result.id, id); assert.equal(captured.name, "cfp_submit_application_contact");
+assert.equal(captured.args.contact_proof, createHmac("sha256", "isolated-test-signing-key-32-characters")
+  .update(notice.teamContactNoticeVersion + "\n" + captured.args.proof).digest("hex")); checks++;
 transport = { data: { error: "Escudo o nombre reservado. Elige otro sin perder tu plantilla." }, error: null };
 r = await exports.submitApplication(id, valid, key, false, accept); assert.match(r.error, /reservado/); checks++;
 transport = { data: null, error: { message: "private SQL transport failure" } };
