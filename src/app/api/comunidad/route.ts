@@ -70,6 +70,10 @@ function publicInput(op: CommunityAction, input: unknown) {
     else if (typeof value === "string") fields[field] = value.normalize("NFKC").replace(/[\p{Cf}]/gu, "").trim();
     else return null;
   }
+  if (op === "ballot" || op === "matchday") {
+    if (!idPattern.test(String(fields.event)) || ![fields.round, fields.version].every(n => /^[1-9][0-9]{0,5}$/.test(String(n)))) return null;
+    if (op === "matchday" && !/^[a-f0-9]{32}$/.test(String(fields.choice))) return null;
+  }
   if (op === "predict" && (!idPattern.test(String(fields.event)) || !idPattern.test(String(fields.match)) ||
     !["home", "away"].includes(String(fields.side)))) return null;
   if ((op === "vote" || op === "report") && !idPattern.test(String(fields.id))) return null;
@@ -103,7 +107,7 @@ export async function POST(request: Request) {
   const hash = (input: string) => createHmac("sha256", secret).update(input).digest("hex");
   const issued = Math.floor(Date.now() / 1000);
   const ip = new SocketAddress({ address, family: isIP(address) === 6 ? "ipv6" : "ipv4" }).address;
-  const browser = hash("community-browser\n" + visitor);
+  const browser = hash((action === "matchday" || action === "ballot" ? "day-session\n" : "community-browser\n") + visitor);
   const network = hash("community-network\n" + Math.floor(issued / 86400) + "\n" + ip);
   const raw = JSON.stringify(payload);
   const proof = hash(["community-v1", action, key, browser, network, issued, raw].join("\n"));

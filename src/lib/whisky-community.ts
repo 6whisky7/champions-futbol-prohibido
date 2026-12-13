@@ -16,6 +16,8 @@ export const communityAction = {
   suggest: ["category", "title", "body"],
   vote: ["id", "direction"],
   report: ["id", "reason"],
+  ballot: ["event","round","version"],
+  matchday: ["event","round","version","choice"],
   predict: ["event", "match", "side"],
 } as const;
 export type CommunityAction = keyof typeof communityAction;

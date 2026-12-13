@@ -16,6 +16,16 @@ function visitorId() {
   return visitor;
 }
 
+// Shared by tabs for this browser session. Never persist a ballot in localStorage.
+function dayVisitor() {
+  const read = () => document.cookie.split("; ").find(c => c.startsWith("cfp-day="))?.slice(8);
+  if (!read()) document.cookie = "cfp-day=" + crypto.randomUUID() + "; Path=/; SameSite=Strict" +
+    (location.protocol === "https:" ? "; Secure" : "");
+  const session = read();
+  if (!session) throw Error("Se necesitan cookies de sesión.");
+  return session;
+}
+
 export function useCommunityCommand() {
   const pending = useRef(false);
   const attempt = useRef<{ input: string; key: string }>(null);
@@ -30,7 +40,7 @@ export function useCommunityCommand() {
       const response = await fetch("/api/comunidad", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, payload, key: attempt.current.key, visitor: visitorId() }),
+        body: JSON.stringify({ action, payload, key: attempt.current.key, visitor: action === "matchday" || action === "ballot" ? dayVisitor() : visitorId() }),
       });
       const data = await response.json();
       if (response.ok) {
