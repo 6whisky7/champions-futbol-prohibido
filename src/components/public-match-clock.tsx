@@ -14,9 +14,20 @@ import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
 import { MatchPrediction } from "./match-prediction";
 
+function newer(current: MatchDetailFeed, incoming: MatchDetailFeed) {
+  const a = current.live?.matches[0], b = incoming.live?.matches[0];
+  if (!a) return true;
+  if (!b || a.id !== b.id) return false;
+  if (a.official_revision !== b.official_revision) return b.official_revision > a.official_revision;
+  if ((b.working?.revision ?? 0) < (a.working?.revision ?? 0)) return false;
+  return (b.control?.revision ?? 0) >= (a.control?.revision ?? 0);
+}
+
 const interval = (data: MatchDetailFeed) => {
   const match = data.live?.matches[0];
-  return match && unresolved(match.kind) ? feedIntervals.publicScore : null;
+  if (!match || !unresolved(match.kind)) return feedIntervals.publicScore;
+  // A confirmed kickoff has a ten-second countdown.
+  return match.control ? 4000 : 8500;
 };
 
 export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fallback, pendingTools, finished = false }: {
@@ -25,7 +36,7 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
   eventId: string; initial: MatchDetailFeed; matchId: string; homeId?: string | null; awayId?: string | null;
   fallback: Pick<LiveMatch, "home_name" | "home_crest" | "away_name" | "away_crest" | "kind" | "hg" | "ag">;
 }) {
-  const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?partido=" + matchId, initial, interval, { enabled: !finished, immediate: unresolved(fallback.kind) });
+  const { sample, offline, unavailable } = useMatchFeed("/api/competicion/" + eventId + "?partido=" + matchId, initial, interval, { accept: newer, enabled: !finished, immediate: unresolved(fallback.kind) });
   const current = sample.data.live?.matches.find((m) => m.id === matchId);
   const match = current ?? fallback;
   const control = current?.control;
@@ -33,10 +44,11 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
   const official = !unresolved(match.kind);
   return <><div className="match-arena"><section className="admin-surface clock-board" aria-label="Marcador del partido">
     <MatchDisplay match={match} control={control} showScore={Boolean(control) || official} />
-    {control ? <MatchClock control={control} now={sample.data.now} received={sample.received} snapshot /> : <div className="match-clock">
+    {control ? <MatchClock control={control} now={sample.data.now} received={sample.received} stale={offline} frameInterval={500} /> : <div className="match-clock">
       <MatchState state={!official ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
     </div>}
     <p className="clock-caption">{!official ? control ? "Marcador provisional" : "Pendiente de resolución oficial" : match.kind === "sport" ? "Resultado deportivo oficial" : "Resolución administrativa · fuera del récord deportivo"}</p>
+    {sample.data.lineups?.historyReview && <p className="clock-caption" role="status">El resultado es oficial. El historial de goles está en revisión.</p>}
     <GoalHistory goals={sample.data.lineups?.goals}/>
     {offline && <p className="clock-caption" role="status">Sin actualización · última lectura disponible</p>}
     {official && unresolved(fallback.kind) && <a className="action-link" href={"./" + matchId + "/imagen?vertical=1"} download>Descargar tarjeta vertical (PNG)</a>}
