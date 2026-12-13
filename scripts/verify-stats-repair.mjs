@@ -18,7 +18,7 @@ async function run(mode) {
       await owner(c);
       return r.rows[0];
     };
-    await admin("select cfp_private.stats_enable($1,true)", [e]);
+    await admin("select cfp_private.individual_enable($1,true)", [e]);
     const panel = () =>
       one("select cfp_match_panel_snapshot($1,$2,true)#>'{lineups,j00}' v", [
         e,
@@ -35,6 +35,12 @@ async function run(mode) {
       attempt = crypto.randomUUID(),
       late = p.home.on.pop();
     let v = 0;
+    const projection = () => one("select cfp_individual($1,null) v", [e]);
+    const lateLine = async () =>
+      (await projection()).players.find(
+        (player) =>
+          player.name === r.home.members.find((p) => p.id === late).roblox,
+      );
     const move = (x, key = crypto.randomUUID()) =>
       one("select cfp_j00_command($1,$2,$3,$4,$5) v", [e, mid, v, key, x]);
     await move({ op: "start", room: true, source: r.source, ...p }, attempt);
@@ -108,6 +114,8 @@ async function run(mode) {
       await clock("finish");
       const fin = await panel();
       await command({ op: "mvp", player: late });
+      assert.equal((await lateLine()).pj, 1);
+      assert.equal((await lateLine()).m, 1);
       assert.equal(fin.state.home.played.filter((id) => id === late).length, 1);
       assert.equal((await stats()).mvp, late);
       assert.equal(point.ms === 300000, mode === "awaiting");
@@ -156,6 +164,8 @@ async function run(mode) {
       assert.equal(fin.state.home.played.filter((id) => id === late).length, 1);
       assert.equal(fin.outcome, "finished");
       await command({ op: "mvp", player: late });
+      assert.equal((await lateLine()).pj, 1);
+      assert.equal((await lateLine()).m, 1);
       const goal = (await stats()).goals[0].id;
       await rejects(
         c,
@@ -199,6 +209,8 @@ async function run(mode) {
     );
     await command({ op: "tab", totals });
     await command({ op: "mvp", player: late });
+    assert.equal((await lateLine()).pj, 1);
+    assert.equal((await lateLine()).m, 1);
     if (mode === "admin") {
       await score(undefined, undefined, "absence_home");
       assert.equal(await pub(), null);
@@ -276,6 +288,13 @@ async function run(mode) {
     );
     await rejects(c, () => send(request), /acta/);
     assert.deepEqual(before, await fingerprint());
+    const snapshot = await projection();
+    assert.equal(snapshot.games, 1);
+    assert.ok(snapshot.players.every((p) => p.pj === 1));
+    assert.doesNotMatch(
+      JSON.stringify(snapshot),
+      /PRIVATE_|attempt|eligible|reason|uuid|deadline|[a-f0-9]{8}-/i,
+    );
     const after = await stats(),
       visible = await pub();
     assert.equal(after.review, false);

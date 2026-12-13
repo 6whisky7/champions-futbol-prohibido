@@ -16,7 +16,9 @@ async function play(n, mode) {
   await q("begin");
   try {
     const { e, games } = await prepare(c, n, mode);
-    await root("select cfp_private.stats_enable($1,true)", [e]);
+    await root("select cfp_private.individual_enable($1,true)", [e]);
+    const projection = async () =>
+      (await val("select cfp_individual($1,null) v", [e])).players;
     for (const game of mode === "quarters" ? games : [games[0]]) {
       const id = game.id,
         key = randomUUID();
@@ -185,7 +187,22 @@ async function play(n, mode) {
           (x, i) => (totals[x].saves = [3, 1, 4, 0][i]),
         );
       await command({ op: "tab", totals });
+      const name = (id) => r.home.members.find((p) => p.id === id).roblox;
+      const before = await projection();
+      const line = (rows) => rows.find((p) => p.name === name(bench));
+      if (mode === "league") {
+        assert.equal(line(before).a, 2);
+        assert.ok(!before.some((p) => p.name === name(absent)));
+        if (n === 4)
+          assert.equal(
+            before
+              .filter((p) => p.team === r.home.name)
+              .reduce((sum, p) => sum + p.s, 0),
+            8,
+          );
+      }
       await command({ op: "credit", goal: decisive, author: a, assist: bench });
+      if (mode === "league") assert.equal(line(await projection()).a, 2);
       assert.deepEqual((await stats()).totals, totals);
       await invalid({ op: "mvp", player: absent }, /jugado/);
       await command({ op: "mvp", player: bench });
