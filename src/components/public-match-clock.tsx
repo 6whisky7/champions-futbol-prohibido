@@ -1,5 +1,6 @@
 "use client";
 
+import { GoalHistory } from "./goal-history";
 import type { ReactNode } from "react";
 import type { LiveMatch } from "@/lib/live";
 import type { MatchDetailFeed } from "@/lib/match-lineups";
@@ -36,6 +37,7 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
       <MatchState state={!official ? "Por jugar" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
     </div>}
     <p className="clock-caption">{!official ? control ? "Marcador provisional" : "Pendiente de resolución oficial" : match.kind === "sport" ? "Resultado deportivo oficial" : "Resolución administrativa · fuera del récord deportivo"}</p>
+    <GoalHistory goals={sample.data.lineups?.goals}/>
     {offline && <p className="clock-caption" role="status">Sin actualización · última lectura disponible</p>}
     {official && unresolved(fallback.kind) && <a className="action-link" href={"./" + matchId + "/imagen?vertical=1"} download>Descargar tarjeta vertical (PNG)</a>}
     {(current?.home ?? homeId) && (current?.away ?? awayId) && <MatchPrediction

@@ -36,7 +36,49 @@ export type Change = {
   reason?: string;
   replacement?: unknown;
 };
+export type PublicGoal = {
+  ms: number;
+  side: ScoreSide;
+  hg: number;
+  ag: number;
+  author: string | null;
+  assist: string | null;
+  none: boolean;
+};
+export type Goal = PublicGoal & {
+  id: string;
+  at: string;
+  deadline: string;
+  eligible: string[];
+  conflict: boolean;
+};
+export type Line = { assists: number | null; saves: number | null };
+export type Stats = {
+  attempt: string;
+  rev: number;
+  presence: number;
+  goals: Goal[];
+  totals: Record<string, Line>;
+  mvp: string | null;
+  review: boolean;
+  conflict: boolean;
+  warning: string | null;
+};
+export type StatChange = {
+  op: "credit" | "remove" | "tab" | "mvp";
+  attempt: string;
+  rev: number;
+  presence: number;
+  goal?: string;
+  author?: string | null;
+  assist?: string | null;
+  none?: boolean;
+  totals?: Record<string, Line>;
+  player?: string | null;
+  reason?: string;
+};
 export type Card = {
+  stats?: Stats;
   roster: Roster;
   rev: number;
   attempt?: string;

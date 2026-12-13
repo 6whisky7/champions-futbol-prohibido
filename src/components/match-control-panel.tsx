@@ -1,4 +1,5 @@
 "use client";
+import { StatsDesk } from "./stats-desk";
 
 import { Prepare,Pitch,SyncStatus } from "./participation";
 import Link from "next/link";
@@ -64,6 +65,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const now = optimistic?.now ?? sample.data.now;
   const received = optimistic ? null : sample.received;
   const stamp = useServerTime(now, received, Boolean(control && !control.finished_at && !control.paused) && !offline);
+  const [remove,setRemove]=useState<ScoreSide>();
   const clock = control ? readClock(control, stamp) : null;
   const operation = useClockOperation(event, matchId, control?.revision ?? 0, (result) => {
     try{if(prep&&sample.data.lineups?.scope)sessionStorage.removeItem(["cfp-picks",sample.data.lineups.scope,"v2",event,matchId,prep==="start"?"new":sample.data.lineups.j00?.attempt].join(":"))}catch{ /* pestaña sin almacenamiento */ }
@@ -122,8 +124,8 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       <p>{sample.data.live?.event.name} · {match.phase_label}</p>
       <details><summary>Identificación del encuentro</summary><code>{matchId}</code></details>
     </header>
-    <MatchDisplay match={match} control={control} tools={(side, name) =>
-      <MatchGoalButtons side={side} name={name} clock={clock} control={control} locked={lock} submit={submit} />} />
+    <MatchDisplay match={match} control={operation.display(control)} tools={(side, name) =>
+      <MatchGoalButtons onRemove={card?.stats?setRemove:undefined} side={side} name={name} clock={clock} control={control} locked={lock} submit={submit} />} />
     {control ? <MatchClock control={control} now={now} received={received} stale={offline} serverTime={stamp} /> : <div className="match-clock">
       <MatchState state={mayStart ? "Por jugar" : pendingMatch ? "Inicio bloqueado" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
       <p>Duración reglamentaria · {duration} min</p>
@@ -133,7 +135,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
     {offline && <p className="save-status" data-state="error" role="status">Sin conexión con el marcador. Se conserva la última lectura.</p>}
     {(pending || status) && <p className="save-status" role="status"
       data-state={pending ? "saving" : status === "Cambio guardado." ? "saved" : undefined}>
-      {pending ? "Guardando…" : status}
+      {pending ? operation.adding?"Gol sin confirmar…":"Guardando…" : status}
     </p>}
     {retry && <button className="trophy-button" type="button" disabled={pending || offline} onClick={() => void operation.recover()}>Recuperar acción</button>}
     {retry&&!retry.roster&&status.startsWith("Sin recibo.")&&<button type="button" className="trophy-button" onClick={()=>void operation.resend()}>Reenviar misma acción</button>}
@@ -160,6 +162,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
     {card?.attempt&&!prep&&<Pitch card={card} countdown={clock?.state==="countdown"} locked={lock}
       fix={()=>prepare("correct")} send={p=>void operation.submit("start",undefined,p)} />}
     {card&&!card.attempt&&startBlocked&&!lineups?.review_pending&&<p role="status">Faltan datos habilitados para preparar la alineación. Revisa las dos plantillas.</p>}
+    {card?.stats && <StatsDesk key={card.stats.attempt} card={card} stats={card.stats} scope={lineups?.scope} remove={remove} clearRemove={()=>setRemove(undefined)} locked={lock} operation={operation} now={sample.data.now} received={sample.received}/>}
     <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={event} admin guard={guard} />
     {!control && mayStart && startBlocked && <div className="match-review-warning" role="status">
       {editors.length < 2 && <p>Falta una plantilla habilitada. Revisa el equipo en Inscripciones y equipos.</p>}

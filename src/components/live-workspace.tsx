@@ -47,9 +47,11 @@ export function LiveWorkspace({
     [denied, setDenied] = useState(false);
   const [timing,time]=useState<{received:number;rtt:number}>();
   const e = initial.event.id;
+  const reloadStats=useRef(()=>{});
   const workingRequest = useRef(false);
   const router = useRouter();
   useEffect(() => {
+    let again=false;
     let timer: ReturnType<typeof setTimeout> | undefined,
       controller: AbortController | undefined,
       lastSent = -Infinity,
@@ -71,7 +73,7 @@ export function LiveWorkspace({
         if (!r.ok) throw Error();
         const next = (await r.json()) as LiveDocument;
         if (!stopped) {
-          time({received:performance.now(),rtt:Math.round(performance.now()-lastSent)});
+          time({received:(performance.now()+lastSent)/2,rtt:Math.round(performance.now()-lastSent)});
           setDoc((old) => mergeLive(old, next));
           setNetwork("");
         }
@@ -83,9 +85,11 @@ export function LiveWorkspace({
       } finally {
         controller = undefined;
         if (!stopped && !document.hidden && navigator.onLine)
-          timer = setTimeout(() => void poll(), feedIntervals.adminLive);
+          timer = setTimeout(() => void poll(), again?0:feedIntervals.adminLive);
+        again=false;
       }
     }
+    reloadStats.current=()=>{clearTimeout(timer);if(controller){again=true;return}void poll()};
     const visibility = () => {
       if (!document.hidden && performance.now() - lastSent < 750) {
         if (!timer && !controller) timer = setTimeout(() => void poll(), feedIntervals.adminLive);
@@ -290,7 +294,7 @@ export function LiveWorkspace({
             ? m.control ? "Marcador provisional del partido" : "Marcador de trabajo; pendiente de resolución oficial"
             : (knockoutLabels[m.kind] ?? "Resolución oficial")}
         </p>
-        {hasClockControl && m.control ? <LiveClockConsole scope={doc.scope} key={m.id} eventId={e} match={m} control={m.control} now={doc.now}
+        {hasClockControl && m.control ? <LiveClockConsole card={doc.squads?.[m.id]} received={timing?.received??null} refresh={()=>reloadStats.current()} scope={doc.scope} key={m.id} eventId={e} match={m} control={m.control} now={doc.now}
           offline={offline || Boolean(network)} onSaved={(receipt) => {
             setDoc((current) => {
               const item = current.matches.find((entry) => entry.id === m.id);

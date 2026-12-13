@@ -39,7 +39,8 @@ export async function updateParticipation(
   command: object,
 ): Promise<ControlResult> {
   const client = await requireOwner();
-  const { data, error } = await client.rpc("cfp_j00_command", {
+  const stats = "op" in command && ["credit","remove","mvp","tab"].includes(String(command.op));
+  const { data, error } = await client.rpc(stats ? "cfp_stats_command" : "cfp_j00_command", {
     e: event,
     mid: match,
     expected: revision,
