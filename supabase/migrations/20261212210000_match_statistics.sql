@@ -296,4 +296,3 @@ revoke all on function cfp_private.stats_enable(uuid,boolean),cfp_private.stats_
  cfp_private.j00_card(cfp_private.j00_attempts,boolean) from public,anon,authenticated;
 revoke all on function public.cfp_stats_command(uuid,uuid,integer,uuid,jsonb) from public,anon;
 grant execute on function public.cfp_stats_command(uuid,uuid,integer,uuid,jsonb) to authenticated;
-
