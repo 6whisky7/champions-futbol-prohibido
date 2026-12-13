@@ -281,10 +281,7 @@ begin
  end if;
  doc:=cfp_private.stats_view(j,b);
  if op='tab' and doc->>'warning' is not null then raise exception '%',doc->>'warning';end if;
- if op='credit' and doc->>'warning' is not null and not (doc->>'conflict')::boolean then
-  -- A fact has priority over a stale aggregate. Retain the old totals in audit.
-  b.totals:=(select coalesce(jsonb_object_agg(key,jsonb_set(value,'{assists}','null')),'{}') from jsonb_each(b.totals));
- end if;
+ -- Keep inconsistent TAB entries visible for review instead of silently reallocating passes.
  insert into cfp_private.stats_audit(attempt,rev,actor,operation,reason,prior)
  select attempt,rev,auth.uid(),op,case when op='mvp' then left(note,300) end,to_jsonb(old) from cfp_private.stats_books old where attempt=j.id;
  update cfp_private.stats_books set goals=b.goals,totals=b.totals,mvp=b.mvp,rev=rev+1 where attempt=j.id;
