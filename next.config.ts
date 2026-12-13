@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "no-referrer" },
         { key: "Cache-Control", value: "private, no-store" },
       ] },
+      { source: "/avatares/v1/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/escudos-mini/:file", headers },
       { source: "/trofeo/:file*", headers },
     ];

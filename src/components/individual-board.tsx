@@ -1,0 +1,480 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChartNoAxesColumn,
+  Vote,
+  RefreshCw,
+} from "lucide-react";
+import {
+  categories,
+  labels,
+  podium,
+  type PlayerLine,
+  type Counts,
+  type Individuals,
+  type Day,
+  type Category,
+} from "@/lib/individual";
+import { useCommunityCommand } from "./use-community-command";
+import s from "./individual.module.css";
+
+function Identity({ p }: { p: PlayerLine }) {
+  const [fallback, fail] = useState(false);
+  const portrait =
+    "/avatares/v1/" + p.crest + "-" + (parseInt(p.key.slice(0, 4), 16) % 3);
+  return (
+    <div className={s.identity}>
+      <span className={s.portrait}>
+        {fallback ? (
+          p.name.slice(0, 2)
+        ) : (
+          <picture>
+            <source
+              srcSet={portrait + "-64.webp 1x, " + portrait + "-128.webp 2x"}
+            />
+            <Image
+              unoptimized
+              alt=""
+              width={48}
+              height={48}
+              src={portrait + "-64.webp"}
+              onError={() => fail(true)}
+            />
+          </picture>
+        )}
+      </span>
+      <div>
+        <strong>{p.name}</strong>
+        <small>
+          <Image
+            unoptimized
+            src={"/escudos-mini/" + p.crest + ".png"}
+            alt=""
+            width={21}
+            height={21}
+          />
+          {p.team}
+        </small>
+      </div>
+    </div>
+  );
+}
+function Deadline({ closes, now }: { closes: string; now: string }) {
+  const [ms, set] = useState(Date.parse(closes) - Date.parse(now));
+  const router = useRouter();
+  useEffect(() => {
+    const start = performance.now();
+    const initial = Date.parse(closes) - Date.parse(now);
+    let id: number;
+    function tick() {
+      const left = initial - (performance.now() - start);
+      set(left);
+      if (left > 0) id = window.setTimeout(tick, Math.min(left, 30000));
+      else router.refresh();
+    }
+    tick();
+    return () => clearTimeout(id);
+  }, [closes, now, router]);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("es-CR", {
+      timeZone: "America/Costa_Rica",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(closes))
+      .map(({ type, value }) => [type, value]),
+  );
+  const mins = Math.max(0, Math.ceil(ms / 60000));
+  return (
+    <p>
+      Quedan {Math.floor(mins / 60)} h {mins % 60} min · Cierra el {parts.day}/
+      {parts.month}/{parts.year} · {parts.hour}:{parts.minute} (Costa Rica)
+    </p>
+  );
+}
+type Receipt = { selected: string | null; results: Counts | null };
+function Ballot({
+  e,
+  poll: d,
+  people,
+  now,
+  owner,
+}: {
+  e: string;
+  poll: Day;
+  people: PlayerLine[];
+  now: string;
+  owner: boolean;
+}) {
+  const { busy, send } = useCommunityCommand();
+  const [receipt, save] = useState<Receipt>();
+  const [error, warn] = useState("");
+  const [notice, tell] = useState("");
+  const router = useRouter();
+  const open = d.phase === "open";
+  const topic = ["day", e, d.round, d.version].join("-");
+  const sender = useRef<BroadcastChannel | null>(null);
+  const action = useRef<(choice?: string) => Promise<void>>(async () => {});
+  useEffect(() => {
+    action.current = async (choice) => {
+      const data = {
+        event: e,
+        round: String(d.round),
+        version: String(d.version),
+      };
+      const response = await (choice
+        ? send<Receipt>("matchday", { ...data, choice })
+        : send<Receipt>("ballot", data));
+      if (!response) return;
+      if (!response.ok) {
+        warn(response.message);
+        tell("");
+        if (response.closed) router.refresh();
+        return;
+      }
+      save(response.value);
+      warn("");
+      tell(choice ? "Voto confirmado" : "");
+      if (choice) sender.current?.postMessage("sync");
+    };
+  });
+  useEffect(() => {
+    if (!open || owner) return;
+    const channel =
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel(topic);
+    const sync = () => {
+      if (!document.hidden) void action.current();
+    };
+    sender.current = channel;
+    if (channel) channel.onmessage = sync;
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      channel?.close();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [open, owner, topic]);
+  const total = d.results ?? receipt?.results;
+  const missing = d.pending + d.missing;
+  return (
+    <section
+      id="votacion"
+      className={s.box}
+      aria-label="Votación de la jornada"
+    >
+      <header className={s.head}>
+        <Vote size={24} />
+        <h2>MVP de la jornada {d.round}</h2>
+        <span data-open={open}>{labels[d.phase]}</span>
+      </header>
+      <div className={s.intro}>
+        {d.phase === "review" ? (
+          <p>
+            Las candidaturas cambiaron. La versión anterior está suspendida y
+            sus votos no se trasladan.
+          </p>
+        ) : open && d.closes ? (
+          <Deadline closes={d.closes} now={now} />
+        ) : d.phase === "empty" ? (
+          <p>Sin premio comunitario en esta jornada.</p>
+        ) : d.phase === "pending" ? (
+          <p>
+            {!d.closed
+              ? "Falta cerrar la jornada."
+              : people.length
+                ? "Apertura pendiente del organizador."
+                : "Sin candidaturas confirmadas."}
+          </p>
+        ) : (
+          <p>
+            {d.phase === "tie" ? "Premio compartido" : "Ganador"} ·{" "}
+            {people
+              .filter((p) => d.results?.leaders.includes(p.key))
+              .map((p) => p.name)
+              .join(" y ")}
+          </p>
+        )}
+        {missing > 0 && (
+          <p>
+            {d.pending} partidos pendientes ({d.delayed} reprogramados) ·{" "}
+            {d.missing} MVP por confirmar
+          </p>
+        )}
+        {open && (
+          <p>
+            Elige entre los MVP de Roblox. Puedes cambiar tu voto hasta el
+            cierre.
+          </p>
+        )}
+        {total && (
+          <strong>
+            {total.total} {total.total === 1 ? "voto" : "votos"} en total
+          </strong>
+        )}
+        <span role="status">{notice}</span>
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            <button onClick={() => action.current()}>Consultar mi voto</button>
+          </p>
+        )}
+      </div>
+      <div className={s.candidates}>
+        {people.map((p) => {
+          const selected = receipt?.selected === p.key;
+          const share = total?.total
+            ? Math.round(((total.counts[p.key] ?? 0) * 100) / total.total)
+            : 0;
+          return (
+            <article
+              key={p.key}
+              data-chosen={selected || d.results?.leaders.includes(p.key)}
+            >
+              <Identity p={p} />
+              <dl>
+                {(["m", "g", "a", "s"] as const).map((k) => (
+                  <div key={k}>
+                    <dt>{k === "m" ? "MVP" : categories[k]}</dt>
+                    <dd>
+                      {p[k] === null || (!p[k] && p.partial.includes(k))
+                        ? "—"
+                        : String(p[k]) + (p.partial.includes(k) ? "*" : "")}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {total && (
+                <div className={s.share}>
+                  <progress value={share} max="100" />
+                  {share}%
+                </div>
+              )}
+              {open && !owner && (
+                <button
+                  aria-pressed={selected}
+                  aria-label={"Votar por " + p.name}
+                  disabled={busy || selected}
+                  onClick={() => action.current(p.key)}
+                >
+                  {selected ? (
+                    <>
+                      <Check size={18} />
+                      Tu elección
+                    </>
+                  ) : receipt?.selected ? (
+                    "Cambiar mi voto"
+                  ) : (
+                    "Votar"
+                  )}
+                </button>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      {people.length > 0 && (
+        <p className={s.note}>
+          — Pendiente · * Parcial · El premio comunitario es independiente del
+          MVP oficial.
+        </p>
+      )}
+    </section>
+  );
+}
+export function IndividualBoard({
+  data,
+  e,
+  owner = false,
+}: {
+  data: Individuals;
+  e: string;
+  owner?: boolean;
+}) {
+  const query = useSearchParams(),
+    router = useRouter();
+  const key = query.get("tipo") ?? "g";
+  const kind = Object.hasOwn(categories, key) ? (key as Category) : "g";
+  const { poll, days, players } = data,
+    r = poll?.round;
+  const people = players.filter((p) => p.m);
+  const { limit, lines } = podium(players, kind);
+  const all = query.get("empates") === "1";
+  const href = (day?: number, k = kind, show = false) =>
+    (owner
+      ? "/admin/estadisticas?evento=" + e + "&"
+      : "/eventos/" + e + "/estadisticas?") +
+    "tipo=" +
+    k +
+    (day ? "&jornada=" + day : "") +
+    (show ? "&empates=1" : "");
+  const vote = poll && (
+    <Ballot
+      key={[e, r, poll.version, poll.phase].join()}
+      e={e}
+      poll={poll}
+      now={data.now}
+      people={people}
+      owner={owner}
+    />
+  );
+  return (
+    <div className={s.root}>
+      <div className={s.bar}>
+        <div>
+          <small>
+            {owner ? "Gestión de jornada" : "Rendimiento individual"}
+          </small>
+          <h1>{owner ? "MVP comunitario" : "Estadísticas"}</h1>
+        </div>
+        <label>
+          Período
+          <select
+            value={r ?? ""}
+            onChange={(ev) =>
+              router.push(href(Number(ev.target.value) || undefined))
+            }
+          >
+            {!owner && <option value="">Toda la edición</option>}
+            {days.map((day) => (
+              <option key={day} value={day}>
+                Jornada {day}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          aria-label="Actualizar estadísticas"
+          onClick={() => router.refresh()}
+        >
+          <RefreshCw size={19} />
+        </button>
+      </div>
+      {owner ? (
+        vote
+      ) : (
+        <>
+          <nav aria-label="Estadística" className={s.tabs}>
+            {Object.entries(categories).map(([k, text]) => (
+              <a
+                href={href(r, k as Category)}
+                key={k}
+                onClick={(ev) => {
+                  if (
+                    !ev.ctrlKey &&
+                    !ev.metaKey &&
+                    !ev.shiftKey &&
+                    !ev.altKey
+                  ) {
+                    ev.preventDefault();
+                    window.history.pushState(null, "", ev.currentTarget.href);
+                  }
+                }}
+                aria-current={k === kind ? "page" : undefined}
+              >
+                {text}
+              </a>
+            ))}
+          </nav>
+          <div className={s.grid}>
+            <section className={s.box}>
+              <header className={s.head}>
+                <ChartNoAxesColumn />
+                <h2>{categories[kind]}</h2>
+                <span>Top {limit}</span>
+              </header>
+              <div className={s.legend}>
+                <span>Pos.</span>
+                <span>Jugador · Equipo</span>
+                <span>Total</span>
+              </div>
+              {lines.length ? (
+                <ol>
+                  {lines
+                    .slice(0, all ? undefined : limit)
+                    .map(({ p, rank }) => (
+                      <li key={p.key} value={rank} data-first={rank === 1}>
+                        <span>{rank}</span>
+                        <Identity p={p} />
+                        <b>
+                          {p[kind]}
+                          {p.partial.includes(kind) ? "*" : ""}
+                        </b>
+                      </li>
+                    ))}
+                </ol>
+              ) : (
+                <p className={s.empty}>
+                  {players.length
+                    ? "Todavía no hay logros confirmados en esta categoría."
+                    : "Todavía no hay estadísticas individuales confirmadas"}
+                </p>
+              )}
+              {lines.length > limit && (
+                <Link
+                  prefetch={false}
+                  scroll={false}
+                  className={s.more}
+                  href={href(r, kind, !all)}
+                >
+                  {all ? "Mostrar solo el top" : "Mostrar empatados"}
+                </Link>
+              )}
+            </section>
+            <aside>
+              <div className={s.context}>
+                <strong>{r ? "Jornada " + r : "Toda la edición"}</strong>
+                <p>
+                  {data.games} de {data.sports} partidos deportivos con acta
+                  conciliada.
+                </p>
+                {players.some((p) => p.partial.includes(kind)) && (
+                  <p>* Datos parciales. Faltan registros por confirmar.</p>
+                )}
+                <p>
+                  {kind === "c"
+                    ? "Cuenta premios de jornada, incluidos los compartidos."
+                    : "Los empates comparten posición. Solo cuentan los totales confirmados."}
+                </p>
+              </div>
+              {days.length > 0 && (
+                <div className={s.context}>
+                  <strong>Votación de la afición</strong>
+                  {r ? (
+                    <a href="#votacion">
+                      Ver jornada {r}
+                      <ArrowRight size={18} />
+                    </a>
+                  ) : (
+                    <div className={s.days}>
+                      {days.map((n) => (
+                        <Link
+                          prefetch={false}
+                          key={n}
+                          href={href(n, "c") + "#votacion"}
+                        >
+                          J{n}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </aside>
+          </div>
+          {vote}
+        </>
+      )}
+    </div>
+  );
+}

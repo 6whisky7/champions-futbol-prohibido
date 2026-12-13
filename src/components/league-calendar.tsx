@@ -135,6 +135,7 @@ export function LeagueCalendar({
           </select>
         </>}
       </div>
+      <Link className="match-detail-link" prefetch={false} href={"/eventos/"+eventId+"/estadisticas?jornada="+round+"&tipo=c#votacion"}>MVP comunitario · Jornada {round}</Link>
       {data.rounds > 12 ? <section className="league-round"><h3>Jornada {round}</h3>{rows(round)}</section> :
       <Tabs value={String(round)} onValueChange={(v) => setRound(Number(v))}>
         <TabsList className="round-tabs" aria-label="Jornadas">

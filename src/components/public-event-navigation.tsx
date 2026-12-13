@@ -12,7 +12,7 @@ export function EventStatus({ status, registrationOpen }: {
 
 const sections = [
   ["equipos", "Equipos"], ["resumen", "Resumen"], ["calendario", "Calendario"], ["resultados", "Resultados"],
-  ["clasificacion", "Clasificación"], ["eliminatorias", "Eliminatorias"],
+  ["clasificacion", "Clasificación"], ["eliminatorias", "Eliminatorias"], ["estadisticas", "Estadísticas"],
 ];
 
 export function PublicEventNavigation({ eventId, current, eventName }: {

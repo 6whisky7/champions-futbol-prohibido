@@ -30,6 +30,7 @@ export default async function ReviewRound({ params, searchParams }: {
     <Link href={back}>← Calendario de la jornada</Link>
     <section className="admin-surface">
       <h2>Finalizar jornada {round}</h2>
+      <Link prefetch={false} href={"/admin/estadisticas?evento="+id+"&jornada="+round}>Revisar candidatos y votación</Link>
       <p>{review.matches.length - review.pending} de {review.matches.length} encuentros resueltos.</p>
       {review.closed_at && <p role="status">Cierre registrado el {eventDate(review.closed_at)}.</p>}
       {!review.closed_at && review.history_count > 0 && <p role="status">Hubo cambios después del cierre anterior. Revisa esta versión de los resultados.</p>}
