@@ -19,6 +19,16 @@ export async function GET(request: Request) {
     const resource = params.get("recurso") ?? "ideas";
     const client = publicClient();
     const deadline = AbortSignal.timeout(3000);
+    if (resource === "jornada") {
+      const e = params.get("evento") ?? "";
+      const r = params.get("jornada") ?? "";
+      if (!idPattern.test(e) || !/^[1-9][0-9]{0,4}$/.test(r)) return fail("Revisa la jornada.", 400);
+      const { data, error } = await client.rpc("cfp_individual", { e, r: Number(r), admin: false }).abortSignal(deadline);
+      if (error) return fail("No se pudo consultar la votación.", 503);
+      return Response.json(data?.poll ? {
+        poll: data.poll, now: data.now, people: data.players.filter((p: { m: number | null }) => p.m),
+      } : null, { headers: privateResponse });
+    }
     if (resource === "avisos") {
       const { data, error } = await client.rpc("cfp_community_notices").abortSignal(deadline);
       return error ? fail("No se pudieron consultar los avisos.", 503) : Response.json(data ?? [], cached);

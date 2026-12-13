@@ -64,7 +64,15 @@ function Identity({ p }: { p: PlayerLine }) {
     </div>
   );
 }
-function Deadline({ closes, now }: { closes: string; now: string }) {
+function Deadline({
+  closes,
+  now,
+  reload,
+}: {
+  closes: string;
+  now: string;
+  reload?: () => void;
+}) {
   const [ms, set] = useState(Date.parse(closes) - Date.parse(now));
   const router = useRouter();
   useEffect(() => {
@@ -75,11 +83,12 @@ function Deadline({ closes, now }: { closes: string; now: string }) {
       const left = initial - (performance.now() - start);
       set(left);
       if (left > 0) id = window.setTimeout(tick, Math.min(left, 30000));
+      else if (reload) reload();
       else router.refresh();
     }
     tick();
     return () => clearTimeout(id);
-  }, [closes, now, router]);
+  }, [closes, now, router, reload]);
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("es-CR", {
       timeZone: "America/Costa_Rica",
@@ -105,12 +114,14 @@ type Receipt = { selected: string | null; results: Counts | null };
 function Ballot({
   e,
   poll: d,
+  reload,
   people,
   now,
   owner,
 }: {
   e: string;
   poll: Day;
+  reload?: () => void;
   people: PlayerLine[];
   now: string;
   owner: boolean;
@@ -138,7 +149,10 @@ function Ballot({
       if (!response.ok) {
         warn(response.message);
         tell("");
-        if (response.closed) router.refresh();
+        if (response.closed) {
+          if (reload) reload();
+          else router.refresh();
+        }
         return;
       }
       save(response.value);
@@ -185,7 +199,7 @@ function Ballot({
             sus votos no se trasladan.
           </p>
         ) : open && d.closes ? (
-          <Deadline closes={d.closes} now={now} />
+          <Deadline reload={reload} closes={d.closes} now={now} />
         ) : d.phase === "empty" ? (
           <p>Sin premio comunitario en esta jornada.</p>
         ) : d.phase === "pending" ? (
@@ -256,7 +270,11 @@ function Ballot({
               </dl>
               {total && (
                 <div className={s.share}>
-                  <progress value={share} max="100" />
+                  <progress
+                    aria-label={"Porcentaje de " + p.name}
+                    value={share}
+                    max="100"
+                  />
                   {share}%
                 </div>
               )}
@@ -307,7 +325,7 @@ export function IndividualBoard({
   const kind = Object.hasOwn(categories, key) ? (key as Category) : "g";
   const { poll, days, players } = data,
     r = poll?.round;
-  const people = players.filter((p) => p.m);
+  const people = poll ? players.filter((p) => p.m) : [];
   const { limit, lines } = podium(players, kind);
   const all = query.get("empates") === "1";
   const href = (day?: number, k = kind, show = false) =>
@@ -475,6 +493,59 @@ export function IndividualBoard({
           {vote}
         </>
       )}
+    </div>
+  );
+}
+
+export function DayVote({ e, round }: { e: string; round: number }) {
+  const [doc, set] = useState<{
+    poll: Day;
+    people: PlayerLine[];
+    now: string;
+  } | null>();
+  const [failed, fail] = useState(false);
+  const [rev, bump] = useState(0);
+  const refresh = () => {
+    set(undefined);
+    fail(false);
+    bump((v) => v + 1);
+  };
+  useEffect(() => {
+    const stop = new AbortController();
+    fetch("/api/comunidad?recurso=jornada&evento=" + e + "&jornada=" + round, {
+      cache: "no-store",
+      signal: stop.signal,
+    })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (!stop.signal.aborted) set(data);
+      })
+      .catch(() => {
+        if (!stop.signal.aborted) fail(true);
+      });
+    return () => stop.abort();
+  }, [e, round, rev]);
+  return (
+    <div className={s.root}>
+      {failed ? (
+        <p role="alert">
+          No se pudo consultar la votación.{" "}
+          <button onClick={refresh}>Reintentar</button>
+        </p>
+      ) : doc === undefined ? (
+        <p role="status">Cargando candidaturas…</p>
+      ) : doc === null ? (
+        <p>Sin votación disponible.</p>
+      ) : (
+        <Ballot e={e} {...doc} reload={refresh} owner={false} />
+      )}
+      <Link
+        href={"/eventos/" + e + "/estadisticas?tipo=c&jornada=" + round}
+        prefetch={false}
+      >
+        Ver estadísticas de la jornada
+      </Link>
     </div>
   );
 }
