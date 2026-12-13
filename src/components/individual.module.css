@@ -434,3 +434,31 @@
     font-weight: 500;
   }
 }
+.switcher {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid #cdd8e8;
+  margin: 24px 0 14px;
+}
+.switcher a {
+  padding: 11px 4px;
+  min-height: 46px;
+  color: #355175;
+  text-decoration: none !important;
+  text-align: center;
+  border-bottom: 3px solid transparent;
+}
+.switcher a[aria-current] {
+  color: #154bc8;
+  border-color: currentColor;
+}
+@media (max-width: 500px) {
+  .switcher {
+    font-size: 15px;
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .switcher a {
+    padding-inline: 2px;
+  }
+}

@@ -4,7 +4,7 @@ import { randomUUID, createHmac, randomBytes } from "node:crypto";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
 import { prepare } from "./verify-j00.mjs";
 import { podium } from "../src/lib/individual.ts";
-assert.match(cfg.database, /^cfp_fases_7_8_astra23/);
+assert.match(cfg.database, /^cfp_fases_7_8_astra2[34]/);
 const c = new Client(cfg);
 await c.connect();
 const q = async (s, a) => (await c.query(s, a)).rows;

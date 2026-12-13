@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { prepare, picks } from "./verify-j00.mjs";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
-assert.match(cfg.database, /^cfp_fases_7_8_astra2[13]/);
+assert.match(cfg.database, /^cfp_fases_7_8_astra2[134]/);
 const c = new Client(cfg);
 await c.connect();
 const q = (s, p) => c.query(s, p);

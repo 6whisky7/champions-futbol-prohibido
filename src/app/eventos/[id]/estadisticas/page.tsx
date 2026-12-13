@@ -11,22 +11,24 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ jornada?: string }>;
+  searchParams: Promise<{ jornada?: string; fase?: string }>;
 }) {
   const { id: e } = await params;
-  const { jornada } = await searchParams;
+  const { jornada, fase } = await searchParams;
   if (
     !idPattern.test(e) ||
     (jornada !== undefined && !/^[1-9]\d{0,4}$/.test(jornada))
   )
     notFound();
   const client = await createClient();
-  const { data, error } = await client.rpc("cfp_individual", {
+  const { data, error } = await client.rpc("cfp_period", {
     e,
-    r: jornada ? Number(jornada) : null,
+    period: jornada ? "j" + jornada : (fase ?? "total"),
     admin: false,
   });
   if (error) throw Error("Estadísticas no disponibles");
+  if (data?.pilot)
+    for (const player of data.players) player.c = data.awards[player.key] ?? 0;
   return (
     <>
       <SiteHeader />

@@ -40,6 +40,24 @@ export type Day = {
 };
 export type Individuals = {
   pilot?: boolean;
+  period?: string;
+  rev?: number;
+  ko?: number[];
+  goals?: number;
+  credited?: number;
+  slots?: number;
+  closed?: boolean;
+  review?: boolean;
+  teams?: Club[];
+  best?: { match: string; h: string; a: string; hg: number; ag: number }[];
+  awards?: Record<string, number>;
+  ideal?: {
+    picks: string[];
+    leaders: Record<string, number>;
+    seed: string;
+    pending: boolean;
+    policy: string;
+  };
   name: string;
   days: number[];
   now: string;

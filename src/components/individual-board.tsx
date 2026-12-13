@@ -1,4 +1,6 @@
 "use client";
+import { Ideal, Overview } from "./sports-views";
+import { knockoutRoundName } from "@/lib/knockout";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -335,14 +337,34 @@ export function IndividualBoard({
     data.games < data.sports,
   );
   const all = query.get("empates") === "1";
-  const href = (day?: number, k = kind, show = false) =>
+  const panel =
+    owner || !data.pilot ? "jugadores" : (query.get("vista") ?? "jugadores");
+  const scope = data.period ?? (r ? "j" + r : "total");
+  const ko = data.ko ?? [];
+  const periods = [
+    ...(!owner ? [["total", "Toda la edición"]] : []),
+    ...(!owner && days.length && data.pilot ? [["liga", "Liguilla"]] : []),
+    ...days.map((n) => ["j" + n, "Jornada " + n]),
+    ...(!owner
+      ? ko.map((n) => ["k" + n, knockoutRoundName(n, Math.max(...ko))])
+      : []),
+  ];
+  const label = periods.find(([v]) => v === scope)?.[1] ?? "Toda la edición";
+  const link = (view: string, v = scope, k = kind, show = false) =>
     (owner
       ? "/admin/estadisticas?evento=" + e + "&"
       : "/eventos/" + e + "/estadisticas?") +
     "tipo=" +
     k +
-    (day ? "&jornada=" + day : "") +
+    (v.startsWith("j")
+      ? "&jornada=" + v.slice(1)
+      : v === "total"
+        ? ""
+        : "&fase=" + v) +
+    (view === "jugadores" ? "" : "&vista=" + view) +
     (show ? "&empates=1" : "");
+  const href = (day?: number, k = kind, show = false) =>
+    link("jugadores", day ? "j" + day : scope, k, show);
   const vote = poll && (
     <Ballot
       key={[e, r, poll.version, poll.phase].join()}
@@ -365,15 +387,12 @@ export function IndividualBoard({
         <label>
           Período
           <select
-            value={r ?? ""}
-            onChange={(ev) =>
-              router.push(href(Number(ev.target.value) || undefined))
-            }
+            value={scope}
+            onChange={(ev) => router.push(link(panel, ev.target.value))}
           >
-            {!owner && <option value="">Toda la edición</option>}
-            {days.map((day) => (
-              <option key={day} value={day}>
-                Jornada {day}
+            {periods.map(([v, name]) => (
+              <option key={v} value={v}>
+                {name}
               </option>
             ))}
           </select>
@@ -392,7 +411,43 @@ export function IndividualBoard({
             Revisa los PJ incoherentes antes de confirmar goleadores.
           </p>
         )}
-      {owner ? (
+      {data.pilot && !owner && (
+        <nav aria-label="Secciones de estadísticas" className={s.switcher}>
+          {[
+            ["resumen", "Resumen"],
+            ["jugadores", "Jugadores"],
+            ["ideal", "Equipo ideal"],
+          ].map(([v, name]) => (
+            <Link
+              key={v}
+              aria-current={panel === v ? "page" : undefined}
+              prefetch={false}
+              href={link(v)}
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {owner && data.pilot && (
+        <p>
+          {data.review ? "Equipo ideal en revisión. " : ""}
+          {data.ideal?.pending
+            ? "Selección provisional. Completá las actas, los autores y los totales de TAB."
+            : ""}
+        </p>
+      )}
+      {panel === "ideal" ? (
+        <Ideal data={data} period={label} />
+      ) : panel === "resumen" ? (
+        <Overview
+          key={scope}
+          period={label}
+          data={data}
+          e={e}
+          ranking={(k) => href(r, k)}
+        />
+      ) : owner ? (
         vote
       ) : (
         <>
@@ -484,7 +539,7 @@ export function IndividualBoard({
             </section>
             <aside>
               <div className={s.context}>
-                <strong>{r ? "Jornada " + r : "Toda la edición"}</strong>
+                <strong>{label}</strong>
                 <p>
                   {data.games} de {data.sports} partidos deportivos con acta
                   conciliada.

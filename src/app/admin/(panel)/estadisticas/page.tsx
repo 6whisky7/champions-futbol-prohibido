@@ -41,7 +41,7 @@ export default async function Page({
   if (!e || !idPattern.test(e))
     return <p>Selecciona un evento para revisar la jornada.</p>;
   const r = Number(jornada ?? 1);
-  const res = await c.rpc("cfp_individual", { e, r, admin: true });
+  const res = await c.rpc("cfp_period", { e, period: "j" + r, admin: true });
   const data = res.data as Individuals | null;
   const d = data?.poll;
   if (!data || !d)
