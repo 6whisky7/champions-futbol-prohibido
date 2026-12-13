@@ -158,9 +158,12 @@ export function Overview({
                       {first.length
                         ? first.map((l) => l.p.name).join(" · ")
                         : "Sin registro positivo"}
-                      {first.some(
-                        (l) => l.provisional || l.p.partial.includes(k),
-                      ) && <small>Provisional</small>}
+                      {((k !== "c" &&
+                        (data.games < data.sports ||
+                          data.players.some((p) => p.partial.includes(k)))) ||
+                        first.some(
+                          (l) => l.provisional || l.p.partial.includes(k),
+                        )) && <small>Provisional</small>}
                     </div>
                     <b>
                       {first[0]?.p[k] ?? "—"} <ArrowUpRight size={16} />
@@ -299,10 +302,12 @@ export function Ideal({ data, period }: Props) {
         </button>
       </div>
       <p className={s.cover}>
-        {data.review ? "En revisión · " : ""}
+        {data.review ? "Recalculado · En revisión · " : ""}
         {ideal.pending
           ? "Provisional · Datos pendientes"
-          : "Datos confirmados"}{" "}
+          : data.review
+            ? "Actas completas"
+            : "Datos confirmados"}{" "}
         · {chosen.length} de {data.slots} plazas
         {chosen.length !== data.slots ? " · Selección incompleta" : ""} ·{" "}
         {data.games}/{data.sports} actas

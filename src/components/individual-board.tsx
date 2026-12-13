@@ -337,8 +337,11 @@ export function IndividualBoard({
     data.games < data.sports,
   );
   const all = query.get("empates") === "1";
+  const view = query.get("vista");
   const panel =
-    owner || !data.pilot ? "jugadores" : (query.get("vista") ?? "jugadores");
+    !owner && data.pilot && (view === "resumen" || view === "ideal")
+      ? view
+      : "jugadores";
   const scope = data.period ?? (r ? "j" + r : "total");
   const ko = data.ko ?? [];
   const periods = [
@@ -380,7 +383,11 @@ export function IndividualBoard({
       <div className={s.bar}>
         <div>
           <small>
-            {owner ? "Gestión de jornada" : "Rendimiento individual"}
+            {owner
+              ? "Gestión de jornada"
+              : data.pilot
+                ? "Rendimiento deportivo"
+                : "Rendimiento individual"}
           </small>
           <h1>{owner ? "MVP comunitario" : "Estadísticas"}</h1>
         </div>
@@ -561,7 +568,7 @@ export function IndividualBoard({
                   {scorer
                     ? "A igual número de goles, gana el mayor promedio. PJ son partidos jugados y G/PJ son goles por partido."
                     : kind === "c"
-                      ? "Cuenta premios de jornada, incluidos los compartidos."
+                      ? "Cuenta premios de jornada, incluidos los compartidos. No se otorgan en eliminatorias."
                       : "Los empates comparten posición. Solo cuentan los totales confirmados."}
                 </p>
               </div>
