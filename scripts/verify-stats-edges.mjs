@@ -1,3 +1,4 @@
+import { performance } from "node:perf_hooks";
 import { prepare, picks } from "./verify-j00.mjs";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
 import { randomUUID } from "node:crypto";
