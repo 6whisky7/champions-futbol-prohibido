@@ -24,7 +24,6 @@ export type Selection = {
   revision: number;
   on: string[];
   covered: string[];
-  keeper: string | null;
 };
 export type Field = Selection & { out: string[]; played: string[] };
 export type Change = {
@@ -53,7 +52,7 @@ export const movements: Record<string, string> = {
   disconnect: "Desconexión",
   return: "Reingreso",
   exit: "Salida",
-  keeper: "Portería",
+
   void: "Movimiento anulado",
 };
 
@@ -62,7 +61,7 @@ export function proposed(team: Squad): Selection {
     id: team.id,
     revision: team.revision,
     on: team.members.filter((p) => p.role === "Titular").map((p) => p.id),
-    keeper: null,
+
     covered: [],
   };
 }

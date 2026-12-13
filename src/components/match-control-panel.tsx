@@ -66,7 +66,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const stamp = useServerTime(now, received, Boolean(control && !control.finished_at && !control.paused) && !offline);
   const clock = control ? readClock(control, stamp) : null;
   const operation = useClockOperation(event, matchId, control?.revision ?? 0, (result) => {
-    try{if(prep&&sample.data.lineups?.scope)sessionStorage.removeItem(["cfp-picks",sample.data.lineups.scope,event,matchId,prep==="start"?"new":sample.data.lineups.j00?.attempt].join(":"))}catch{ /* pestaña sin almacenamiento */ }
+    try{if(prep&&sample.data.lineups?.scope)sessionStorage.removeItem(["cfp-picks",sample.data.lineups.scope,"v2",event,matchId,prep==="start"?"new":sample.data.lineups.j00?.attempt].join(":"))}catch{ /* pestaña sin almacenamiento */ }
     setAccepted(result.control.finish_reason==="superseded"?undefined:result);
     prepare(undefined);
     if (result.control.finished_at) refresh();

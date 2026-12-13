@@ -105,6 +105,7 @@ export function Prepare({
   const slot = [
     "cfp-picks",
     scope,
+    "v2",
     event,
     match.id,
     correction ? card.attempt : "new",
@@ -113,8 +114,8 @@ export function Prepare({
     const fill = (s: ScoreSide) => {
       const p = proposed(r[s]);
       if (!correction) return p;
-      const { on, keeper, covered } = card.initial[s];
-      return { ...p, on, keeper, covered };
+      const { on, covered } = card.initial[s];
+      return { ...p, on, covered };
     };
     return {
       source: r.source,
@@ -202,7 +203,6 @@ export function Prepare({
     update(s, {
       on,
       covered,
-      keeper: t.keeper && on.includes(t.keeper) ? t.keeper : null,
     });
   }
   const valid = sides.every(
@@ -237,16 +237,13 @@ export function Prepare({
           {sides.map((s) => (
             <div key={s}>
               {label[s]} · Tu selección ({d.picks[s].on.length}){" "}
-              {d.picks[s].on.map((id) => player(original[s], id)).join(", ")} ·
-              Portería {player(original[s], d.picks[s].keeper)}
+              {d.picks[s].on.map((id) => player(original[s], id)).join(", ")}
               <br />
               {conflict ? "Inicio confirmado" : "Plantilla actual"} ·{" "}
               {r[s]?.members
                 .filter((p) => !conflict || card.initial[s].on.includes(p.id))
                 .map((p) => p.roblox)
                 .join(", ")}{" "}
-              {conflict &&
-                " · Portería " + player(r[s], card.initial[s].keeper)}
             </div>
           ))}
           {!conflict && r.home && r.away && (
@@ -339,21 +336,6 @@ export function Prepare({
                             </small>
                           </span>
                         </label>
-                        {picked && (
-                          <button
-                            type="button"
-                            aria-label={"Portero " + p.roblox}
-                            aria-pressed={t.keeper === p.id}
-                            disabled={locked}
-                            onClick={() =>
-                              update(s, {
-                                keeper: t.keeper === p.id ? null : p.id,
-                              })
-                            }
-                          >
-                            {t.keeper === p.id ? "Ataja" : "Portero"}
-                          </button>
-                        )}
                       </div>
                     );
                   })}
@@ -392,7 +374,7 @@ export function Prepare({
                         {player(team, t.covered[i])}
                       </p>
                     ))}
-                    Portería · {player(team, t.keeper)}
+
                     {t.on.length < min && (
                       <strong role="alert">
                         {" "}
@@ -407,8 +389,7 @@ export function Prepare({
           <div className={styles.summary}>
             {sides.map((s) => (
               <p key={s}>
-                {label[s]} · {d.picks[s].on.length} presentes · Portería{" "}
-                {player(r[s], d.picks[s].keeper)}
+                {label[s]} · {d.picks[s].on.length} presentes
               </p>
             ))}
             {!correction && (
@@ -573,7 +554,6 @@ export function Pitch({
                 <strong>{active ? team.on.length : team.played.length}</strong>
               </header>
               <footer>
-                Portería · {player(squad, team.keeper)}
                 {active && team.on.length < r.rules.min_start && (
                   <p>
                     {r.rules.starters === 3 && team.on.length === 1
@@ -593,7 +573,7 @@ export function Pitch({
                   !team.covered.includes(p.id) &&
                   team.on.length < 3;
                 const ops = on
-                  ? ["keeper", "disconnect", "exit"]
+                  ? ["disconnect", "exit"]
                   : lost
                     ? ["return"]
                     : canJoin
@@ -624,21 +604,15 @@ export function Pitch({
                             onClick={() =>
                               send({
                                 op,
-                                player:
-                                  op === "keeper" && team.keeper === p.id
-                                    ? null
-                                    : p.id,
+                                player: p.id,
+
                                 side: s,
                                 attempt: card.attempt,
                                 rev: card.rev,
                               })
                             }
                           >
-                            {op === "keeper"
-                              ? team.keeper === p.id
-                                ? "Dejar portería pendiente"
-                                : "Ahora ataja"
-                              : movements[op]}
+                            {movements[op]}
                           </button>
                         ))}
                       </details>
