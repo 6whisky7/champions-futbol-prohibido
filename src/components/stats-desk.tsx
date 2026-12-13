@@ -242,6 +242,122 @@ function Credit({
     </Window>
   );
 }
+function Appearance({ card, operation, locked, stats }: Props) {
+  const [open, show] = useState(false),
+    [who, select] = useState(""),
+    [time, setTime] = useState(""),
+    [why, reason] = useState("");
+  const [version, remember] = useState(card.rev);
+  if (card.roster.rules.starters !== 3) return null;
+  const people = sides.flatMap((side) =>
+    card.roster[side].members
+      .filter(
+        (x) =>
+          x.role === "Titular" &&
+          !card.state[side].covered.includes(x.id) &&
+          (!card.state[side].played.includes(x.id) ||
+            card.confirmed?.[side].includes(x.id)),
+      )
+      .map((x) => ({ ...x, side })),
+  );
+  const item = people.find((x) => x.id === who);
+  const known = item && card.confirmed?.[item.side].includes(who);
+  const parts = /^([0-9]{1,3}):([0-5][0-9])(?:[.,](\d{1,3}))?$/.exec(time);
+  const ms = parts
+    ? (Number(parts[1]) * 60 + Number(parts[2])) * 1000 +
+      Number((parts[3] || "").padEnd(3, "0"))
+    : undefined;
+  if (!people.length || !stats.official) return null;
+  return (
+    <>
+      <button
+        disabled={locked}
+        onClick={() => {
+          remember(card.rev);
+          select("");
+          setTime("");
+          reason("");
+          show(true);
+        }}
+      >
+        Registrar participación
+      </button>
+      {open && (
+        <Window title="Registrar participación" close={() => show(false)}>
+          <label>
+            Jugador habilitado
+            <select value={who} onChange={(e) => select(e.target.value)}>
+              <option value="">Elige un titular</option>
+              {people.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.roblox} · {card.roster[x.side].name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Ingreso deportivo {known ? "" : "(opcional)"}
+            <input
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              placeholder="m:ss o m:ss.000"
+            />
+          </label>
+          {item && (
+            <p className={s.preview}>
+              {item.roblox} ·{" "}
+              {known ? "Conserva su PJ." : "Suma un partido jugado."}{" "}
+              {parts
+                ? "Se revisará quién estaba en cancha desde el ingreso."
+                : "Sin hora, solo se habilitan TAB y MVP. No se atribuyen jugadas."}{" "}
+              Se conservan titulares y marcador.
+            </p>
+          )}
+          <label>
+            Motivo privado
+            <input
+              value={why}
+              maxLength={300}
+              onChange={(e) => reason(e.target.value)}
+            />
+          </label>
+          <p role="status">
+            {version !== card.rev
+              ? "Cambió el acta. Vuelve a revisar."
+              : operation.status}
+          </p>
+          <button
+            className={s.primary}
+            disabled={
+              locked ||
+              version !== card.rev ||
+              !item ||
+              why.trim().length < 3 ||
+              !!((known || time) && !parts)
+            }
+            onClick={async () => {
+              if (
+                item &&
+                (await operation.submit("start", undefined, {
+                  op: "appearance",
+                  side: item.side,
+                  player: who,
+                  reason: why,
+                  ms,
+                  rev: version,
+                  attempt: stats.attempt,
+                }))
+              )
+                show(false);
+            }}
+          >
+            Confirmar participación
+          </button>
+        </Window>
+      )}
+    </>
+  );
+}
 function Review({ props, save }: { props: Props; save: Submit }) {
   const { card, stats: b, operation, locked } = props;
   const [open, setOpen] = useState(false);
@@ -377,9 +493,7 @@ function Review({ props, save }: { props: Props; save: Submit }) {
                     onChange={(e) => prove(e.target.value)}
                   />
                 </label>
-                <p>
-                  Sin un instante fiable, deja la revisión pendiente.
-                </p>
+                <p>Sin un instante fiable, deja la revisión pendiente.</p>
               </>
             ) : (
               <label>
@@ -544,6 +658,7 @@ export function StatsDesk(props: Props) {
           </div>
         );
       })}
+      {final && <Appearance {...props} />}
       {b.warning && <p role="alert">{b.warning}</p>}
       {goal && (
         <Credit

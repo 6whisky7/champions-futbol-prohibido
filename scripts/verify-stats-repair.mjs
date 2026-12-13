@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { prepare, picks } from "./verify-j00.mjs";
 import { Client, cfg, owner, rejects } from "./knockout-fixture.mjs";
-assert.match(cfg.database, /^cfp_fases_7_8_astra21/);
+assert.match(cfg.database, /^cfp_fases_7_8_astra2[13]/);
 const c = new Client(cfg);
 await c.connect();
 const q = (s, p) => c.query(s, p);
@@ -108,6 +108,17 @@ async function run(mode) {
       await clock("finish");
       const fin = await panel();
       await command({ op: "mvp", player: late });
+      assert.equal(fin.state.home.played.filter((id) => id === late).length, 1);
+      assert.equal((await stats()).mvp, late);
+      assert.equal(point.ms === 300000, mode === "awaiting");
+      const totals = Object.fromEntries(
+        [...fin.state.home.played, ...fin.state.away.played].map((id) => [
+          id,
+          { assists: null, saves: id === late ? 0 : null },
+        ]),
+      );
+      await command({ op: "tab", totals });
+      assert.equal((await stats()).totals[late].saves, 0);
       console.log(
         mode,
         "llegada",
@@ -118,6 +129,50 @@ async function run(mode) {
         fin.state.home.played.includes(late),
         "MVP",
         (await stats()).mvp === late,
+      );
+      return;
+    }
+    if (mode === "after") {
+      await add(12000);
+      await clock("resume");
+      await admin(
+        "update cfp_private.live_control set elapsed_ms=duration_ms,running_since=clock_timestamp() where match_id=$1",
+        [mid],
+      );
+      await clock("finish");
+      const entry = {
+        op: "appearance",
+        side: "home",
+        player: late,
+        rev: (await panel()).rev,
+        attempt,
+        reason: "Confirmación de prueba",
+      };
+      const key = crypto.randomUUID();
+      await move(entry, key);
+      await move(entry, key);
+      const fin = await panel();
+      assert.deepEqual(fin.confirmed.home, [late]);
+      assert.equal(fin.state.home.played.filter((id) => id === late).length, 1);
+      assert.equal(fin.outcome, "finished");
+      await command({ op: "mvp", player: late });
+      const goal = (await stats()).goals[0].id;
+      await rejects(
+        c,
+        () => command({ op: "credit", goal, author: late, none: true }),
+        /autor|jugaba|campo|cancha/i,
+      );
+      await move({ ...entry, rev: (await panel()).rev, ms: 16000 });
+      assert.deepEqual((await panel()).confirmed.home, []);
+      assert.equal((await stats()).mvp, late);
+      assert.equal(
+        (
+          await admin(
+            "select count(*)::int n from cfp_private.appearance_log where attempt=$1",
+            [attempt],
+          )
+        ).n,
+        2,
       );
       return;
     }
@@ -273,6 +328,7 @@ try {
     "admin",
     "awaiting",
     "playing",
+    "after",
   ]) {
     await run(mode);
     console.log("PASS", mode);

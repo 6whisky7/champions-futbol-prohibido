@@ -140,6 +140,7 @@ export function Prepare({
   const [current, tab] = useState<ScoreSide>("home");
   const [replace, ask] = useState<{ s: ScoreSide; id: string }>();
   const [ready, room] = useState(false),
+    [resetNotice, notice] = useState(false),
     [reason, note] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const stale =
@@ -163,6 +164,10 @@ export function Prepare({
     return () => window.removeEventListener("beforeunload", guard);
   }, [undo, reason]);
   function save(next: Draft) {
+    if (ready) {
+      room(false);
+      notice(true);
+    }
     remember(d);
     set(next);
     ask(undefined);
@@ -261,6 +266,7 @@ export function Prepare({
                   /* Solo en memoria. */
                 }
                 room(false);
+                notice(true);
               }}
             >
               Revisar nueva propuesta
@@ -417,6 +423,11 @@ export function Prepare({
                     Ver OBS ↗
                   </a>
                 </p>
+                {resetNotice && !ready && (
+                  <p role="status">
+                    Cambió la alineación. Vuelve a confirmar la sala.
+                  </p>
+                )}
                 <label>
                   <input
                     type="checkbox"

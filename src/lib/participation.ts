@@ -28,6 +28,7 @@ export type Selection = {
 export type Field = Selection & { out: string[]; played: string[] };
 export type Change = {
   op: string;
+  ms?: number;
   side?: ScoreSide;
   player?: string | null;
   attempt?: string;
@@ -87,6 +88,7 @@ export type StatChange = {
 };
 export type Card = {
   stats?: Stats;
+  confirmed?: Pair<string[]>;
   roster: Roster;
   rev: number;
   attempt?: string;

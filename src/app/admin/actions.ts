@@ -20,9 +20,9 @@ export async function requestAccess(_state: { message: string }, form: FormData)
 }
 export async function signOut() {
   const client = await createClient();
-  const { error } = await client.auth.signOut();
+  const { error } = await client.auth.signOut({scope:"local"});
   if (error) throw new Error("No se pudo cerrar la sesión. Inténtalo de nuevo.");
-  redirect("/admin/acceso");
+  redirect("/admin/acceso?salida=1");
 }
 export async function saveEvent(_state: { message: string; issues?: SetupIssue[] }, form: FormData) {
   const client = await requireOwner();

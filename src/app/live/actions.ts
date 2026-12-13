@@ -177,7 +177,7 @@ export async function requestLiveAccess(
 }
 export async function signOutLive() {
   const c = await createClient();
-  const { error } = await c.auth.signOut();
+  const { error } = await c.auth.signOut({scope:"local"});
   if (error) throw Error("No se pudo cerrar la sesión. Reintenta.");
-  redirect("/live/acceso");
+  redirect("/live/acceso?salida=1");
 }
