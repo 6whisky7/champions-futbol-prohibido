@@ -1,3 +1,4 @@
+import styles from "@/components/individual.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/owner";
@@ -69,14 +70,20 @@ export default async function Page({
         <h2>Versión {d.version || "pendiente"}</h2>
         {["pending", "review"].includes(d.phase) &&
           (ready ? (
-            <form action={open}>
+            <form action={open} className={styles.opening}>
               <input type="hidden" name="evento" value={e} />
               <input type="hidden" name="jornada" value={r} />
               <input type="hidden" name="version" value={d.version} />
               {d.version > 0 && (
                 <label>
                   Motivo de reapertura
-                  <input name="reason" required minLength={3} maxLength={300} />
+                  <input
+                    placeholder="¿Qué cambió en la jornada?"
+                    name="reason"
+                    required
+                    minLength={3}
+                    maxLength={300}
+                  />
                 </label>
               )}
               <p>

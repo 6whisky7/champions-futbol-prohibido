@@ -291,7 +291,13 @@
   margin-bottom: 10px;
   font-weight: 700;
 }
+.share span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .share progress {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   height: 10px;
   accent-color: var(--blue);
@@ -359,4 +365,42 @@
   .box b {
     font-size: 21px;
   }
+}
+
+.opening {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0 20px;
+}
+.opening label {
+  display: grid;
+  gap: 7px;
+  font-weight: 650;
+}
+.opening input {
+  border: 1px solid #7589a9;
+  border-radius: 10px;
+  padding: 12px;
+  min-height: 48px;
+  width: 100%;
+  background: #fff;
+  color: #102746;
+  font-size: 17px;
+  min-width: 0;
+}
+.opening input:focus-visible {
+  outline: 3px solid #1759dc;
+  outline-offset: 2px;
+}
+.opening button[type="submit"] {
+  background: #144bc9;
+  color: white;
+  font-size: 17px;
+  padding: 12px 18px;
+  min-height: 48px;
+  cursor: pointer;
+  justify-self: start;
+}
+.opening button[type="submit"]:hover {
+  background: #092c82;
 }

@@ -275,7 +275,7 @@ function Ballot({
                     value={share}
                     max="100"
                   />
-                  {share}%
+                  <span>{share}%</span>
                 </div>
               )}
               {open && !owner && (
