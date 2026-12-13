@@ -242,6 +242,233 @@ function Credit({
     </Window>
   );
 }
+function Review({ props, save }: { props: Props; save: Submit }) {
+  const { card, stats: b, operation, locked } = props;
+  const [open, setOpen] = useState(false);
+  const [initial, setInitial] = useState(b);
+  const [edit, choose] = useState<StatChange["edit"]>();
+  const [id, pick] = useState("");
+  const [time, setTime] = useState("");
+  const [reason, explain] = useState("");
+  const [evidence, prove] = useState("");
+  const score = b.official!;
+  const changed =
+    stale(initial, b) || initial.official?.version !== score.version;
+  const delta = { home: score.hg - b.hg, away: score.ag - b.ag };
+  const missing = sides.find((side) => delta[side] > 0);
+  const excess = b.goals.filter((g) => delta[g.side] < 0);
+  const goal = excess.find((g) => g.id === id);
+  const adding = edit === "insert";
+  const switching = edit === "switch";
+  const parts = /^(\d{1,3}):([0-5]\d)(?:[.,](\d{1,3}))?$/.exec(time.trim());
+  const ms = parts
+    ? (+parts[1] * 60 + +parts[2]) * 1000 +
+      Number((parts[3] || "").padEnd(3, "0"))
+    : undefined;
+  const target = adding
+    ? id === "home" || id === "away"
+      ? id
+      : undefined
+    : switching
+      ? missing
+      : undefined;
+  const ready = adding
+    ? target && ms !== undefined && evidence.trim().length >= 3
+    : !!goal;
+  const result = (side: ScoreSide) =>
+    (side === "home" ? b.hg : b.ag) +
+    Number(target === side) -
+    Number(goal?.side === side);
+  const done = result("home") === score.hg && result("away") === score.ag;
+  const summary = (
+    <div className={s.comparison}>
+      <div>
+        Oficial
+        <strong>
+          {score.hg}–{score.ag}
+        </strong>
+      </div>
+      <div>
+        Acta
+        <strong>
+          {b.hg}–{b.ag}
+        </strong>
+      </div>
+      <div>
+        Por ajustar
+        <strong>
+          {sides.map((k) => (delta[k] > 0 ? "+" : "") + delta[k]).join(" / ")}
+        </strong>
+      </div>
+    </div>
+  );
+  return (
+    <section className={s.panel} aria-label="Conciliación del acta">
+      <h3>Historial en revisión</h3>
+      <p>
+        {card.roster.home.name} · {card.roster.away.name}
+      </p>
+      {summary}
+      <p>
+        El historial queda oculto hasta que coincida con el marcador oficial.
+      </p>
+      <button
+        className={s.primary}
+        disabled={locked}
+        onClick={() => {
+          setInitial(b);
+          setOpen(true);
+        }}
+      >
+        Revisar goles
+      </button>
+      {open && (
+        <Window title="Revisar goles" close={() => setOpen(false)}>
+          {summary}
+          <p>Local / visitante · Solo cambia el acta.</p>
+          <label>
+            Corrección
+            <select
+              value={edit ?? ""}
+              onChange={(e) => {
+                choose(e.target.value as StatChange["edit"]);
+                pick("");
+              }}
+            >
+              <option value="">Elige una acción</option>
+              {!!excess.length && missing && (
+                <option value="switch">Cambiar de equipo</option>
+              )}
+              {!!excess.length && (
+                <option value="delete">Retirar un gol</option>
+              )}
+              {missing && <option value="insert">Añadir un gol omitido</option>}
+            </select>
+          </label>
+          {edit &&
+            (adding ? (
+              <>
+                <label>
+                  Equipo
+                  <select value={id} onChange={(e) => pick(e.target.value)}>
+                    <option value="">Elige el equipo</option>
+                    {sides
+                      .filter((k) => delta[k] > 0)
+                      .map((k) => (
+                        <option key={k} value={k}>
+                          {card.roster[k].name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Tiempo deportivo (m:ss o m:ss.000)
+                  <input
+                    value={time}
+                    maxLength={10}
+                    onChange={(e) => setTime(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Evidencia privada
+                  <input
+                    value={evidence}
+                    maxLength={300}
+                    onChange={(e) => prove(e.target.value)}
+                  />
+                </label>
+                <p>
+                  Sin un instante fiable, deja la revisión pendiente.
+                </p>
+              </>
+            ) : (
+              <label>
+                Jugada
+                <select value={id} onChange={(e) => pick(e.target.value)}>
+                  <option value="">Elige el gol exacto</option>
+                  {excess.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.hg}–{g.ag} · {minute(g.ms)} ·{" "}
+                      {card.roster[g.side].name} ·{" "}
+                      {g.author
+                        ? player(card.roster[g.side], g.author)
+                        : "Sin identificar"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          {ready && (
+            <div className={s.preview} role="status">
+              <strong>
+                Acta tras el cambio · {result("home")}–{result("away")}
+              </strong>
+              {goal && (
+                <p>
+                  {switching && target
+                    ? "Pasa a " +
+                      card.roster[target].name +
+                      " sin atribuciones."
+                    : "Se retira esta jugada."}{" "}
+                  {goal.assist &&
+                    "Se desvincula el pase de " +
+                      player(card.roster[goal.side], goal.assist) +
+                      ". Revisa su total en TAB."}
+                </p>
+              )}
+              <p>
+                Se conservan las paradas y el MVP.{" "}
+                {done ? "Se recuperará el historial." : "Seguirá en revisión."}
+              </p>
+            </div>
+          )}
+          <label>
+            Motivo privado
+            <input
+              value={reason}
+              maxLength={300}
+              onChange={(e) => explain(e.target.value)}
+            />
+          </label>
+          {changed ? (
+            <p role="alert">Cambió la revisión. Cierra y vuelve a revisar.</p>
+          ) : (
+            <p role="status">
+              {operation.status !== "Cambio guardado." && operation.status}
+            </p>
+          )}
+          <button
+            className={s.primary}
+            disabled={locked || changed || !ready || reason.trim().length < 3}
+            onClick={async () => {
+              if (
+                await save({
+                  op: "repair",
+                  edit,
+                  official: score,
+                  goal: goal?.id,
+                  side: target,
+                  reason: reason.trim(),
+                  ...(adding ? { ms, evidence: evidence.trim() } : {}),
+                })
+              ) {
+                setOpen(false);
+                choose(undefined);
+                pick("");
+                explain("");
+                setTime("");
+                prove("");
+              }
+            }}
+          >
+            Confirmar corrección
+          </button>
+          <button onClick={() => setOpen(false)}>Dejar pendiente</button>
+        </Window>
+      )}
+    </section>
+  );
+}
 export function StatsDesk(props: Props) {
   const { stats: b, card, operation: op, remove, clearRemove, locked } = props;
   const [editing, edit] = useState<string>();
@@ -259,6 +486,8 @@ export function StatsDesk(props: Props) {
   const save: Submit = (x) =>
     op.submit("start", undefined, { ...x, ...revision(b) });
   const final = card.outcome === "finished";
+  if (b.review && b.official && final)
+    return <Review props={props} save={save} />;
   if (b.review)
     return (
       <p className={s.alert}>

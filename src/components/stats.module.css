@@ -53,6 +53,7 @@
 .modal button,
 .panel select,
 .modal select,
+.modal input,
 .panel input {
   color: #123e86;
   background: white;
@@ -246,4 +247,45 @@
   .goal small {
     font-size: 0.9rem;
   }
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  background: #edf4ff;
+  color: #21406b;
+  border-radius: 12px;
+  text-align: center;
+  padding: 12px 2px;
+  font-size: 1rem;
+  margin: 14px 0;
+  font-variant-numeric: tabular-nums;
+}
+.comparison strong {
+  display: block;
+  font-size: 1.3rem;
+  color: #102b54;
+}
+.comparison div + div {
+  border-left: 1px solid #bbcde8;
+}
+.comparison div:last-child strong {
+  color: #893e08;
+}
+.preview {
+  background: #ecf7f2;
+  border-left: 4px solid #18744c;
+  color: #184934;
+  padding: 12px;
+  margin: 12px 0;
+}
+.preview p:last-child {
+  margin-bottom: 0;
+}
+.modal input {
+  width: 100%;
+  cursor: text;
+}
+.modal button + button {
+  margin-top: 8px;
 }

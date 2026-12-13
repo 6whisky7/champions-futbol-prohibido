@@ -54,18 +54,26 @@ export type Goal = PublicGoal & {
 };
 export type Line = { assists: number | null; saves: number | null };
 export type Stats = {
+  hg: number;
+  ag: number;
   attempt: string;
   rev: number;
   presence: number;
   goals: Goal[];
   totals: Record<string, Line>;
   mvp: string | null;
+  official?: { hg: number; ag: number; version: number };
   review: boolean;
   conflict: boolean;
   warning: string | null;
 };
 export type StatChange = {
-  op: "credit" | "remove" | "tab" | "mvp";
+  op: "credit" | "remove" | "tab" | "mvp" | "repair";
+  official?: Stats["official"];
+  edit?: "insert" | "delete" | "switch";
+  ms?: number;
+  evidence?: string;
+  side?: ScoreSide;
   attempt: string;
   rev: number;
   presence: number;
