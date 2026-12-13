@@ -27,4 +27,3 @@ insert into cfp_private.score_versions(event_id,mid,valid)
  select e.event_id,s.mid,true from cfp_private.four_events e cross join lateral cfp_private.sports(e.event_id) s
  where e.enabled and not exists(select from cfp_private.score_versions v where v.event_id=e.event_id and v.mid=s.mid);
 revoke all on function cfp_private.seed_scores() from public,anon,authenticated;
-
