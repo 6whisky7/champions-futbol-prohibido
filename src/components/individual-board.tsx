@@ -14,6 +14,7 @@ import {
   categories,
   labels,
   podium,
+  rate,
   type PlayerLine,
   type Counts,
   type Individuals,
@@ -326,7 +327,13 @@ export function IndividualBoard({
   const { poll, days, players } = data,
     r = poll?.round;
   const people = poll ? players.filter((p) => p.m) : [];
-  const { limit, lines } = podium(players, kind);
+  const scorer = data.pilot && kind === "g";
+  const { limit, lines, invalid } = podium(
+    players,
+    kind,
+    data.pilot,
+    data.games < data.sports,
+  );
   const all = query.get("empates") === "1";
   const href = (day?: number, k = kind, show = false) =>
     (owner
@@ -378,6 +385,13 @@ export function IndividualBoard({
           <RefreshCw size={19} />
         </button>
       </div>
+      {owner &&
+        data.pilot &&
+        players.some((p) => !Number.isSafeInteger(p.pj) || p.pj < 1) && (
+          <p role="alert">
+            Revisa los PJ incoherentes antes de confirmar goleadores.
+          </p>
+        )}
       {owner ? (
         vote
       ) : (
@@ -405,7 +419,7 @@ export function IndividualBoard({
             ))}
           </nav>
           <div className={s.grid}>
-            <section className={s.box}>
+            <section className={s.box} data-scorers={scorer}>
               <header className={s.head}>
                 <ChartNoAxesColumn />
                 <h2>{categories[kind]}</h2>
@@ -414,7 +428,13 @@ export function IndividualBoard({
               <div className={s.legend}>
                 <span>Pos.</span>
                 <span>Jugador · Equipo</span>
-                <span>Total</span>
+                {scorer && (
+                  <>
+                    <span className={s.metric}>PJ</span>
+                    <span className={s.metric}>G/PJ</span>
+                  </>
+                )}
+                <span>{scorer ? "Goles" : "Total"}</span>
               </div>
               {lines.length ? (
                 <ol>
@@ -423,7 +443,20 @@ export function IndividualBoard({
                     .map(({ p, rank }) => (
                       <li key={p.key} value={rank} data-first={rank === 1}>
                         <span>{rank}</span>
-                        <Identity p={p} />
+                        <div>
+                          <Identity p={p} />
+                          {scorer && (
+                            <small className={s.mobileRate}>
+                              {p.pj} PJ · {rate(p.g!, p.pj)} goles/partido
+                            </small>
+                          )}
+                        </div>
+                        {scorer && (
+                          <>
+                            <span className={s.metric}>{p.pj}</span>
+                            <span className={s.metric}>{rate(p.g!, p.pj)}</span>
+                          </>
+                        )}
                         <b>
                           {p[kind]}
                           {p.partial.includes(kind) ? "*" : ""}
@@ -456,13 +489,25 @@ export function IndividualBoard({
                   {data.games} de {data.sports} partidos deportivos con acta
                   conciliada.
                 </p>
+                {scorer && lines.some((l) => l.provisional) && (
+                  <p>
+                    Clasificación provisional. Si faltan actas o autores en un
+                    grupo empatado, se comparte el puesto hasta completar los
+                    datos.
+                  </p>
+                )}
+                {invalid.length > 0 && (
+                  <p>Hay registros sin PJ válidos en revisión.</p>
+                )}
                 {players.some((p) => p.partial.includes(kind)) && (
                   <p>* Datos parciales. Faltan registros por confirmar.</p>
                 )}
                 <p>
-                  {kind === "c"
-                    ? "Cuenta premios de jornada, incluidos los compartidos."
-                    : "Los empates comparten posición. Solo cuentan los totales confirmados."}
+                  {scorer
+                    ? "A igual número de goles, gana el mayor promedio. PJ son partidos jugados y G/PJ son goles por partido."
+                    : kind === "c"
+                      ? "Cuenta premios de jornada, incluidos los compartidos."
+                      : "Los empates comparten posición. Solo cuentan los totales confirmados."}
                 </p>
               </div>
               {days.length > 0 && (

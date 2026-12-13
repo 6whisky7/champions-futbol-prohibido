@@ -404,3 +404,33 @@
 .opening button[type="submit"]:hover {
   background: #092c82;
 }
+
+.box[data-scorers="true"] :is(.legend, li) {
+  grid-template-columns: 40px minmax(0, 1fr) 44px 66px 60px;
+}
+.box .metric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #375270;
+  font-weight: 600;
+}
+.mobileRate {
+  display: none;
+}
+@media (max-width: 960px) {
+  .box[data-scorers="true"] :is(.legend, li) {
+    grid-template-columns: 32px minmax(0, 1fr) 46px;
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .metric {
+    display: none;
+  }
+  .mobileRate {
+    display: block;
+    font-size: 13px;
+    color: #3d577a;
+    margin-top: 5px;
+    font-weight: 500;
+  }
+}

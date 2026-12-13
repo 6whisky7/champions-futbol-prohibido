@@ -39,6 +39,7 @@ export type Day = {
   results: Counts | null;
 };
 export type Individuals = {
+  pilot?: boolean;
   name: string;
   days: number[];
   now: string;
@@ -47,21 +48,39 @@ export type Individuals = {
   games: number;
   sports: number;
 };
-export function podium(players: PlayerLine[], category: Category) {
+export function rate(goals: number, played: number) {
+  return played > 0 ? (goals / played).toFixed(2).replace(".", ",") : "—";
+}
+export function podium(
+  players: PlayerLine[],
+  category: Category,
+  pilot = false,
+  incomplete = false,
+) {
+  const goals = pilot && category === "g";
   const limit = category === "c" || category === "m" ? 5 : 10;
+  const valid = (p: PlayerLine) =>
+    !goals || (Number.isSafeInteger(p.pj) && p.pj > 0);
+  const invalid = players.filter((p) => Number(p[category]) > 0 && !valid(p));
+  const provisional = new Set(
+    players
+      .filter(
+        (p) => goals && (incomplete || !valid(p) || p.partial.includes("g")),
+      )
+      .map((p) => p.g),
+  );
+  const compare = (a: PlayerLine, b: PlayerLine) =>
+    Number(b[category]) - Number(a[category]) ||
+    (goals && !provisional.has(a.g) ? a.pj - b.pj : 0);
   const sorted = players
-    .filter((p) => Number(p[category]) > 0)
-    .sort(
-      (a, b) =>
-        Number(b[category]) - Number(a[category]) ||
-        a.key.localeCompare(b.key, "en"),
-    );
+    .filter((p) => Number(p[category]) > 0 && valid(p))
+    .sort((a, b) => compare(a, b) || a.key.localeCompare(b.key, "en"));
   let rank = 1;
   const lines = sorted
     .map((p, i) => {
-      if (i && p[category] !== sorted[i - 1][category]) rank = i + 1;
-      return { p, rank };
+      if (i && compare(p, sorted[i - 1]) !== 0) rank = i + 1;
+      return { p, rank, provisional: provisional.has(p.g) };
     })
     .filter((x) => x.rank <= limit);
-  return { limit, lines };
+  return { limit, lines, invalid };
 }
