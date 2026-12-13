@@ -33,6 +33,12 @@ export async function GET(request: Request) {
       const { data, error } = await client.rpc("cfp_community_notices").abortSignal(deadline);
       return error ? fail("No se pudieron consultar los avisos.", 503) : Response.json(data ?? [], cached);
     }
+    if (resource === "previa") {
+      const e = params.get("evento") ?? "", mid = params.get("partido") ?? "";
+      if (!idPattern.test(e) || !idPattern.test(mid)) return fail("Partido no disponible.", 404);
+      const {data,error}=await client.rpc("cfp_match_preview",{e,mid}).abortSignal(deadline);
+      return error ? fail("Previa no disponible.",503) : Response.json(data,{headers:privateResponse});
+    }
     if (resource === "prediccion") {
       const e = params.get("evento") ?? "", mid = params.get("partido") ?? "";
       if (!idPattern.test(e) || !idPattern.test(mid)) return fail("Partido no disponible.", 404);

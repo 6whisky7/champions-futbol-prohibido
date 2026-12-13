@@ -12,6 +12,7 @@ import { unresolved } from "@/lib/public-matches";
 import { MatchClock, MatchDisplay, MatchState } from "./match-display";
 import { DrawResults } from "./standings-roulette";
 import { useMatchFeed } from "./use-match-feed";
+import {MatchPreview} from "./match-preview";
 import { MatchPrediction } from "./match-prediction";
 
 function newer(current: MatchDetailFeed, incoming: MatchDetailFeed) {
@@ -57,6 +58,7 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
       event={eventId} match={matchId} homeName={match.home_name ?? "Local"} awayName={match.away_name ?? "Visitante"}
       closed={finished || official || Boolean(control)}
     />}
+    {(current?.home ?? homeId) && (current?.away ?? awayId) && <MatchPreview key={matchId} event={eventId} match={matchId} started={Boolean(control && Date.parse(control.kickoff_at)<=Date.parse(sample.data.now)) || official} />}
     <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={eventId} />
     <MatchLineupCards lineups={sample.data.lineups} home={match.home_name} away={match.away_name} />
   </section><div className="match-arena-sidebar">

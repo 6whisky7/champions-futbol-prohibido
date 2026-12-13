@@ -84,3 +84,11 @@ export function podium(
     .filter((x) => x.rank <= limit);
   return { limit, lines, invalid };
 }
+
+export type Club = {
+  name: string;
+  crest: string;
+  pj: number;
+  gf: number | null;
+  gc: number | null;
+};
