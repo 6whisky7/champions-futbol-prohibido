@@ -267,7 +267,7 @@ export async function render(card: Card, wide = false) {
   }
   text("CFP  ×  WhiskyZC", cx, wide ? 63 : 94, 32, 680, "Club");
   text(
-    card.edition + "   /   " + card.period,
+    champ ? card.period : card.edition + "   /   " + card.period,
     cx,
     wide ? 107 : 143,
     30,
@@ -448,7 +448,7 @@ const cache = new Map<string, Buffer>(),
   active = new Map<string, Promise<Buffer>>();
 export function poster(data: Card, wide: boolean, scope: string) {
   const token = createHash("sha256")
-    .update(JSON.stringify(["V04.7", scope, wide, data, palettes]))
+    .update(JSON.stringify(["V04.9", scope, wide, data, palettes]))
     .digest("hex");
   const hit = cache.get(token);
   if (hit) return { status: "hit", bytes: Promise.resolve(hit) };
