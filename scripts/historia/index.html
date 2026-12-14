@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es-CR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Archivo deportivo · CFP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/c/47" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/ui.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <strong class="brand">CFP <span>/</span> ARCHIVO</strong
+        ><small>EDICIÓN 01 &nbsp; · &nbsp; LOCAL</small
+        ><label class="end"
+          >Espacio
+          <select id="space">
+            <option value="ensayo">Ensayo descartable</option>
+            <option value="revision">Mi revisión</option>
+          </select></label
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row title">
+        <h1>Actas históricas</h1>
+        <div class="end row">
+          <button id="undo">Deshacer</button
+          ><button id="history">Historial</button
+          ><a class="btn" id="download">Descargar JSON</a>
+        </div>
+      </div>
+      <div class="row bar">
+        <nav class="row">
+          <button id="matches">Partidos</button
+          ><button id="stats">Estadísticas</button>
+        </nav>
+        <div class="row end">
+          <select aria-label="Fase" id="scope">
+            <option value="total">Todo el torneo</option>
+            <option value="liga">Liguilla</option>
+            <option>J1</option>
+            <option>J2</option>
+            <option>J3</option>
+            <option>J4</option>
+            <option>Cuartos</option>
+            <option>Semifinales</option>
+            <option>Final</option>
+          </select>
+          <select aria-label="Cálculo" id="mode">
+            <option value="propuestas">Con propuestas</option>
+            <option value="aceptadas">Solo aceptadas</option>
+          </select>
+        </div>
+      </div>
+      <p id="hint"></p>
+      <div id="summary" class="row"></div>
+      <section id="work">
+        <div id="filters" class="row">
+          <input
+            aria-label="Buscar jugador"
+            id="player"
+            type="search"
+            placeholder="Buscar jugador"
+          /><select id="date" aria-label="Fecha"></select
+          ><select id="club" aria-label="Equipo"></select
+          ><select id="type" aria-label="Acción"></select
+          ><select id="state" aria-label="Estado"></select
+          ><label><input id="doubt" type="checkbox" /> Dudas</label
+          ><button id="clear">Limpiar</button>
+        </div>
+        <div class="layout">
+          <aside>
+            <h2 id="count">Partidos</h2>
+            <div id="list"></div>
+          </aside>
+          <article id="detail"></article>
+        </div>
+      </section>
+      <section id="results" hidden></section>
+      <footer class="row">
+        <span id="version"></span
+        ><button class="end" id="import">Importar revisión</button
+        ><input id="upload" type="file" hidden accept=".json" /><button
+          id="reset"
+        >
+          Vaciar ensayo
+        </button>
+      </footer>
+      <p id="msg" role="status"></p>
+    </main>
+    <dialog id="dialog">
+      <button class="close" aria-label="Cerrar">×</button>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

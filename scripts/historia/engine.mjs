@@ -35,7 +35,7 @@ export function validate(row, game) {
     assert(
       typeof v === "string" &&
         v.length <= 140 &&
-        !/[<>@\x00-\x1f]|https?:|tiktok|cookie|token|password/i.test(v),
+        !/[<>@\p{Cc}]|https?:|tiktok|cookie|token|password/iu.test(v),
     );
   assert(!row.by || /^[\p{L}\p{N} _.-]{1,40}$/u.test(row.by));
   assert(!row.clock || /^\d{1,2}:[0-5]\d$/.test(row.clock));
@@ -44,6 +44,11 @@ export function validate(row, game) {
     row.t === null ||
       (Number.isFinite(row.t) && row.t >= 0 && row.t < game.duration),
   );
+  if (row.by) assert(row.by.trim() === row.by);
+  if (row.type.endsWith("TAB") || row.type === "paradas cierre")
+    assert(!row.value || /^\d{1,2}$/.test(row.value));
+  if (row.status !== "rechazada" && row.value === "ninguna")
+    assert(row.type === "asistencia" && !row.by);
   if (row.type === "asistencia")
     assert(["", "ninguna"].includes(row.value) && row.link);
   if (["aceptada", "corregida"].includes(row.status)) {
@@ -104,7 +109,13 @@ export function project(
         ),
       );
     const selected = all.filter(
-      (x) => accepted(x) || (mode === "propuestas" && x.status === "pendiente"),
+      (x) =>
+        accepted(x) ||
+        (mode === "propuestas" &&
+          x.status === "pendiente" &&
+          (!x.id.startsWith("manual-") || (x.t !== null && x.note.trim())) &&
+          (!(x.type.endsWith("TAB") || x.type === "paradas cierre") ||
+            x.value !== "")),
     );
     const kind = all.find(
       (x) => x.type === "clasificación" && accepted(x),
@@ -118,7 +129,7 @@ export function project(
       (x) => x.by && x.type !== "incidencia" && x.type !== "clasificación",
     );
     function get(x) {
-      const key = hash([base.edition, x.team, x.by]).slice(0, 32);
+      const key = hash([base.edition, x.team, x.by.toLowerCase()]).slice(0, 32);
       if (!seen.has(key))
         seen.set(key, {
           key,
@@ -165,6 +176,7 @@ export function project(
           continue;
         }
         if (x.value === "ninguna" && !x.by) {
+          if (x.team !== goal.team) issues.push("Equipo incorrecto");
           links.add(x.link);
           continue;
         }

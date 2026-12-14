@@ -121,14 +121,11 @@ export async function next(c, b, space, s, request) {
         typeof row.link === "string" && /^[a-zA-Z0-9_-]{1,60}$/.test(row.link),
       );
     row = { ...row, ...Object.fromEntries(keys.map((k) => [k, v[k]])) };
-    if (orig && row.by !== orig.by) {
+    if (orig && (row.by !== orig.by || v.team !== orig.team)) {
       row.accountHint = "";
       row.doubt = true;
     }
-    if (
-      orig &&
-      ["MVP", "asistencia", "gol", "presencia", "parada"].includes(orig.type)
-    ) {
+    if (orig && !["clasificación", "incidencia"].includes(orig.type)) {
       assert(m.teams.includes(v.team));
       row.team = v.team;
     }
@@ -140,6 +137,8 @@ export async function next(c, b, space, s, request) {
         row.note.trim() !== orig.note.trim(),
         "Explicá tu decisión de clasificación.",
       );
+    if (!orig && ["aceptada", "corregida"].includes(row.status))
+      assert(row.t !== null && row.note.trim());
     validate(row, m);
     return row;
   };
@@ -165,7 +164,12 @@ export async function next(c, b, space, s, request) {
     assert(space === "ensayo");
     edits = {};
   } else {
-    assert(op === "editar");
+    assert(op === "editar" && typeof data.id === "string");
+    if (edits[data.id])
+      assert(
+        edits[data.id].match === data.match &&
+          edits[data.id].type === data.type,
+      );
     edits[data.id] = read(data, data.id);
   }
   assert(Object.keys(edits).length <= 1500);

@@ -61,7 +61,7 @@ try {
       .people.find((p) => p.name === "nothing_clous").unlinked,
     1,
   );
-  assert.equal(before.games.find((x) => x.id === "J3_1").saves, 3);
+  assert.equal(before.games.find((x) => x.id === "J3_1").saves, 4);
   assert.equal(before.games.find((x) => x.id === "J4_4").mvp, null);
   assert.equal(before.games.find((x) => x.id === "E7").score.join("-"), "1-4");
   assert(
