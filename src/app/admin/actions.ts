@@ -14,9 +14,11 @@ export async function requestAccess(_state: { message: string }, form: FormData)
   if (!owner) return { message: "El acceso del propietario está pendiente de configuración." };
   if (email !== owner) return { message: "Si el correo corresponde al propietario, recibirás un enlace de acceso." };
   const client = await createClient();
+  const host = localPilot ? (await headers()).get("host") : null;
+  const pilotHost = host && /^(?:localhost|127\.0\.0\.1):(?:4066|4078|4090|4092)$/.test(host) ? host : "127.0.0.1:4066";
   const { error } = await client.auth.signInWithOtp({ email, options: {
     shouldCreateUser: true,
-    emailRedirectTo: localPilot ? ((await headers()).get("host")==="localhost:4066"?"http://localhost:4066/auth/callback":"http://127.0.0.1:4066/auth/callback") : "https://champions-futbol-prohibido.vercel.app/auth/callback",
+    emailRedirectTo: localPilot ? `http://${pilotHost}/auth/callback` : "https://champions-futbol-prohibido.vercel.app/auth/callback",
   } });
   return { message: error ? "No se pudo enviar el enlace. Espera un minuto e inténtalo de nuevo." : "Revisa tu correo. Abre el enlace en este mismo navegador para entrar." };
 }

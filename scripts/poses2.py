@@ -113,4 +113,3 @@ for j in [0,1,2]:
  if j:c.objects[0].location+=Vector(((-1 if j==1 else 1)*5.16,1.6,-.14))
 shot('plantel',.35,18.7,1240,1240)
 bpy.ops.wm.save_as_mainfile(filepath=D+'Celebracion-v9.blend')
-

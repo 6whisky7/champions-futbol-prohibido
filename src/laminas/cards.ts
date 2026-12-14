@@ -1,6 +1,40 @@
 import type { Badge, Card, Side } from "./render";
 import type { Fact } from "../app/jugadores/career";
 import archive from "./archivo.json" with { type: "json" };
+import revision from "./revision.json" with { type: "json" };
+import { createHash } from "node:crypto";
+
+// Compare the visible sports snapshot, never account IDs or private records.
+export function sameRevision(rows: Fact[], game?: string) {
+  const facts = rows.filter(
+    (r) => r.source === "archive" && r.edition === "Primera edición",
+  );
+  return Object.entries(archive).every(([key, sides]) => {
+    if (game && key !== game) return true;
+    const lines = facts
+      .filter((r) => r.game === key)
+      .map((r) =>
+        JSON.stringify([
+          r.alias,
+          r.team,
+          r.crest,
+          r.pj,
+          r.g,
+          r.a,
+          r.s,
+          r.m,
+          r.c,
+          r.partial,
+        ]),
+      )
+      .sort();
+    return (
+      createHash("sha256")
+        .update(JSON.stringify([sides, lines]))
+        .digest("hex") === revision[key as keyof typeof revision]
+    );
+  });
+}
 export function badge(p: Badge) {
   return { name: p.name, crest: p.crest };
 }
@@ -192,12 +226,10 @@ export function example(
     return {
       ...base,
       period: "Jornada 2",
-      people: people
-        .slice(0, 5)
-        .map((p, i) => ({
-          name: p.name,
-          crest: [crest, "17", "45", "11", "04"][i],
-        })),
+      people: people.slice(0, 5).map((p, i) => ({
+        name: p.name,
+        crest: [crest, "17", "45", "11", "04"][i],
+      })),
       value: "SELECCIÓN A06",
       lines: ["Plazas cubiertas  ·  " + Math.min(n, 5) + " de 5"],
       note: "Ejemplo de distribución · sin posiciones asignadas",

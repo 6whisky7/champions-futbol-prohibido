@@ -519,7 +519,8 @@ body:has(.site-header[data-public-theme]) {
   & .chapizza-link svg { width: 1rem; height: 1rem; }
   & .chapizza-link:focus-visible { outline: 2px solid #a7ceff; outline-offset: 3px; }
 
-  @media (max-width: 78rem) {
+  & .site-header[data-public-theme] { container-type: inline-size; }
+  @container (max-width: 78rem) {
     & .site-header[data-public-theme] .header-inner { grid-template-columns: minmax(0, 1fr) auto auto; }
     & .site-header[data-public-theme] .menu-trigger { display: inline-flex; min-height: 44px; }
     & .site-header[data-public-theme] .main-nav { display: none; grid-row: 2; grid-column: 1 / -1; width: 100%; }

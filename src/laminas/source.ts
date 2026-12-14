@@ -13,7 +13,14 @@ import {
 } from "@/lib/individual";
 import { defeatedRivals } from "@/lib/champion-poster-data";
 import type { Card, Side } from "./render";
-import { historical, example, winner, lineup, badge } from "./cards";
+import {
+  sameRevision,
+  historical,
+  example,
+  winner,
+  lineup,
+  badge,
+} from "./cards";
 
 function awards(
   data: Individuals,
@@ -153,7 +160,11 @@ export async function source(q: URLSearchParams): Promise<Card | null> {
       k: null,
       game_id: kind === "estadistica" ? null : mid,
     });
-    return error || !data ? null : historical(data.rows, mid, kind);
+    return error ||
+      !data ||
+      !sameRevision(data.rows, kind === "estadistica" ? undefined : mid)
+      ? null
+      : historical(data.rows, mid, kind);
   }
   if (!idPattern.test(e)) return null;
   if (["ideal", "comunidad", "estadistica"].includes(kind)) {

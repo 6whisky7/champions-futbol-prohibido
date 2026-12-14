@@ -6,4 +6,3 @@ for(const name of ['lider',...Array.from({length:9},(_,i)=>'jugador'+(i+1))]){
  await sharp(src).resize(name==='lider'?540:500).webp({quality:94}).toFile(file)
 
 }
-
