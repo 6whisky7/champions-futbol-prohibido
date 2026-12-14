@@ -4,6 +4,8 @@ import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
 import Image from "next/image";
 import { RegistrationUsernameHelp } from "./registration-username-help";
 import { crestCategories, crests } from "@/lib/crests";
+import {Lookup} from "./astra-lookup";
+import {localPilot} from "@/lib/astra";
 import { submitApplication } from "@/app/eventos/actions";
 import { teamContactNoticeVersion, teamContactStatement } from "@/lib/team-contact-notice";
 import type { ApplicationPayload, Member } from "@/lib/applications";
@@ -146,6 +148,7 @@ export function ApplicationForm({
         </h2>
         <p className="application-reference">Referencia: {result.id}</p>
         <p>Guarda esta referencia para consultar al organizador.</p>
+        {result.secret&&<p style={{overflowWrap:"anywhere"}}>Guarda tu clave privada para <a href="/mi-cuenta#comprobante">consultar o sustituir plazas</a>. <code>{result.secret}</code></p>}
         {result.expires_at && (
           <p>
             Vence:{" "}
@@ -245,7 +248,7 @@ export function ApplicationForm({
           {p.members.slice(0, roster.starters).map((m, i) => (
             <option key={i} value={i}>
               Titular {i + 1}
-              {m.roblox ? ` · ${m.roblox}` : ""}
+              {m.roblox ? ` · ${m.label??m.roblox}` : ""}
             </option>
           ))}
         </select>
@@ -260,7 +263,12 @@ export function ApplicationForm({
         {p.members.map((m, i) => (
           <div className="member-fields" key={i}>
             <h3>{memberRole(i, roster)}</h3>
-            {(["roblox", "tiktok"] as const).map((k) => (
+            {localPilot&&!onSave&&<Lookup disabled={busy||uncertain} selected={m.label} onPick={(ref,label)=>{
+ setContactAccepted(false);setServerIssues([]);setError("")
+ const marker=ref?"cfp_"+ref.replaceAll("-","").slice(0,14):""
+ setP(before=>({...before,members:before.members.map((x,j)=>i===j?{roblox:marker,tiktok:marker,number:x.number,binding:ref,label}:x)}))
+ }}/>}
+ {(!m.binding||onSave)&&(["roblox", "tiktok"] as const).map((k) => (
               <div key={k}>
                 <label htmlFor={`${k}-${i}`}>
                   {k === "roblox"
@@ -342,7 +350,7 @@ export function ApplicationForm({
           <ul>
             {p.members.map((m, i) => (
               <li key={i}>
-                {m.roblox} · TikTok: {m.tiktok}
+                {m.binding?m.label+" · Datos vinculados":m.roblox+" · TikTok: "+m.tiktok}
                 {String(i) === p.captain ? " · Capitán" : ""}
                 {" · " + memberRole(i, roster)}
                 {m.number && " · Nº " + m.number}
@@ -357,7 +365,7 @@ export function ApplicationForm({
         {privacyVersion ? <label className={issueFor("privacy-confirmation") ? "application-confirmation-invalid" : undefined}><input id="privacy-confirmation" type="checkbox" disabled={busy || uncertain} checked={privacyAccepted} aria-invalid={!!issueFor("privacy-confirmation")} aria-describedby={describedBy("privacy-confirmation")} onChange={e=> { setPrivacyAccepted(e.target.checked); mark("privacy-confirmation"); }} required /> He leído el aviso de privacidad presentado (versión {privacyVersion}).</label> : <p>Falta completar el aviso definitivo y el procedimiento de autorización de los integrantes y menores. El envío todavía no está habilitado.</p>}
         {feedback("privacy-confirmation")}
       </section>}
-      {review && !onSave && privacyVersion && <fieldset className="registration-lock">
+      {review && !onSave && privacyVersion && !p.members.some(x=>x.binding) && <fieldset className="registration-lock">
         <legend>Autorización de contacto del equipo</legend>
         <label className={styles.contactDeclaration}>
           <input type="checkbox" checked={contactAccepted} disabled={busy || uncertain}

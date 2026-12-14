@@ -60,7 +60,7 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
     />}
     {(current?.home ?? homeId) && (current?.away ?? awayId) && <MatchPreview key={matchId} event={eventId} match={matchId} started={Boolean(control && Date.parse(control.kickoff_at)<=Date.parse(sample.data.now)) || official} />}
     <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={eventId} />
-    <MatchLineupCards lineups={sample.data.lineups} home={match.home_name} away={match.away_name} />
+    <MatchLineupCards eventId={eventId} lineups={sample.data.lineups} home={match.home_name} away={match.away_name} />
   </section><div className="match-arena-sidebar">
       <MiniStandings rows={sample.data.standings} eventId={eventId} home={current?.home ?? homeId} away={current?.away ?? awayId} />
       <RoundSchedule round={sample.data.round} eventId={eventId} matchId={matchId} />

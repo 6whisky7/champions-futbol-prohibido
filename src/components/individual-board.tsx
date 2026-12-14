@@ -1,4 +1,5 @@
 "use client";
+import {localPilot} from "@/lib/astra";
 import { Ideal, Overview } from "./sports-views";
 import { knockoutRoundName } from "@/lib/knockout";
 import Link from "next/link";
@@ -26,7 +27,7 @@ import {
 import { useCommunityCommand } from "./use-community-command";
 import s from "./individual.module.css";
 
-function Identity({ p }: { p: PlayerLine }) {
+function Identity({ p,e }: { e:string;p: PlayerLine }) {
   const [fallback, fail] = useState(false);
   const portrait =
     "/avatares/v1/" + p.crest + "-" + (parseInt(p.key.slice(0, 4), 16) % 3);
@@ -52,7 +53,7 @@ function Identity({ p }: { p: PlayerLine }) {
         )}
       </span>
       <div>
-        <strong>{p.name}</strong>
+        <strong>{localPilot?<Link prefetch={false} href={"/jugadores?evento="+e+"&key="+p.key}>{p.name}</Link>:p.name}</strong>
         <small>
           <Image
             unoptimized
@@ -258,7 +259,7 @@ function Ballot({
               key={p.key}
               data-chosen={selected || d.results?.leaders.includes(p.key)}
             >
-              <Identity p={p} />
+              <Identity e={e} p={p} />
               <dl>
                 {(["m", "g", "a", "s"] as const).map((k) => (
                   <div key={k}>
@@ -506,7 +507,7 @@ export function IndividualBoard({
                       <li key={p.key} value={rank} data-first={rank === 1}>
                         <span>{rank}</span>
                         <div>
-                          <Identity p={p} />
+                          <Identity e={e} p={p} />
                           {scorer && (
                             <small className={s.mobileRate}>
                               {p.pj} PJ · {rate(p.g!, p.pj)} goles/partido

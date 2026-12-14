@@ -1,0 +1,230 @@
+.page {
+  background: #f2f6fb;
+  color: #122843;
+  min-height: 90vh;
+  padding: clamp(16px, 4vw, 50px) max(14px, (100vw - 1130px)/2) 90px;
+  font:
+    500 17px/1.52 var(--font-body),
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.page *,
+.lookup * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.page h1,
+.page h2,
+.page p,
+.page h3 {
+  margin: 0;
+  color: inherit;
+  line-height: 1.35;
+}
+.page h1 {
+  font:
+    700 clamp(36px, 5vw, 64px) / 1 var(--font-title),
+    sans-serif;
+}
+.page h2 {
+  font:
+    700 28px/1.1 var(--font-title),
+    sans-serif;
+}
+.page h3 {
+  font-size: 19px;
+}
+.page small,
+.hero small {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.hero {
+  background: linear-gradient(115deg, #061634, #143c7e);
+  border-radius: 22px;
+  padding: clamp(22px, 4vw, 48px);
+  color: white;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-bottom: 22px;
+  border-bottom: 4px solid #ebb54e;
+}
+.hero small {
+  color: #ffd985;
+}
+.hero a {
+  color: white;
+}
+.hero > div {
+  flex: 1 1 180px;
+}
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.row {
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #d5dfed;
+}
+.page a,
+.lookup a {
+  color: #114fa8;
+  text-underline-offset: 4px;
+  font-weight: 750;
+}
+.page .hero a {
+  color: white;
+}
+.page input,
+.page textarea,
+.page select,
+.lookup input {
+  max-width: 100%;
+  width: 100%;
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid #8ea3c2;
+  color: #0f264a;
+  background: white;
+  font: inherit;
+}
+.page input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: #1256c8;
+  margin-right: 6px;
+}
+.page :is(button, summary),
+.lookup button {
+  cursor: pointer;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 11px 16px;
+  background: #1051bc;
+  color: white;
+  font-size: 16px;
+  line-height: 1.4;
+  font-family: inherit;
+  border: none;
+  font-weight: 750;
+}
+.page button:hover,
+.lookup button:hover {
+  background: #072f72;
+}
+.page button:disabled,
+.lookup button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.page .muted,
+.lookup .muted,
+.page summary {
+  color: #173d7b;
+  background: #eaf1fb;
+}
+.page .muted:hover,
+.lookup .muted:hover {
+  color: white;
+}
+.page :is(button, a, input, summary, select, textarea):focus-visible,
+.lookup :focus-visible {
+  outline: 3px solid #e39a17;
+  outline-offset: 3px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.stack,
+.box,
+.lookup {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.box {
+  background: white;
+  border-radius: 16px;
+  padding: clamp(16px, 2.6vw, 30px);
+  box-shadow: 0 5px 24px #1238690a;
+  border: 1px solid #dce4ef;
+}
+.lookup {
+  grid-column: 1/-1;
+  padding: 12px;
+  background: #f1f6ff;
+  color: #122843;
+  border-radius: 12px;
+}
+.page label,
+.lookup label {
+  font-weight: 700;
+}
+.page details > * {
+  margin-top: 10px;
+}
+.badge {
+  font-size: 15px;
+  font-weight: 750;
+  color: #124887;
+  background: #ecf4ff;
+  border-left: 4px solid #206ddb;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.stats {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  margin: 18px 0;
+}
+.stats div {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #d6e1ee;
+  padding: 16px;
+}
+.stats b {
+  display: block;
+  font: 700 36px/1.1 var(--font-title);
+  color: #124887;
+}
+.avatar {
+  border-radius: 16px;
+  object-fit: contain;
+}
+.rank {
+  font: 700 26px var(--font-title);
+  color: #1358a6;
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 100%;
+  }
+  .page {
+    font-size: 16px;
+  }
+  .hero {
+    gap: 12px;
+  }
+  .page .hero img {
+    width: 68px;
+    height: 68px;
+  }
+  .row {
+    gap: 8px;
+  }
+}

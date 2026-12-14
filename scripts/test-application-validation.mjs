@@ -88,6 +88,8 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 let calls = 0, captured, transport = { data: { result: receipt }, error: null };
 const exports = {};
 vm.runInNewContext(compiled, { exports, Buffer, Date, process: { env: { CFP_SUBMISSION_HMAC_KEY: "isolated-test-signing-key-32-characters" } }, require(name) {
+  if (name === "@/lib/astra") return {localPilot:false};
+  if (name === "@/lib/astra-server") return {};
   if (name === "@/lib/applications") return applications;
   if (name === "@/lib/team-contact-notice") return notice;
   if (name === "node:crypto") return { createHmac };

@@ -1,4 +1,6 @@
 "use server";
+import {headers} from "next/headers";
+import {localPilot} from "@/lib/astra";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +16,7 @@ export async function requestAccess(_state: { message: string }, form: FormData)
   const client = await createClient();
   const { error } = await client.auth.signInWithOtp({ email, options: {
     shouldCreateUser: true,
-    emailRedirectTo: "https://champions-futbol-prohibido.vercel.app/auth/callback",
+    emailRedirectTo: localPilot ? ((await headers()).get("host")==="localhost:4066"?"http://localhost:4066/auth/callback":"http://127.0.0.1:4066/auth/callback") : "https://champions-futbol-prohibido.vercel.app/auth/callback",
   } });
   return { message: error ? "No se pudo enviar el enlace. Espera un minuto e inténtalo de nuevo." : "Revisa tu correo. Abre el enlace en este mismo navegador para entrar." };
 }
