@@ -172,6 +172,14 @@ export function TrophyShowcase() {
       data-v4={v4 || undefined}
       aria-label="Trofeo del campeonato"
     >
+      {v4 && (
+        <link
+          rel="preload"
+          href="/trofeo/v04/tribuna.webp"
+          as="image"
+          fetchPriority="high"
+        />
+      )}
       <div className="trophy-stage" data-status={status}>
         <div className="trophy-light-beams" aria-hidden="true" />
         <Image

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import {
@@ -442,7 +443,22 @@ export async function render(card: Card, wide = false) {
       "Club",
       "#ffc65c",
     );
-  return cv.encode("png");
+  // The stadium covers every pixel. Keep alpha if a future template uses it.
+  const { width, height } = cv;
+  const pixels = c.getImageData(0, 0, width, height).data;
+  const encoder = sharp(
+    Buffer.from(pixels.buffer, pixels.byteOffset, pixels.byteLength),
+    { raw: { width, height, channels: 4 } },
+  );
+  let opaque = true;
+  for (let i = 3; i < pixels.length; i += 4)
+    if (pixels[i] !== 255) {
+      opaque = false;
+      break;
+    }
+  return (opaque ? encoder.removeAlpha() : encoder)
+    .png({ adaptiveFiltering: true, compressionLevel: 6 })
+    .toBuffer();
 }
 const cache = new Map<string, Buffer>(),
   active = new Map<string, Promise<Buffer>>();
