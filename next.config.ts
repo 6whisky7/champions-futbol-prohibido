@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages:["@napi-rs/canvas"],
   async headers() {
     const headers = [{ key: "Cache-Control", value: "public, max-age=3600" }];
     return [
