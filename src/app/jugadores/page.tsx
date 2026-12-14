@@ -2,7 +2,7 @@ import {Lamina} from "@/components/lamina";
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
-import { localPilot } from "@/lib/astra";
+import { accountsEnabled } from "@/lib/astra";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
 import { Career, type Fact } from "./career";
@@ -14,7 +14,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  if (!localPilot) notFound();
+  if (!accountsEnabled) notFound();
   const { id, partido, evento, equipo, nombre, key, club } = await searchParams;
   const client = await createClient();
   if ((id && !idPattern.test(id)) || (evento && !idPattern.test(evento)))

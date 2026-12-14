@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { Download, Share2 } from "lucide-react";
-import { localPilot } from "@/lib/astra";
+import { postersEnabled } from "@/lib/astra";
 import s from "./lamina.module.css";
 export const enabled =
-  localPilot && process.env.NEXT_PUBLIC_CFP_POSTERS === "local78";
+  postersEnabled;
 const titles: Record<string, string> = {
   campeon: "Campeón",
   mvp: "MVP oficial",

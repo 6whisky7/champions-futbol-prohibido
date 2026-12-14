@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { localPilot } from "@/lib/astra";
+import { postersEnabled, localPilot } from "@/lib/astra";
 import { SiteHeader } from "@/components/site-header";
 import { Lamina } from "@/components/lamina";
 import Link from "next/link";
@@ -8,9 +8,10 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  if (!localPilot || process.env.NEXT_PUBLIC_CFP_POSTERS !== "local78")
+  if (!postersEnabled)
     notFound();
   const { tipo, n = "3", escudo = "12", acento, demo } = await searchParams;
+  if (!localPilot && demo !== undefined) notFound();
   const types =
     demo === "1"
       ? ["campeon", "ideal", "comunidad"]
@@ -28,7 +29,7 @@ export default async function Page({
           color: "#0b1b40",
         }}
       >
-        <strong>CFP × WhiskyZC · Laboratorio</strong>
+        <strong>CFP × WhiskyZC{localPilot && " · Laboratorio"}</strong>
         <h1 style={{ fontSize: "clamp(32px,5vw,56px)", fontWeight: 900 }}>
           {demo === "1" ? "Final simulada" : "Primera edición"}
         </h1>
@@ -44,7 +45,7 @@ export default async function Page({
         >
           <Link href="/carteles">Archivo E7</Link>
           <Link href="/jugadores?partido=E7">Ficha de la final</Link>
-          <Link href="/carteles?demo=1">Probar equipos</Link>
+          {localPilot && <Link href="/carteles?demo=1">Probar equipos</Link>}
         </nav>
         {demo === "1" ? (
           <form

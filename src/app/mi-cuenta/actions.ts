@@ -1,11 +1,11 @@
 "use server";
 import { gate } from "@/lib/astra-server";
-import { localPilot } from "@/lib/astra";
+import { accountsEnabled } from "@/lib/astra";
 import { requireOwner } from "@/lib/owner";
 import { revalidatePath } from "next/cache";
 export async function checkSlot(op: string, fields: Record<string, unknown>) {
   if (
-    !localPilot ||
+    !accountsEnabled ||
     !["lookup", "receipt", "revoke", "rotate", "replace"].includes(op) ||
     JSON.stringify(fields).length > 600
   )
@@ -13,7 +13,7 @@ export async function checkSlot(op: string, fields: Record<string, unknown>) {
   return gate(op, fields);
 }
 export async function resolveClaim(form: FormData) {
-  if (!localPilot) throw Error("Fuera del piloto");
+  if (!accountsEnabled) throw Error("Fuera del piloto");
   const owner = await requireOwner();
   const { error } = await owner.rpc("astra_me", {
     op: "resolve",

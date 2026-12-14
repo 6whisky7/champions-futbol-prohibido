@@ -20,7 +20,7 @@ export function sameRevision(rows: Fact[], game?: string) {
           r.crest,
           r.pj,
           r.g,
-          r.a,
+          r.version && r.baseAssist != null ? r.baseAssist : r.a,
           r.s,
           r.m,
           r.c,

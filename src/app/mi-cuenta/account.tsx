@@ -1,4 +1,5 @@
 "use client";
+import { localPilot } from "@/lib/astra";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { useEffect, useState } from "react";
@@ -155,7 +156,7 @@ export function Account() {
     <main className={s.page} id="contenido">
       <div className={s.hero}>
         <div>
-          <small>CFP / LABORATORIO LOCAL</small>
+          <small>{localPilot ? "CFP / LABORATORIO LOCAL" : "CFP / JUGADORES"}</small>
           <h1>{p?.display || "Mi cuenta"}</h1>
           <p>
             {p
@@ -253,7 +254,7 @@ export function Account() {
                     const { auth } = player(),
                       redirectTo = location.origin + "/mi-cuenta";
                     if (
-                      !user &&
+                      localPilot && !user &&
                       (!/^[a-z0-9._+-]+@example\.invalid$/.test(email) ||
                         email === "owner@example.invalid")
                     ) {
@@ -290,19 +291,19 @@ export function Account() {
                       say("Contraseña guardada.");
                     } else if (mode !== "Entrar")
                       say(
-                        "Revisa el buzón local de prueba y abre el enlace en este navegador.",
+                        localPilot ? "Revisa el buzón local de prueba y abre el enlace en este navegador." : "Si el correo es válido, abrí el enlace que recibirás en este navegador.",
                       );
                   });
                 }}
               >
                 {!user && (
                   <label>
-                    Correo de prueba
+                    {localPilot ? "Correo de prueba" : "Correo electrónico"}
                     <input
                       type="email"
                       required
                       name="email"
-                      placeholder="jugador@example.invalid"
+                      placeholder={localPilot ? "jugador@example.invalid" : undefined}
                       autoComplete="email"
                     />
                   </label>
@@ -323,9 +324,9 @@ export function Account() {
                 )}
                 <button disabled={busy}>Continuar</button>
               </form>
-              <a href="http://127.0.0.1:58624" target="_blank" rel="noreferrer">
+              {localPilot && <a href={process.env.NEXT_PUBLIC_SUPABASE_URL?.endsWith(":58921") ? "http://127.0.0.1:58924" : "http://127.0.0.1:58624"} target="_blank" rel="noreferrer">
                 Abrir buzón local de prueba ↗
-              </a>
+              </a>}
             </section>
           ) : (
             <>

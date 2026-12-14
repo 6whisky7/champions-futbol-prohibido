@@ -1,6 +1,6 @@
 "use client";
 import {Lamina} from "@/components/lamina";
-import {localPilot} from "@/lib/astra";
+import {accountsEnabled} from "@/lib/astra";
 import { Ideal, Overview } from "./sports-views";
 import { knockoutRoundName } from "@/lib/knockout";
 import Link from "next/link";
@@ -54,7 +54,7 @@ function Identity({ p,e }: { e:string;p: PlayerLine }) {
         )}
       </span>
       <div>
-        <strong>{localPilot?<Link prefetch={false} href={"/jugadores?evento="+e+"&key="+p.key}>{p.name}</Link>:p.name}</strong>
+        <strong>{accountsEnabled?<Link prefetch={false} href={"/jugadores?evento="+e+"&key="+p.key}>{p.name}</Link>:p.name}</strong>
         <small>
           <Image
             unoptimized

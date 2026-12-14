@@ -1,4 +1,4 @@
-import { localPilot } from "@/lib/astra";
+import { postersEnabled, localPilot } from "@/lib/astra";
 import { source } from "@/laminas/source";
 import { poster } from "@/laminas/render";
 
@@ -7,9 +7,10 @@ export async function GET(request: Request) {
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
   });
-  if (!localPilot || process.env.NEXT_PUBLIC_CFP_POSTERS !== "local78")
+  if (!postersEnabled)
     return new Response(null, { status: 404, headers });
   const q = new URL(request.url).searchParams;
+  if (!localPilot && q.has("demo")) return new Response(null, { status: 404, headers });
   try {
     if ([...q.keys()].some((k) => q.getAll(k).length !== 1))
       return new Response(null, { status: 404, headers });

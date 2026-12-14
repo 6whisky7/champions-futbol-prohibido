@@ -1,4 +1,5 @@
 "use client";
+import { localPilot } from "@/lib/astra";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,6 +15,8 @@ const cols = {
 };
 type Metric = keyof typeof cols;
 export type Fact = {
+  baseAssist?: number;
+  version?: number;
   group?: string;
   event?: string;
   game: string;
@@ -135,7 +138,7 @@ export function Career({
               Edición
               <select value={filter} onChange={(e) => set(e.target.value)}>
                 {detail && <option value="">Carrera vinculada</option>}
-                {!detail && <option>Demo · carrera</option>}
+                {localPilot && !detail && <option>Demo · carrera</option>}
                 {options.map((o) => (
                   <option key={o}>{o}</option>
                 ))}

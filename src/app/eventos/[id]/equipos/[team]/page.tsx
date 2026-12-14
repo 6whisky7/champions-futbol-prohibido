@@ -1,4 +1,4 @@
-import {localPilot} from "@/lib/astra";
+import {accountsEnabled} from "@/lib/astra";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -64,7 +64,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     <section className="admin-surface">
       <h2>Plantilla Roblox</h2>
       <ul className="public-roster">{roster.map((member) => <li key={member.roblox}>
-        <strong translate="no">{localPilot?<Link prefetch={false} href={"/jugadores?evento="+id+"&equipo="+teamId+"&nombre="+encodeURIComponent(member.roblox)}>{member.roblox}</Link>:<>{member.roblox}</>}</strong><span>{member.role ?? "Titular"}{member.captain ? " · Capitán" : ""}</span>
+        <strong translate="no">{accountsEnabled?<Link prefetch={false} href={"/jugadores?evento="+id+"&equipo="+teamId+"&nombre="+encodeURIComponent(member.roblox)}>{member.roblox}</Link>:<>{member.roblox}</>}</strong><span>{member.role ?? "Titular"}{member.captain ? " · Capitán" : ""}</span>
       </li>)}</ul>
     </section>
     <section aria-labelledby="team-matches">

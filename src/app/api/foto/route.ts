@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
-import { localPilot } from "@/lib/astra";
+import { accountsEnabled } from "@/lib/astra";
 import { sign } from "@/lib/astra-server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 const fail = () => new Response(null, { status: 400 });
@@ -15,7 +15,7 @@ function storage(token?: string) {
 export async function POST(req: Request) {
   const bearer = req.headers.get("Authorization"),
     length = Number(req.headers.get("content-length"));
-  if (!localPilot || !bearer || !(length > 0 && length <= 2097152))
+  if (!accountsEnabled || !bearer || !(length > 0 && length <= 2097152))
     return fail();
   const client = storage(bearer);
   if (!(await client.auth.getUser(bearer.replace(/^Bearer /, ""))).data.user)
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   }
 }
 export async function GET(req: Request) {
-  if (!localPilot) return fail();
+  if (!accountsEnabled) return fail();
   const obj = new URL(req.url).searchParams.get("id");
   const client = storage();
   const { data } = await client.rpc("astra_path", { obj });

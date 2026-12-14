@@ -1,11 +1,11 @@
 "use client";
 
-import { localPilot } from "@/lib/astra";
+import { trophyV4 } from "@/lib/astra";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { ModelViewerElement } from "@google/model-viewer";
 
-const v4 = localPilot && process.env.NEXT_PUBLIC_CFP_TROPHY === "v04";
+const v4 = trophyV4;
 export function TrophyShowcase() {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<ModelViewerElement | null>(null);
@@ -25,7 +25,19 @@ export function TrophyShowcase() {
               .connection?.saveData
           )
             setManual(true);
-          else setActive(true);
+          else {
+            // Start the GLB alongside the viewer chunk only on visible stages.
+            if (v4 && !document.querySelector('link[data-cfp-glb]')) {
+              const hint = document.createElement("link");
+              hint.rel = "preload";
+              hint.as = "fetch";
+              hint.crossOrigin = "anonymous";
+              hint.href = "/trofeo/v04/web.glb";
+              hint.dataset.cfpGlb = "";
+              document.head.append(hint);
+            }
+            setActive(true);
+          }
         }
         if (viewer.current) viewer.current.hidden = !entry.isIntersecting;
       },

@@ -1,5 +1,5 @@
 "use server";
-import {localPilot} from "@/lib/astra";
+import {accountsEnabled} from "@/lib/astra";
 import {gate,sign} from "@/lib/astra-server";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
@@ -23,7 +23,7 @@ export async function submitApplication(e:string,p:ApplicationPayload,k:string,w
   if (!isIP(ip)) return {error:"No se pudo validar la conexión. Conserva tus datos y reintenta."};
   if (!p || typeof p !== "object" || Array.isArray(p)) return {error:"Solicitud inválida."};
   const bindings:Record<string,string>={}
-  if(!localPilot&&Array.isArray(p.members)&&p.members.some(m=>m?.binding))return {error:'Opción no disponible.'}
+  if(!accountsEnabled&&Array.isArray(p.members)&&p.members.some(m=>m?.binding))return {error:'Opción no disponible.'}
   if(Array.isArray(p.members)) {
     p={...p,members:p.members.map((m,i)=>{
       if(!m?.binding) return m
@@ -33,7 +33,7 @@ export async function submitApplication(e:string,p:ApplicationPayload,k:string,w
     })}
   }
   const mixed=Object.keys(bindings).length>0
-  if(mixed&&(!localPilot||acceptance.contactVersion||Object.values(bindings).some(v=>!/^[-a-f0-9]{36}$/.test(v))))return {error:"Revisa las plazas vinculadas."}
+  if(mixed&&(!accountsEnabled||acceptance.contactVersion||Object.values(bindings).some(v=>!/^[-a-f0-9]{36}$/.test(v))))return {error:"Revisa las plazas vinculadas."}
   const raw_payload=JSON.stringify(p);
   if (Buffer.byteLength(raw_payload)>6000) return {error:"Revisa la longitud de los datos."};
   // Same canonical comparisons as SQL; the original JSON remains signed and stored unchanged.

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { RegistrationUsernameHelp } from "./registration-username-help";
 import { crestCategories, crests } from "@/lib/crests";
 import {Lookup} from "./astra-lookup";
-import {localPilot} from "@/lib/astra";
+import {accountsEnabled} from "@/lib/astra";
 import { submitApplication } from "@/app/eventos/actions";
 import { teamContactNoticeVersion, teamContactStatement } from "@/lib/team-contact-notice";
 import type { ApplicationPayload, Member } from "@/lib/applications";
@@ -263,7 +263,7 @@ export function ApplicationForm({
         {p.members.map((m, i) => (
           <div className="member-fields" key={i}>
             <h3>{memberRole(i, roster)}</h3>
-            {localPilot&&!onSave&&<Lookup disabled={busy||uncertain} selected={m.label} onPick={(ref,label)=>{
+            {accountsEnabled&&!onSave&&<Lookup disabled={busy||uncertain} selected={m.label} onPick={(ref,label)=>{
  setContactAccepted(false);setServerIssues([]);setError("")
  const marker=ref?"cfp_"+ref.replaceAll("-","").slice(0,14):""
  setP(before=>({...before,members:before.members.map((x,j)=>i===j?{roblox:marker,tiktok:marker,number:x.number,binding:ref,label}:x)}))

@@ -241,7 +241,7 @@ export async function source(q: URLSearchParams): Promise<Card | null> {
         : [];
     const expected = selected?.length ?? l?.starters?.[side]?.length;
     const people =
-      list.length === expected &&
+      sport && list.length === expected &&
       list.length <= (card?.roster.rules.starters ?? 10)
         ? lineup(
             list.map((p) => ({

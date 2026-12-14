@@ -1,5 +1,6 @@
 "use client";
 import { StatsDesk } from "./stats-desk";
+import { QuickResolution } from "./quick-resolution";
 
 import { Prepare,Pitch,SyncStatus } from "./participation";
 import Link from "next/link";
@@ -150,6 +151,9 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         <button className="action-link" type="button" disabled={lock || startBlocked}
           onClick={() => exitDraft(() => { setShowLineup(false); setEditingTeam(undefined); setReviewingTeam(undefined); if(card)prepare("start");else setConfirm("start"); })}>Iniciar partido</button>
       </>}
+      {mayStart && !control?.finished_at && <QuickResolution key={matchId} event={event}
+        match={{...match, control}} disabled={lock || draft.dirty || draft.saving || clock?.state === "countdown"}
+        refresh={() => { prepare(undefined); setConfirm(undefined); setAccepted(undefined); refresh(); router.refresh(); }} />}
       <MatchClockButtons clock={clock} control={control} locked={lock} submit={submit} onFinish={() => setConfirm("finish")} />
       {confirm && <div className="clock-confirm">
         <p>{confirm === "start" ? "Confirma que ambos equipos y la sala estén listos." : "Confirma el marcador para registrarlo como resultado oficial."}</p>

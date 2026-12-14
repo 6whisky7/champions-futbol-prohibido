@@ -1,4 +1,4 @@
-import {localPilot} from "@/lib/astra";
+import {accountsEnabled} from "@/lib/astra";
 import {AstraReview} from "@/components/astra-review";
 import { SelectAdminEvent } from "@/components/select-admin-event";
 import { readAdminWorkspace, selectWorkspaceEvent } from "@/lib/admin-workspace";
@@ -22,13 +22,13 @@ export default async function Applications({
   const [result, league, pilot] = await Promise.all([
     client.rpc("cfp_admin_applications", { e: event.id }),
     client.rpc("cfp_league_read", { e: event.id, admin: true }),
-    localPilot?client.rpc("astra_me",{op:"admin",d:{event:event.id}}):null,
+    accountsEnabled?client.rpc("astra_me",{op:"admin",d:{event:event.id}}):null,
   ]);
   if (result.error || league.error) throw new Error("No se pudieron cargar las solicitudes.");
   return (
     <div className="admin-requests">
       {vista === "approved" && <p><Link href={"/admin/privacidad/contactos?evento=" + event.id}>Gestionar contactos públicos de los titulares</Link></p>}
-      {localPilot&&<AstraReview event={event.id} data={pilot?.data}/>}
+      {accountsEnabled&&<AstraReview event={event.id} data={pilot?.data}/>}
       <ApplicationManager invites={pilot?.data?.requests??[]}
         initialFilter={vista ?? "pending"}
         initialSelected={solicitud}
