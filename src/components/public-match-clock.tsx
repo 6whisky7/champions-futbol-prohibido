@@ -1,5 +1,6 @@
 "use client";
 
+import {Lamina} from "@/components/lamina";
 import { GoalHistory } from "./goal-history";
 import type { ReactNode } from "react";
 import type { LiveMatch } from "@/lib/live";
@@ -50,7 +51,8 @@ export function PublicMatchClock({ eventId, initial, matchId, homeId, awayId, fa
     </div>}
     <p className="clock-caption">{!official ? control ? "Marcador provisional" : "Pendiente de resolución oficial" : match.kind === "sport" ? "Resultado deportivo oficial" : "Resolución administrativa · fuera del récord deportivo"}</p>
     {sample.data.lineups?.historyReview && <p className="clock-caption" role="status">El resultado es oficial. El historial de goles está en revisión.</p>}
-    <GoalHistory goals={sample.data.lineups?.goals}/>
+    {official&&<Lamina query={"e="+eventId+"&partido="+matchId} types={match.kind==="sport"?["resultado","mvp"]:["resultado"]}/>}
+      <GoalHistory goals={sample.data.lineups?.goals}/>
     {offline && <p className="clock-caption" role="status">Sin actualización · última lectura disponible</p>}
     {official && unresolved(fallback.kind) && <a className="action-link" href={"./" + matchId + "/imagen?vertical=1"} download>Descargar tarjeta vertical (PNG)</a>}
     {(current?.home ?? homeId) && (current?.away ?? awayId) && <MatchPrediction

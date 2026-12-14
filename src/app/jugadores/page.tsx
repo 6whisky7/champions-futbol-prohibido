@@ -1,3 +1,4 @@
+import {Lamina} from "@/components/lamina";
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
@@ -71,6 +72,7 @@ export default async function Page({
   return (
     <>
       <SiteHeader />
+      {!id&&<Lamina query={"partido="+encodeURIComponent(partido||"E7")} types={partido==="E7"?["resultado","campeon","mvp"]:partido?["resultado","mvp"]:["estadistica"]}/> }
       <Career
         rows={data.rows}
         selected={id}

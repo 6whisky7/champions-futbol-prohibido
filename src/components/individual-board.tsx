@@ -1,4 +1,5 @@
 "use client";
+import {Lamina} from "@/components/lamina";
 import {localPilot} from "@/lib/astra";
 import { Ideal, Overview } from "./sports-views";
 import { knockoutRoundName } from "@/lib/knockout";
@@ -381,6 +382,7 @@ export function IndividualBoard({
   );
   return (
     <div className={s.root}>
+      {!owner&&<Lamina query={new URLSearchParams({e,periodo:scope,metrica:kind}).toString()} types={panel==="ideal"?["ideal","estadistica"]:["estadistica","comunidad","ideal"]}/>}
       <div className={s.bar}>
         <div>
           <small>
