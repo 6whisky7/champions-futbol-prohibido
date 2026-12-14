@@ -1,12 +1,15 @@
 "use client";
 
+import {localPilot} from "@/lib/astra";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { ModelViewerElement } from "@google/model-viewer";
 
+const v4=localPilot&&process.env.NEXT_PUBLIC_CFP_TROPHY==="v04";
 export function TrophyShowcase() {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<ModelViewerElement | null>(null);
+  const [manual,setManual]=useState(false);
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState("idle");
 
@@ -14,7 +17,7 @@ export function TrophyShowcase() {
     const stage = host.current?.parentElement;
     if (!stage) return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setActive(true);
+      if(entry.isIntersecting){if(v4&&(navigator as Navigator&{connection?:{saveData:boolean}}).connection?.saveData)setManual(true);else setActive(true)}
       if (viewer.current) viewer.current.hidden = !entry.isIntersecting;
     }, { threshold: 0.05 });
     observer.observe(stage);
@@ -25,19 +28,21 @@ export function TrophyShowcase() {
     if (!active) return;
     let disposed = false;
     let failed = false;
-    const fail = () => { failed = true; if (!disposed) setStatus("error"); };
+    const onVisibility=()=>{const r=host.current?.getBoundingClientRect();if(viewer.current)viewer.current.hidden=document.hidden||!r||r.bottom<0||r.top>window.innerHeight};
+    document.addEventListener("visibilitychange",onVisibility);
+    const fail = () => { failed = true; viewer.current?.remove(); if (!disposed) setStatus("error"); };
     const timer = window.setTimeout(fail, 30000);
     import("@google/model-viewer").then(({ ModelViewerElement }) => {
       if (disposed) return;
       ModelViewerElement.dracoDecoderLocation = "/trofeo/draco/";
-      ModelViewerElement.minimumRenderScale = 0.75;
+      ModelViewerElement.minimumRenderScale = v4&&window.innerWidth<768?.5:.75;
       const element = document.createElement("model-viewer") as ModelViewerElement;
       viewer.current = element;
       const attributes = {
-        src: "/trofeo/cfp-v03-web.glb", alt: "Trofeo Champions Fútbol Prohibido en 3D. Usa las flechas para girarlo.",
+        src:v4?"/trofeo/v04/web.glb": "/trofeo/cfp-v03-web.glb", alt: "Trofeo Champions Fútbol Prohibido en 3D. Usa las flechas para girarlo.",
         "camera-controls": "", "disable-zoom": "", "disable-pan": "",
-        "touch-action": "pan-y", "camera-orbit": "28.81deg 82.56deg auto",
-        "field-of-view": "26deg", "environment-image": "/trofeo/cfp-studio-v2.hdr", exposure: "1", "tone-mapping": "agx",
+        "touch-action": "pan-y", "camera-orbit": v4?"0deg 88deg auto":"28.81deg 82.56deg auto",
+        "field-of-view": "26deg", "environment-image": "/trofeo/cfp-studio-v2.hdr", exposure:v4?"1.12":"1", "tone-mapping": "agx",
         "interaction-prompt": "none", loading: "eager", tabindex: "-1",
       };
       Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
@@ -67,10 +72,10 @@ export function TrophyShowcase() {
       element.addEventListener("load", () => { modelReady = true; void reveal(); }, { once: true });
       element.addEventListener("environment-change", () => { environmentReady = true; void reveal(); }, { once: true });
       element.addEventListener("error", fail);
-      host.current?.append(element);
+      element.addEventListener("webglcontextlost",fail,{capture:true});host.current?.append(element);
     }).catch(fail);
     return () => {
-      disposed = true;
+      disposed = true;document.removeEventListener("visibilitychange",onVisibility);
       window.clearTimeout(timer);
       viewer.current?.remove();
       viewer.current = null;
@@ -78,21 +83,21 @@ export function TrophyShowcase() {
   }, [active]);
 
   return (
-    <figure className="trophy-showcase" aria-label="Trofeo del campeonato">
+    <figure className="trophy-showcase" data-v4={v4||undefined} aria-label="Trofeo del campeonato">
       <div className="trophy-stage" data-status={status}>
         <div className="trophy-light-beams" aria-hidden="true" />
-        <Image className="trophy-poster" src="/trofeo/cfp-v03-poster.webp"
+        <Image className="trophy-poster" src={v4?"/trofeo/v04/copa.webp":"/trofeo/cfp-v03-poster.webp"}
           alt="Trofeo dorado y negro de Champions Fútbol Prohibido, con balón y asas curvas"
           width={840} height={1120} sizes="(max-width: 767px) 90vw, 520px" preload />
         <div ref={host} className="trophy-viewer" hidden={status === "error"} />
       </div>
       <figcaption>
         <div className="trophy-controls">
-          <button className="trophy-button trophy-reset" type="button" disabled={status !== "ready"}
-            onClick={() => { if (viewer.current) { viewer.current.cameraOrbit = "0deg 90deg auto"; viewer.current.jumpCameraToGoal(); } }}>Vista frontal</button>
+          {manual&&!active?<button className="trophy-button" onClick={()=>setActive(true)}>Ver en 3D</button>:<button className="trophy-button trophy-reset" type="button" disabled={status !== "ready"}
+            onClick={() => { if (viewer.current) { viewer.current.cameraOrbit = "0deg 90deg auto"; viewer.current.jumpCameraToGoal(); } }}>Vista frontal</button>}
         </div>
         <p className="trophy-hint" role="status">
-          {status === "error" ? "El 3D no está disponible. Puedes seguir viendo el trofeo en imagen." : status === "ready" ? "Arrastra a los lados o usa las flechas. Desliza hacia arriba para seguir leyendo." : "Preparando el trofeo…"}
+          {manual&&!active?"Ahorro de datos activo.":status === "error" ? "El 3D no está disponible. Puedes seguir viendo el trofeo en imagen." : status === "ready" ? "Arrastra a los lados o usa las flechas. Desliza hacia arriba para seguir leyendo." : "Preparando el trofeo…"}
         </p>
       </figcaption>
     </figure>

@@ -1297,3 +1297,6 @@ div[id] {
   .public-event-cards { grid-template-columns: 1fr; }
   .public-event-facts div { padding-inline: 8px; }
 }
+
+.trophy-showcase[data-v4] .trophy-stage{isolation:isolate;background:radial-gradient(ellipse 30% 3% at 50% 96%,#01050c 9%,transparent 100%)}
+.trophy-showcase[data-v4] .trophy-stage:before{z-index:-1;background:radial-gradient(ellipse at 49% 48%,#dda65652,transparent 48%),linear-gradient(#040c20a8,#102d5d50 60%,#040b19bc),url(/trofeo/v04/tribuna.webp) center 67%/cover;mask-image:radial-gradient(ellipse 58% 53%,#000 46%,transparent 98%)}
