@@ -36,7 +36,7 @@ let state,
   report,
   match = "E7",
   action = "E7_G02",
-  tab = false,
+  tab = true,
   timer,
   epoch = 0,
   draft,
@@ -103,6 +103,9 @@ function setup() {
     "state",
     options([
       ["", "Todos los estados"],
+      "Verificado por evidencia",
+      "Deducido con respaldo",
+      "Sin determinar",
       "pendiente",
       "aceptada",
       "corregida",
@@ -123,8 +126,8 @@ async function refresh() {
         ? "Ensayo descartable. Tus pruebas quedan separadas de Mi revisión. "
         : "Revisión privada guardada en esta PC. ") +
       (state.mode === "aceptadas"
-        ? "Solo cuentan las decisiones aceptadas o corregidas. La cola mantiene las propuestas para revisarlas."
-        : "Cálculo provisional con propuestas pendientes. No constituye un acta oficial.");
+        ? "Solo intervenciones manuales."
+        : "Resultados por evidencia y deducción respaldada. Las correcciones son opcionales.");
     html(
       "summary",
       [
@@ -135,7 +138,7 @@ async function refresh() {
           report.games.filter((g) => g.dispute && !g.kind).length,
           "Diferencias",
         ],
-        [report.games.reduce((s, g) => s + g.pending, 0), "Por revisar"],
+        [report.people.length, "Jugadores"],
       ]
         .map(([n, t]) => "<div><b>" + n + "</b>" + t + "</div>")
         .join(""),
@@ -150,9 +153,13 @@ async function refresh() {
     notify(e.message);
   }
 }
+const labelState = (x) =>
+  x.origin === "automático"
+    ? x.assessment
+    : x.status + (x.conflict ? " · evidencia nueva" : "");
 const filtered = (x) =>
   (!val("type") || val("type") === x.type) &&
-  (!val("state") || val("state") === x.status) &&
+  (!val("state") || val("state") === labelState(x)) &&
   (!val("club") ||
     val("club") === x.team ||
     ["clasificación", "incidencia"].includes(x.type) ||
@@ -310,11 +317,11 @@ function render() {
             " · " +
             time(x.t).slice(3, 8) +
             "</small>" +
-            esc(x.by || x.value || "Por revisar") +
+            esc(x.by || x.value || "Sin determinar") +
             '<br><em class="pill ' +
             x.status +
             '">' +
-            x.status +
+            esc(labelState(x)) +
             "</em></button>",
         )
         .join("") +
@@ -418,7 +425,7 @@ function editor(x, g) {
       '</h2><span class="pill ' +
       x.status +
       '">' +
-      x.status +
+      esc(labelState(x)) +
       "</span></div>" +
       '<p class="muted">' +
       esc(x.source) +
@@ -618,10 +625,54 @@ function table(people) {
   );
 }
 function stats() {
+  const leaders = report.ranking.g
+    .slice(0, 3)
+    .map((x) => ({
+      ...report.people.find((p) => p.key === x.key),
+      rank: x.rank,
+    }));
+  const cover = [
+    ["g", "Goles"],
+    ["a", "Asistencias"],
+    ["s", "Paradas"],
+    ["m", "MVP"],
+    ["pj", "PJ"],
+  ]
+    .map(
+      ([k, n]) =>
+        "<div><b>" +
+        report.people.reduce((a, p) => a + p[k], 0) +
+        "</b> " +
+        n +
+        "<br><small>" +
+        report.games.filter((g) => !g.excluded && g.people.some((p) => p[k]))
+          .length +
+        " / " +
+        report.sports +
+        " partidos con registro</small></div>",
+    )
+    .join("");
   const person = (k) => report.people.find((p) => p.key === k);
   html(
     "results",
-    '<div class="ideal"><h2>Equipo ideal · ' +
+    '<div class="panel"><h2>Goleadores</h2><div class="team">' +
+      leaders
+        .map(
+          (p) =>
+            "<div>" +
+            crest(p) +
+            "<b>" +
+            esc(p.name) +
+            "</b>" +
+            p.g +
+            " goles · " +
+            p.pj +
+            " PJ</div>",
+        )
+        .join("") +
+      '</div><div class="coverage">' +
+      cover +
+      '</div></div><div class="ideal"><h2>Equipo ideal · ' +
       (report.ideal?.pending ? "provisional" : "cobertura") +
       "</h2><p>" +
       report.complete +
@@ -753,7 +804,7 @@ async function preview(op, data = {}) {
           .map(
             (k) =>
               "<h3>" +
-              (k === "propuestas" ? "Con propuestas" : "Solo aceptadas") +
+              (k === "propuestas" ? "Archivo automático" : "Solo aceptadas") +
               "</h3>" +
               (changes[k]
                 .map(
@@ -795,6 +846,7 @@ async function preview(op, data = {}) {
     writing = false;
   }
 }
+on("recalc", refresh);
 on("undo", () => preview("deshacer"));
 on("reset", () => preview("reiniciar"));
 on("history", () => {

@@ -600,3 +600,29 @@ summary {
     max-width: 135px;
   }
 }
+
+.coverage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin-top: 20px;
+  gap: 10px;
+}
+.coverage div {
+  padding: 10px;
+  background: #eef5ff;
+  border-radius: 12px;
+}
+.coverage small {
+  letter-spacing: 0;
+  color: #39516a;
+}
+.coverage b {
+  color: #124fa7;
+  font-size: 21px;
+}
+.action em {
+  font-size: 12px;
+}
+#stats {
+  order: -1;
+}

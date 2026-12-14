@@ -42,7 +42,7 @@ for (const n of ["ui.mjs", "style.css"])
     new URL(n, import.meta.url),
     n.endsWith(".mjs") ? "text/javascript" : "text/css",
   ]);
-const cookie = "cfphist=" + randomBytes(32).toString("hex");
+const cookie = "cfparchive=" + randomBytes(32).toString("hex");
 const secret = randomBytes(32);
 const sign = (space, r) =>
   createHmac("sha256", secret)
@@ -98,7 +98,7 @@ http
     res.setHeader("Referrer-Policy", "no-referrer");
     const host = req.headers.host;
     if (
-      !["localhost:4055", "127.0.0.1:4055"].includes(host) ||
+      !["localhost:4065", "127.0.0.1:4065"].includes(host) ||
       !["none", "same-origin", undefined].includes(
         req.headers["sec-fetch-site"],
       )
@@ -223,6 +223,6 @@ http
       if (c) await c.end();
     }
   })
-  .listen(4055, "127.0.0.1", () =>
-    console.log("CFP local en http://localhost:4055/"),
+  .listen(4065, "127.0.0.1", () =>
+    console.log("CFP local en http://localhost:4065/"),
   );

@@ -17,24 +17,25 @@
           >Espacio
           <select id="space">
             <option value="ensayo">Ensayo descartable</option>
-            <option value="revision">Mi revisión</option>
+            <option value="revision" selected>Mi revisión</option>
           </select></label
         >
       </div>
     </header>
     <main class="wrap">
       <div class="row title">
-        <h1>Actas históricas</h1>
+        <h1>Primera edición</h1>
         <div class="end row">
-          <button id="undo">Deshacer</button
+          <button id="recalc">Recalcular</button
+          ><button id="undo">Deshacer</button
           ><button id="history">Historial</button
           ><a class="btn" id="download">Descargar JSON</a>
         </div>
       </div>
       <div class="row bar">
         <nav class="row">
-          <button id="matches">Partidos</button
-          ><button id="stats">Estadísticas</button>
+          <button id="matches">Ver detalle y corregir</button
+          ><button id="stats">Resumen y goleadores</button>
         </nav>
         <div class="row end">
           <select aria-label="Fase" id="scope">
@@ -49,8 +50,8 @@
             <option>Final</option>
           </select>
           <select aria-label="Cálculo" id="mode">
-            <option value="propuestas">Con propuestas</option>
-            <option value="aceptadas">Solo aceptadas</option>
+            <option value="propuestas">Archivo automático</option>
+            <option value="aceptadas">Solo decisiones manuales</option>
           </select>
         </div>
       </div>

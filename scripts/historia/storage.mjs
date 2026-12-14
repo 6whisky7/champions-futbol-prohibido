@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { randomBytes } from "node:crypto";
 import { hash, project, validate } from "./engine.mjs";
-export const root = "E:/CFP-Astra-5/";
+export const root = "E:/CFP-Astra-6/";
 const config = {
   host: "127.0.0.1",
-  port: 55445,
+  port: 55446,
   database: "postgres",
   user: "lector5",
   application_name: "cfp5",
@@ -21,7 +21,7 @@ async function check(c) {
   );
   assert(
     x.h === "127.0.0.1/32" &&
-      x.p === 55445 &&
+      x.p === 55446 &&
       x.db === "postgres" &&
       x.u === c.user,
   );
@@ -29,7 +29,7 @@ async function check(c) {
 if (process.argv[2] === "init") {
   const c = new pg.Client({
     ...config,
-    user: "astra5",
+    user: "astra6",
     password: fs.readFileSync(root + "private/admin.key", "utf8").trim(),
   });
   await check(c);
@@ -37,7 +37,7 @@ if (process.argv[2] === "init") {
     (await c.query("show data_directory")).rows[0].data_directory
       .replaceAll("\\", "/")
       .toLowerCase(),
-    "e:/cfp-astra-5/pg",
+    "e:/cfp-astra-6/pg",
   );
   const k = root + "private/app.key";
   if (!fs.existsSync(k))
@@ -92,7 +92,12 @@ export async function load(c, space, rev) {
     [space, rev ?? null],
   );
   if (rev) assert(r);
-  return { rev: r?.rev ?? 0, edits: r?.payload.edits ?? {} };
+  const backup =
+    space === "revision"
+      ? JSON.parse(fs.readFileSync(root + "private/revision.json", "utf8"))
+          .edits
+      : {};
+  return { rev: r?.rev ?? 0, edits: r?.payload.edits ?? backup };
 }
 const keys = ["by", "t", "note", "role", "clock", "status", "value"];
 export async function next(c, b, space, s, request) {
@@ -139,6 +144,17 @@ export async function next(c, b, space, s, request) {
       );
     if (!orig && ["aceptada", "corregida"].includes(row.status))
       assert(row.t !== null && row.note.trim());
+    row.origin = "manual";
+    row.overrides = orig
+      ? Object.fromEntries(
+          [...keys, "team"]
+            .filter((k) => row[k] !== orig[k])
+            .map((k) => [k, row[k]]),
+        )
+      : {};
+    if (orig && v.fingerprint && v.fingerprint !== orig.fingerprint)
+      row.conflict = true;
+    if (orig && row.by !== orig.by) delete row.archiveName;
     validate(row, m);
     return row;
   };

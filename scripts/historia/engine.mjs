@@ -76,6 +76,23 @@ export function validate(row, game) {
     }
   }
 }
+export function reconcile(x, m) {
+  if (!m) return x;
+  const row = {
+    ...x,
+    ...(m.overrides ?? m),
+    status: m.status,
+    origin: "manual",
+    conflict: Boolean(
+      m.conflict || (m.fingerprint && x.fingerprint !== m.fingerprint),
+    ),
+  };
+  if (row.by !== x.by || row.team !== x.team) {
+    delete row.archiveName;
+    row.accountHint = "";
+  }
+  return row;
+}
 export function project(
   base,
   edits = {},
@@ -102,7 +119,7 @@ export function project(
     )
       continue;
     const all = match.actions
-      .map((x) => edits[x.id] || x)
+      .map((x) => reconcile(x, edits[x.id]))
       .concat(
         Object.values(edits).filter(
           (x) => x.match === match.id && x.id.startsWith("manual-"),
@@ -113,6 +130,8 @@ export function project(
         accepted(x) ||
         (mode === "propuestas" &&
           x.status === "pendiente" &&
+          x.origin !== "manual" &&
+          x.assessment !== "Sin determinar" &&
           (!x.id.startsWith("manual-") || (x.t !== null && x.note.trim())) &&
           (!(x.type.endsWith("TAB") || x.type === "paradas cierre") ||
             x.value !== "")),
@@ -129,11 +148,15 @@ export function project(
       (x) => x.by && x.type !== "incidencia" && x.type !== "clasificación",
     );
     function get(x) {
-      const key = hash([base.edition, x.team, x.by.toLowerCase()]).slice(0, 32);
+      const key = hash([
+        base.edition,
+        x.team,
+        (x.archiveName || x.by).toLowerCase(),
+      ]).slice(0, 32);
       if (!seen.has(key))
         seen.set(key, {
           key,
-          name: x.by,
+          name: x.archiveName || x.by,
           team: base.teams[x.team].name,
           crest: base.teams[x.team].crest,
           pj: 1,
@@ -269,7 +292,11 @@ export function project(
       )
         issues.push("Asistencias superiores a goles");
     }
-    const pending = all.filter((x) => x.status === "pendiente").length;
+    const pending = all.filter(
+      (x) =>
+        x.status === "pendiente" &&
+        (x.assessment === "Sin determinar" || x.origin === "manual"),
+    ).length;
     const full =
       !all.some(
         (x) =>
