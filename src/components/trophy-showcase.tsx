@@ -25,19 +25,7 @@ export function TrophyShowcase() {
               .connection?.saveData
           )
             setManual(true);
-          else {
-            // Start the GLB alongside the viewer chunk only on visible stages.
-            if (v4 && !document.querySelector('link[data-cfp-glb]')) {
-              const hint = document.createElement("link");
-              hint.rel = "preload";
-              hint.as = "fetch";
-              hint.crossOrigin = "anonymous";
-              hint.href = "/trofeo/v04/web.glb";
-              hint.dataset.cfpGlb = "";
-              document.head.append(hint);
-            }
-            setActive(true);
-          }
+          else setActive(true);
         }
         if (viewer.current) viewer.current.hidden = !entry.isIntersecting;
       },
