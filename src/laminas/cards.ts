@@ -77,9 +77,10 @@ export function historical(
   rows: Fact[],
   id: string,
   kind: Card["kind"],
+  games: Record<string, Side[]> = archive,
 ): Card | null {
-  if (!Object.hasOwn(archive, id)) return null;
-  const sides: Side[] = archive[id as keyof typeof archive];
+  if (!Object.hasOwn(games, id)) return null;
+  const sides = games[id];
   const all = rows.filter(
     (p) => p.source === "archive" && p.edition === "Primera edición",
   );
@@ -104,10 +105,10 @@ export function historical(
   };
   if (kind === "estadistica") {
     const n = all.reduce((s, p) => s + (p.g ?? 0), 0);
-    const total = Object.values(archive)
+    const total = Object.values(games)
       .flat()
-      .reduce((s, p) => s + p.goals, 0);
-    if (n !== 75 || total !== 95) return null;
+      .reduce((s, p) => s + (p.goals ?? 0), 0);
+    if (!n || n > total) return null;
     const counts = new Map<string, number>();
     for (const p of all)
       counts.set(p.context, (counts.get(p.context) ?? 0) + (p.g ?? 0));
@@ -123,7 +124,7 @@ export function historical(
       people: leaders.map((p) => ({ name: p.alias, crest: p.crest })),
       lines: [
         ...leaders.map((p) => p.team),
-        n + " de " + total + " goles con autor · 3 deducidos",
+        n + " de " + total + " goles con autor computable",
       ],
       note: "Cobertura parcial · máximo registrado",
     };
@@ -168,12 +169,12 @@ export function historical(
       note: "MVP de Roblox · archivo histórico",
     };
   }
-  if (kind !== "campeon" || id !== "E7") return null;
+  if (kind !== "campeon" || id !== "E7" || !games.E3 || !games.E6) return null;
   return winner(
     base,
     true,
     lineup(bySide[1].map((p) => ({ name: p.alias, crest: p.crest }))),
-    [archive.E3[1], archive.E6[1], sides[0]].map(badge),
+    [games.E3[1], games.E6[1], sides[0]].map(badge),
     true,
   );
 }

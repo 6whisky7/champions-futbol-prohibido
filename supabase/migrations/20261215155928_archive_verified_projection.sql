@@ -1,4 +1,5 @@
--- Local opt-in only. No sample records, grants on core tables or credentials.
+-- Accounts and public sporting profiles. The switch remains empty until the
+-- deployment and mail have passed verification. No users, facts or credentials.
 create schema astra;
 revoke all on schema astra from public,anon,authenticated;
 create table astra.switch(enabled boolean primary key check(enabled));

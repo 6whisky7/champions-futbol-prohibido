@@ -69,14 +69,17 @@ export default async function Page({
     game_id: partido ?? null,
   });
   if (error || !data || ((id || partido) && !data.rows.length)) notFound();
+  const posterQuery = new URLSearchParams({ partido: partido || "E7" });
+  if (data.archiveRevision) posterQuery.set("revision", String(data.archiveRevision));
   return (
     <>
       <SiteHeader />
-      {!id&&<Lamina query={"partido="+encodeURIComponent(partido||"E7")} types={partido==="E7"?["resultado","campeon","mvp"]:partido?["resultado","mvp"]:["estadistica"]}/> }
+      {!id && <Lamina query={posterQuery.toString()} types={partido === "E7" ? ["resultado", "campeon", "mvp"] : partido ? ["resultado", "mvp"] : ["estadistica"]} />}
       <Career
         rows={data.rows}
         selected={id}
         game={partido}
+        score={partido ? data.archiveGames?.[partido] : undefined}
         profile={data.profile}
       />
     </>

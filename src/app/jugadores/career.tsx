@@ -38,6 +38,7 @@ export function Career({
   selected,
   profile,
   game,
+  score,
   event,
   award,
   fallback,
@@ -45,6 +46,7 @@ export function Career({
   rows: Fact[];
   selected?: string;
   game?: string;
+  score?: { name: string; goals: number }[];
   profile?: { display: string; handle: string; photo?: string };
   event?: string;
   award?: number | null;
@@ -118,6 +120,9 @@ export function Career({
                 ? (profile?.display ?? item?.alias ?? fallback?.name)
                 : "Goleadores")}
           </h1>
+          {score?.length === 2 && (
+            <p>{score[0].name} {score[0].goals} – {score[1].goals} {score[1].name}</p>
+          )}
           {detail && (
             <p>
               {profile && "@" + profile.handle + " · "}

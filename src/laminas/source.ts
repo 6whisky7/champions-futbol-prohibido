@@ -158,13 +158,16 @@ export async function source(q: URLSearchParams): Promise<Card | null> {
       return null;
     const { data, error } = await client.rpc("astra_board", {
       k: null,
-      game_id: kind === "estadistica" ? null : mid,
+      game_id: kind === "estadistica" || kind === "campeon" ? null : mid,
     });
-    return error ||
-      !data ||
-      !sameRevision(data.rows, kind === "estadistica" ? undefined : mid)
-      ? null
-      : historical(data.rows, mid, kind);
+    if (error || !data) return null;
+    const requested = q.get("revision");
+    if (requested !== null && requested !== String(data.archiveRevision)) return null;
+    if (data.archiveRevision && data.archiveGames)
+      return historical(data.rows, mid, kind, data.archiveGames);
+    return sameRevision(data.rows, kind === "estadistica" ? undefined : mid)
+      ? historical(data.rows, mid, kind)
+      : null;
   }
   if (!idPattern.test(e)) return null;
   if (["ideal", "comunidad", "estadistica"].includes(kind)) {
