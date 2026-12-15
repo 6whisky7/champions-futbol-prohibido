@@ -19,9 +19,25 @@ export async function GET(request: Request) {
     const resource = params.get("recurso") ?? "ideas";
     const client = publicClient();
     const deadline = AbortSignal.timeout(3000);
+    if (resource === "jornada") {
+      const e = params.get("evento") ?? "";
+      const r = params.get("jornada") ?? "";
+      if (!idPattern.test(e) || !/^[1-9][0-9]{0,4}$/.test(r)) return fail("Revisa la jornada.", 400);
+      const { data, error } = await client.rpc("cfp_individual", { e, r: Number(r), admin: false }).abortSignal(deadline);
+      if (error) return fail("No se pudo consultar la votación.", 503);
+      return Response.json(data?.poll ? {
+        poll: data.poll, now: data.now, people: data.players.filter((p: { m: number | null }) => p.m),
+      } : null, { headers: privateResponse });
+    }
     if (resource === "avisos") {
       const { data, error } = await client.rpc("cfp_community_notices").abortSignal(deadline);
       return error ? fail("No se pudieron consultar los avisos.", 503) : Response.json(data ?? [], cached);
+    }
+    if (resource === "previa") {
+      const e = params.get("evento") ?? "", mid = params.get("partido") ?? "";
+      if (!idPattern.test(e) || !idPattern.test(mid)) return fail("Partido no disponible.", 404);
+      const {data,error}=await client.rpc("cfp_match_preview",{e,mid}).abortSignal(deadline);
+      return error ? fail("Previa no disponible.",503) : Response.json(data,{headers:privateResponse});
     }
     if (resource === "prediccion") {
       const e = params.get("evento") ?? "", mid = params.get("partido") ?? "";
@@ -70,6 +86,10 @@ function publicInput(op: CommunityAction, input: unknown) {
     else if (typeof value === "string") fields[field] = value.normalize("NFKC").replace(/[\p{Cf}]/gu, "").trim();
     else return null;
   }
+  if (op === "ballot" || op === "matchday") {
+    if (!idPattern.test(String(fields.event)) || ![fields.round, fields.version].every(n => /^[1-9][0-9]{0,5}$/.test(String(n)))) return null;
+    if (op === "matchday" && !/^[a-f0-9]{32}$/.test(String(fields.choice))) return null;
+  }
   if (op === "predict" && (!idPattern.test(String(fields.event)) || !idPattern.test(String(fields.match)) ||
     !["home", "away"].includes(String(fields.side)))) return null;
   if ((op === "vote" || op === "report") && !idPattern.test(String(fields.id))) return null;
@@ -103,7 +123,7 @@ export async function POST(request: Request) {
   const hash = (input: string) => createHmac("sha256", secret).update(input).digest("hex");
   const issued = Math.floor(Date.now() / 1000);
   const ip = new SocketAddress({ address, family: isIP(address) === 6 ? "ipv6" : "ipv4" }).address;
-  const browser = hash("community-browser\n" + visitor);
+  const browser = hash((action === "matchday" || action === "ballot" ? "day-session\n" : "community-browser\n") + visitor);
   const network = hash("community-network\n" + Math.floor(issued / 86400) + "\n" + ip);
   const raw = JSON.stringify(payload);
   const proof = hash(["community-v1", action, key, browser, network, issued, raw].join("\n"));

@@ -1,5 +1,8 @@
 "use client";
+import { StatsDesk } from "./stats-desk";
+import { QuickResolution } from "./quick-resolution";
 
+import { Prepare,Pitch,SyncStatus } from "./participation";
 import Link from "next/link";
 import { MatchClock, MatchDisplay, MatchState } from "./match-display";
 import { useEffect, useRef, useState } from "react";
@@ -54,6 +57,7 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   useEffect(() => {
     if (showLineup) lineupHeading.current?.focus();
   }, [showLineup]);
+  const [prep,prepare]=useState<"start"|"correct">();
   const [accepted, setAccepted] = useState<{ now: string; control: MatchControl }>();
   const [confirm, setConfirm] = useState<"start" | "finish">();
   const match = sample.data.live?.matches.find((m) => m.id === matchId);
@@ -62,11 +66,14 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const now = optimistic?.now ?? sample.data.now;
   const received = optimistic ? null : sample.received;
   const stamp = useServerTime(now, received, Boolean(control && !control.finished_at && !control.paused) && !offline);
+  const [remove,setRemove]=useState<ScoreSide>();
   const clock = control ? readClock(control, stamp) : null;
   const operation = useClockOperation(event, matchId, control?.revision ?? 0, (result) => {
-    setAccepted(result);
+    try{if(prep&&sample.data.lineups?.scope)sessionStorage.removeItem(["cfp-picks",sample.data.lineups.scope,"v2",event,matchId,prep==="start"?"new":sample.data.lineups.j00?.attempt].join(":"))}catch{ /* pestaña sin almacenamiento */ }
+    setAccepted(result.control.finish_reason==="superseded"?undefined:result);
+    prepare(undefined);
     if (result.control.finished_at) refresh();
-  });
+  },sample.data.lineups?.scope,refresh);
   const { status, setStatus, pending, retry } = operation;
   if (!match || unavailable) return <p role="status">El encuentro ya no está disponible.</p>;
   const round = sample.data.round;
@@ -79,10 +86,11 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
   const mayStart = pendingMatch && !startBlock;
   const lock = pending || offline || Boolean(retry);
   const lineups = sample.data.lineups;
+  const card=lineups?.j00;
   const editors = lineups?.editors ?? [];
   const editing = editors.find(({ id }) => id === editingTeam);
   const shortLineups = editors.filter((team) => team.payload.members.length < roster.min_start);
-  const startBlocked = Boolean(lineups?.review_pending) || editors.length < 2 || shortLineups.length > 0;
+  const startBlocked = Boolean(card&&(!card.roster.home||!card.roster.away)) || Boolean(lineups?.review_pending) || editors.length < 2 || shortLineups.length > 0;
   function exitDraft(action: () => void, navigation = false) {
     if (draft.saving) {
       setStatus("Espera a que termine el guardado de la alineación.");
@@ -117,30 +125,35 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
       <p>{sample.data.live?.event.name} · {match.phase_label}</p>
       <details><summary>Identificación del encuentro</summary><code>{matchId}</code></details>
     </header>
-    <MatchDisplay match={match} control={control} tools={(side, name) =>
-      <MatchGoalButtons side={side} name={name} clock={clock} control={control} locked={lock} submit={submit} />} />
+    <MatchDisplay match={match} control={operation.display(control)} tools={(side, name) =>
+      <MatchGoalButtons onRemove={card?.stats?setRemove:undefined} side={side} name={name} clock={clock} control={control} locked={lock} submit={submit} />} />
     {control ? <MatchClock control={control} now={now} received={received} stale={offline} serverTime={stamp} /> : <div className="match-clock">
       <MatchState state={mayStart ? "Por jugar" : pendingMatch ? "Inicio bloqueado" : match.kind === "sport" ? "Finalizado" : "Resolución administrativa"} />
       <p>Duración reglamentaria · {duration} min</p>
     </div>}
     {!control && startBlock && <p className="match-review-warning" role="status">{startBlock}</p>}
+    <SyncStatus offline={offline} now={sample.data.now} received={sample.received} rtt={sample.rtt}/>
     {offline && <p className="save-status" data-state="error" role="status">Sin conexión con el marcador. Se conserva la última lectura.</p>}
     {(pending || status) && <p className="save-status" role="status"
       data-state={pending ? "saving" : status === "Cambio guardado." ? "saved" : undefined}>
-      {pending ? "Guardando…" : status}
+      {pending ? operation.adding?"Gol sin confirmar…":"Guardando…" : status}
     </p>}
     {retry && <button className="trophy-button" type="button" disabled={pending || offline} onClick={() => void operation.recover()}>Recuperar acción</button>}
+    {retry&&!retry.roster&&status.startsWith("Sin recibo.")&&<button type="button" className="trophy-button" onClick={()=>void operation.resend()}>Reenviar misma acción</button>}
     <div className="clock-actions">
       {!control && mayStart && <>
         <button ref={lineupButton} className="trophy-button" type="button" disabled={lock || !editors.length}
           aria-expanded={showLineup} aria-controls={showLineup ? "prepare-match-lineup" : undefined}
           onClick={() => {
-            setConfirm(undefined);
+            prepare(undefined);setConfirm(undefined);
             if (showLineup) exitDraft(closeLineup); else setShowLineup(true);
-          }}>Editar titulares</button>
+          }}>{card?"Editar plantilla":"Editar titulares"}</button>
         <button className="action-link" type="button" disabled={lock || startBlocked}
-          onClick={() => exitDraft(() => { setShowLineup(false); setEditingTeam(undefined); setReviewingTeam(undefined); setConfirm("start"); })}>Iniciar partido</button>
+          onClick={() => exitDraft(() => { setShowLineup(false); setEditingTeam(undefined); setReviewingTeam(undefined); if(card)prepare("start");else setConfirm("start"); })}>Iniciar partido</button>
       </>}
+      {mayStart && !control?.finished_at && <QuickResolution key={matchId} event={event}
+        match={{...match, control}} disabled={lock || draft.dirty || draft.saving || clock?.state === "countdown"}
+        refresh={() => { prepare(undefined); setConfirm(undefined); setAccepted(undefined); refresh(); router.refresh(); }} />}
       <MatchClockButtons clock={clock} control={control} locked={lock} submit={submit} onFinish={() => setConfirm("finish")} />
       {confirm && <div className="clock-confirm">
         <p>{confirm === "start" ? "Confirma que ambos equipos y la sala estén listos." : "Confirma el marcador para registrarlo como resultado oficial."}</p>
@@ -148,6 +161,12 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         <button className="action-link" type="button" disabled={lock || (confirm === "finish" && !canFinish) || (confirm === "start" && startBlocked)} onClick={() => void submit(confirm)}>{confirm === "start" ? "Confirmar inicio" : "Confirmar resultado"}</button>
       </div>}
     </div>
+    {card&&prep&&lineups?.scope&&<Prepare lastRead={sample.data.now} key={prep} match={match} event={event} scope={lineups.scope} card={card}
+      locked={lock} correction={prep==="correct"} close={()=>prepare(undefined)} send={p=>void operation.submit("start",undefined,p)} />}
+    {card?.attempt&&!prep&&<Pitch card={card} countdown={clock?.state==="countdown"} locked={lock}
+      fix={()=>prepare("correct")} send={p=>void operation.submit("start",undefined,p)} />}
+    {card&&!card.attempt&&startBlocked&&!lineups?.review_pending&&<p role="status">Faltan datos habilitados para preparar la alineación. Revisa las dos plantillas.</p>}
+    {card?.stats && <StatsDesk key={card.stats.attempt} card={card} stats={card.stats} scope={lineups?.scope} remove={remove} clearRemove={()=>setRemove(undefined)} locked={lock} operation={operation} now={sample.data.now} received={sample.received}/>}
     <MatchNeighbors round={sample.data.round} matchId={matchId} eventId={event} admin guard={guard} />
     {!control && mayStart && startBlocked && <div className="match-review-warning" role="status">
       {editors.length < 2 && <p>Falta una plantilla habilitada. Revisa el equipo en Inscripciones y equipos.</p>}
@@ -161,8 +180,8 @@ export function MatchControlPanel({ initial, eventId: event, matchId, duration, 
         })}>Revisar {team.payload.name}</button>)}
     </div>}
     {showLineup && !control && mayStart && <section id="prepare-match-lineup" className="match-prepare" aria-labelledby="prepare-match-title">
-      <h3 id="prepare-match-title" ref={lineupHeading} tabIndex={-1}>Preparar alineación</h3>
-      <p className="admin-note">Titulares, suplentes y capitán. Elige un equipo.</p>
+      <h3 id="prepare-match-title" ref={lineupHeading} tabIndex={-1}>Editar plantilla inscrita</h3>
+      <p className="admin-note">Estos cambios afectan a los próximos encuentros. Para elegir quién juega hoy usa Iniciar partido.</p>
       <div className="match-editor-teams">
         {editors.toSorted((a, b) => Number(b.id === match.home) - Number(a.id === match.home)).map((team) =>
           <section key={team.id} className="match-editor-team" aria-label={team.id === match.home ? "Equipo local" : "Equipo visitante"}>

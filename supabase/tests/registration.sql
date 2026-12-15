@@ -9,15 +9,15 @@ do $$ declare p jsonb; r jsonb; id uuid; begin
  p='{"name":"Los azules","crest":"01","number":"07","captain":"0","members":[{"roblox":"player_one","tiktok":"player.one"},{"roblox":"player_two","tiktok":"player.two"},{"roblox":"player_three","tiktok":"player.three"}]}';
  -- Two members can share a valid number. The old team number remains present.
  p=jsonb_set(jsonb_set(p,'{members,0,number}','"09"'),'{members,1,number}','"09"');
- perform cfp_private.validate_application(null,p,null,false);
+ perform cfp_private.validate_application('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',p,null,false);
  begin
-  perform cfp_private.validate_application(null,jsonb_set(p,'{members,2,number}','"00"'),null,false);
+  perform cfp_private.validate_application('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',jsonb_set(p,'{members,2,number}','"00"'),null,false);
   raise exception 'invalid player number accepted';
  exception when raise_exception then
   if sqlerrm <> 'El número del jugador debe ir del 01 al 99.' then raise; end if;
  end;
  begin
-  perform cfp_private.validate_application(null,jsonb_set(p,'{members,2,number}','99'),null,false);
+  perform cfp_private.validate_application('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',jsonb_set(p,'{members,2,number}','99'),null,false);
   raise exception 'unformatted player number accepted';
  exception when raise_exception then
   if sqlerrm <> 'El número del jugador debe ir del 01 al 99.' then raise; end if;

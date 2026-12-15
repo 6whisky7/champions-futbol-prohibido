@@ -1,3 +1,4 @@
+import {localPilot} from "../astra";
 export const SUPABASE_PROJECT_REF = "cvenqmszdmhqaeokzbnz";
 
 /** Read lazily so the public, static landing page never needs a database call. */
@@ -12,7 +13,7 @@ export function getSupabaseConfig() {
     );
   }
 
-  if (url !== `https://${SUPABASE_PROJECT_REF}.supabase.co`) {
+  if (!localPilot && url !== `https://${SUPABASE_PROJECT_REF}.supabase.co`) {
     throw new Error("Esta aplicación debe utilizar exclusivamente el proyecto Supabase champions-futbol-prohibido.");
   }
 

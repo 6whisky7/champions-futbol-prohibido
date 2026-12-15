@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { publicCompetition, publishedEvents } from "@/lib/public-competition";
+import { publicResults, publishedEvents } from "@/lib/public-competition";
 import { sportingRecords, type PublicMatch } from "@/lib/public-matches";
 import { getCrest } from "@/lib/crests";
 import { eventDate, type TournamentEvent } from "@/lib/events";
@@ -13,7 +13,7 @@ import "./hall.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Campeones y récords | Champions Fútbol Prohibido" };
 
-type Edition = NonNullable<Awaited<ReturnType<typeof publicCompetition>>>;
+type Edition = NonNullable<Awaited<ReturnType<typeof publicResults>>>;
 
 function Crest({ id, size }: { id: string; size: number }) {
   const crest = getCrest(id);
@@ -67,7 +67,7 @@ export default async function Champions() {
   const data: Edition[] = [];
   // Keep every published edition, with at most eight edition reads in flight.
   for (let i = 0; i < editions.length; i += 8) {
-    const batch = await Promise.all(editions.slice(i, i + 8).map((edition) => publicCompetition(edition.id)));
+    const batch = await Promise.all(editions.slice(i, i + 8).map((edition) => publicResults(edition.id)));
     data.push(...batch.filter((edition): edition is Edition => edition !== null));
   }
 

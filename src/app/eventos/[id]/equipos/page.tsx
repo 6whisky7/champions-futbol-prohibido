@@ -1,3 +1,4 @@
+import {accountsEnabled} from "@/lib/astra";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,7 +47,7 @@ export default async function EventTeams({ params }: { params: Promise<{ id: str
           <ul>
             {ordered.map((member) => <li key={member.roblox}>
               <div><span>{member.captain ? "Capitán · " + (member.role ?? "Titular") : member.role ?? "Titular"}</span>
-              <strong translate="no">@{member.roblox.replace(/^@/, "")}</strong></div>
+              <strong translate="no">{accountsEnabled?<Link prefetch={false} href={"/jugadores?evento="+id+"&equipo="+team.id+"&nombre="+encodeURIComponent(member.roblox)}>@{member.roblox.replace(/^@/, "")}</Link>:<>@{member.roblox.replace(/^@/, "")}</>}</strong></div>
               {member.role !== "Suplente" && member.contact && <a
                 href={"https://www.tiktok.com/@" + encodeURIComponent(member.contact)} target="_blank" rel="noopener noreferrer"
                 aria-label={"Contactar con " + member.roblox + " en TikTok (nueva pestaña)"}

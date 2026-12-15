@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarClock } from "lucide-react";
@@ -15,6 +16,18 @@ import { unresolved } from "@/lib/public-matches";
 import { matchHref } from "@/lib/match-navigation";
 import { clockStates, MatchState } from "./match-display";
 import { VisitorTime } from "./visitor-time";
+
+const DayVote = dynamic(() => import("./individual-board").then(m => m.DayVote), {
+  loading: () => <p role="status">Cargando candidaturas…</p>,
+});
+
+function VoteAccess({ eventId, round }: { eventId: string; round: number }) {
+  const [expanded, setExpanded] = useState(false);
+  return <details onToggle={ev => setExpanded(ev.currentTarget.open)}>
+    <summary className="match-detail-link">MVP comunitario · Jornada {round}</summary>
+    {expanded && <DayVote e={eventId} round={round} />}
+  </details>;
+}
 
 const weekday = new Intl.DateTimeFormat("es-CR", {
   weekday: "long", day: "numeric", month: "long", timeZone: "America/Costa_Rica",
@@ -135,6 +148,7 @@ export function LeagueCalendar({
           </select>
         </>}
       </div>
+      <VoteAccess eventId={eventId} round={round} key={eventId + ":" + round} />
       {data.rounds > 12 ? <section className="league-round"><h3>Jornada {round}</h3>{rows(round)}</section> :
       <Tabs value={String(round)} onValueChange={(v) => setRound(Number(v))}>
         <TabsList className="round-tabs" aria-label="Jornadas">

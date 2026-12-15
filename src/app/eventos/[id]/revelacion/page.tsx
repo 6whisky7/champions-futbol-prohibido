@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { publicCompetition } from "@/lib/public-competition";
+import { publicResults } from "@/lib/public-competition";
 import { DrawReveal } from "@/components/draw-reveal";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,7 +10,7 @@ export default async function RevealPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params,
-    d = await publicCompetition(id);
+    d = await publicResults(id);
   if (!d) notFound();
   return (
     <>

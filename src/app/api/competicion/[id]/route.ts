@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/supabase/config";
-import { readMatchPanel } from "@/lib/read-match-panel";
+import { projectMatchPanel } from "@/lib/read-match-panel";
 import { feedHeaders, seenFeed } from "@/lib/feed-response";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -25,9 +25,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!data.feed) return new Response(null, { status: 404, headers });
     return Response.json(data.feed, { headers });
   }
-  const { data, error } = match
-    ? await readMatchPanel(client, id, match)
-    : await client.rpc("cfp_match_feed", { e: id, scope });
+  if (match) {
+    const { data, error } = await client.rpc("cfp_match_panel_poll", { e: id, mid: match, seen: seenFeed(request) });
+    const headers = feedHeaders(data?.stamp);
+    if (error) return new Response(null, { status: 503, headers });
+    if (data?.unchanged) return new Response(null, { status: 304, headers });
+    const panel = data?.panel && projectMatchPanel(data.panel, match).data;
+    return panel ? Response.json(panel, { headers }) : new Response(null, { status: 404, headers });
+  }
+  const { data, error } = await client.rpc("cfp_match_feed", { e: id, scope });
   if (error) return new Response(null, { status: 503 });
   if (!data) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   return Response.json(data, { headers: { "Cache-Control": "no-store" } });

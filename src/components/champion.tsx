@@ -1,3 +1,4 @@
+import {Lamina} from "@/components/lamina";
 import Image from "next/image";
 import Link from "next/link";
 import { Download, Trophy } from "lucide-react";
@@ -73,7 +74,8 @@ export function ChampionPresentation({
           <p className="finalist-label">
             Finalista: {runner_up?.name ?? "Sin rival habilitado en la final"}
           </p>
-          {eventId && (
+          {eventId&&<Lamina query={"e="+eventId+"&partido="+final.id} types={["campeon","resultado","mvp"]}/> }
+      {eventId && (
             <Link
               className="trophy-button"
               href={`/eventos/${eventId}/campeon/imagen`}

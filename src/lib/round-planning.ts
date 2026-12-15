@@ -3,6 +3,15 @@ import type { League, LeagueMatch } from "./league/types";
 export type ScheduleRow = { id: string; date: string; room?: number };
 const minute = 60_000;
 
+export type EventBounds = { starts: string | null; ends: string | null };
+
+// Both scheduling RPCs check kickoff, not the end of the playing slot.
+export function outsideEvent(date: string | number, { starts, ends }: EventBounds) {
+  const at = typeof date === "number" ? date : Date.parse(date);
+  return !Number.isFinite(at) || (starts !== null && at < Date.parse(starts)) ||
+    (ends !== null && at > Date.parse(ends));
+}
+
 export function scheduleSettings(league: League) {
   return {
     duration: league.schedule_defaults?.duration ?? 5,
@@ -43,8 +52,7 @@ export function scheduleIssues(league: League, rows: ScheduleRow[]) {
   });
   for (const a of occupied.filter((entry) => entry.changed)) {
     const label = "Partido " + a.match.game_order + " de la jornada " + a.match.round;
-    if (!Number.isFinite(a.at) || (config.starts && a.at < Date.parse(config.starts)) ||
-      (config.ends && a.at > Date.parse(config.ends)) || a.room < 1 || a.room > config.rooms) {
+    if (outsideEvent(a.at, config) || a.room < 1 || a.room > config.rooms) {
       violations.set(a.match.id, label + ": elige una sala y una fecha dentro del evento.");
       continue;
     }

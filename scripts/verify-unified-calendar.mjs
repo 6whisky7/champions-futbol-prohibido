@@ -35,6 +35,14 @@ try {
     assert.deepEqual(await save(0, firstRound, key), { revision: 1 });
     await rejects(client, () => save(0, firstRound.slice(0, 1), key), /reintento/);
     await rejects(client, () => save(0, firstRound.slice(0, 1)), /cambió/);
+    if (format === "quarters") {
+      await client.query("reset role");
+      await client.query("update public.cfp_events set ends_at=$2 where id=$1", [e, date(310)]);
+      await owner(client);
+      const semi = first.matches.find((match) => match.round === 2);
+      await rejects(client, () => save(1, [{ id: semi.id, tentative: true, date: date(311) }]), /dentro de las fechas/);
+      assert.equal((await read(client, e)).revision, 1);
+    }
     const final = first.matches.at(-1);
     const tentative = { id: final.id, date: date(300), tentative: true };
     await rejects(client, () => save(1, [{ ...firstRound[0], date: firstRound[1].date }]), /se cruza/);

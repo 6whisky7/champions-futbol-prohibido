@@ -1,4 +1,4 @@
-export type Member = { roblox: string; tiktok: string; number?: string };
+export type Member = { binding?:string; label?:string; roblox: string; tiktok: string; number?: string };
 export type ApplicationPayload = {
   name: string;
   crest: string;

@@ -1,0 +1,278 @@
+{
+  "J1_1": [
+    {
+      "name": "Las igualas",
+      "crest": "11",
+      "goals": 0
+    },
+    {
+      "name": "Los papois 67",
+      "crest": "21",
+      "goals": 4
+    }
+  ],
+  "J1_2": [
+    {
+      "name": "Los Indestructibles",
+      "crest": "01",
+      "goals": 0
+    },
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 4
+    }
+  ],
+  "J1_3": [
+    {
+      "name": "Saprissa",
+      "crest": "45",
+      "goals": 0
+    },
+    {
+      "name": "Los más pendejos",
+      "crest": "07",
+      "goals": 4
+    }
+  ],
+  "J1_4": [
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 4
+    },
+    {
+      "name": "The 67 boys club",
+      "crest": "20",
+      "goals": 0
+    }
+  ],
+  "J2_1": [
+    {
+      "name": "Las igualas",
+      "crest": "11",
+      "goals": 0
+    },
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 4
+    }
+  ],
+  "J2_2": [
+    {
+      "name": "Los papois 67",
+      "crest": "21",
+      "goals": 2
+    },
+    {
+      "name": "Los más pendejos",
+      "crest": "07",
+      "goals": 3
+    }
+  ],
+  "J2_3": [
+    {
+      "name": "Los Indestructibles",
+      "crest": "01",
+      "goals": 3
+    },
+    {
+      "name": "The 67 boys club",
+      "crest": "20",
+      "goals": 4
+    }
+  ],
+  "J2_4": [
+    {
+      "name": "Saprissa",
+      "crest": "45",
+      "goals": 0
+    },
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 4
+    }
+  ],
+  "J3_1": [
+    {
+      "name": "Las igualas",
+      "crest": "11",
+      "goals": 0
+    },
+    {
+      "name": "Los más pendejos",
+      "crest": "07",
+      "goals": 2
+    }
+  ],
+  "J3_2": [
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 5
+    },
+    {
+      "name": "The 67 boys club",
+      "crest": "20",
+      "goals": 1
+    }
+  ],
+  "J3_3": [
+    {
+      "name": "Los papois 67",
+      "crest": "21",
+      "goals": 0
+    },
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 4
+    }
+  ],
+  "J3_4": [
+    {
+      "name": "Los Indestructibles",
+      "crest": "01",
+      "goals": 4
+    },
+    {
+      "name": "Saprissa",
+      "crest": "45",
+      "goals": 0
+    }
+  ],
+  "J4_1": [
+    {
+      "name": "Las igualas",
+      "crest": "11",
+      "goals": 4
+    },
+    {
+      "name": "The 67 boys club",
+      "crest": "20",
+      "goals": 0
+    }
+  ],
+  "J4_2": [
+    {
+      "name": "Los más pendejos",
+      "crest": "07",
+      "goals": 0
+    },
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 4
+    }
+  ],
+  "J4_3": [
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 4
+    },
+    {
+      "name": "Saprissa",
+      "crest": "45",
+      "goals": 0
+    }
+  ],
+  "J4_4": [
+    {
+      "name": "Los papois 67",
+      "crest": "21",
+      "goals": 1
+    },
+    {
+      "name": "Los Indestructibles",
+      "crest": "01",
+      "goals": 3
+    }
+  ],
+  "E1": [
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 4
+    },
+    {
+      "name": "Saprissa",
+      "crest": "45",
+      "goals": 0
+    }
+  ],
+  "E2": [
+    {
+      "name": "Los más pendejos",
+      "crest": "07",
+      "goals": 4
+    },
+    {
+      "name": "Las igualas",
+      "crest": "11",
+      "goals": 0
+    }
+  ],
+  "E3": [
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 4
+    },
+    {
+      "name": "The 67 boys club",
+      "crest": "20",
+      "goals": 0
+    }
+  ],
+  "E4": [
+    {
+      "name": "Los Indestructibles",
+      "crest": "01",
+      "goals": 3
+    },
+    {
+      "name": "Los papois 67",
+      "crest": "21",
+      "goals": 2
+    }
+  ],
+  "E5": [
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 3
+    },
+    {
+      "name": "Los más pendejos",
+      "crest": "07",
+      "goals": 0
+    }
+  ],
+  "E6": [
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 2
+    },
+    {
+      "name": "Los Indestructibles",
+      "crest": "01",
+      "goals": 0
+    }
+  ],
+  "E7": [
+    {
+      "name": "nicon lasmanos",
+      "crest": "47",
+      "goals": 1
+    },
+    {
+      "name": "Akiperdemos",
+      "crest": "12",
+      "goals": 4
+    }
+  ]
+}

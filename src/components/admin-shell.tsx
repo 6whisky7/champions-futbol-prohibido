@@ -24,6 +24,7 @@ const groups = [
   { label: "Competición", sections: [
     { label: "Calendario", path: "/admin/calendario", icon: CalendarDays },
     { label: "Resultados", path: "/admin/resultados", icon: Goal },
+    { label: "MVP de jornada", path: "/admin/estadisticas", icon: ChartNoAxesCombined },
     { label: "Clasificación", path: "/admin/clasificacion", icon: ListOrdered },
     { label: "Eliminatorias", path: "/admin/eliminatorias", icon: GitFork },
   ] },

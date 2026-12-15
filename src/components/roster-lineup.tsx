@@ -1,8 +1,10 @@
+import {accountsEnabled} from "@/lib/astra";
+import Link from "next/link";
 export function RosterLineup({
   members,
-  compact = false,
+  compact = false,eventId,club,
 }: {
-  compact?: boolean;
+  compact?: boolean;eventId?:string;club?:string|null;
   members: {
     roblox: string;
     role: string;
@@ -16,7 +18,7 @@ export function RosterLineup({
       <span className="roster-initial" aria-hidden="true">
         {m.roblox.slice(0, 1).toUpperCase()}
       </span>
-      <strong>{m.roblox}{m.number && <span className="roster-number">Nº {m.number}</span>}</strong>
+      <strong>{accountsEnabled&&eventId&&club?<Link prefetch={false} href={"/jugadores?evento="+eventId+"&club="+encodeURIComponent(club)+"&nombre="+encodeURIComponent(m.roblox)}>{m.roblox}</Link>:m.roblox}{m.number && <span className="roster-number">Nº {m.number}</span>}</strong>
       {(!compact || m.captain) && <span>
         {!compact && m.role}
         {m.captain && <span className="captain-mark">C · Capitán</span>}

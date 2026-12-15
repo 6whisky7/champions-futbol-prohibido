@@ -48,9 +48,9 @@ export function ApplicationManager({
   identityLocked,
   roster,
   initialFilter = "pending",
-  initialSelected,
+  initialSelected, invites=[],
 }: {
-  items: Application[];
+  items: Application[]; invites?: {id:string;accepted:number;count:number}[];
   eventId: string;
   capacity: number;
   open: boolean;
@@ -92,6 +92,7 @@ export function ApplicationManager({
   const selectedItem = items.find((item) => item.id === selected);
   const a = selectedItem && savedChecks?.id === selectedItem.id && savedChecks.review_version > selectedItem.review_version
     ? { ...selectedItem, ...savedChecks } : selectedItem;
+  const pendingInvites=invites.some(v=>v.id===selected&&v.count>v.accepted);
   const canEdit = Boolean(a && !locked && !a.anonymized_at && ["waiting", "pending", "approved"].includes(a.state));
   async function act(decision: string) {
     if (!a) return;
@@ -210,8 +211,9 @@ export function ApplicationManager({
           </p>
           <Image src={"/escudos-mini/" + a.payload.crest + ".png"} width={84} height={84} alt="Escudo del equipo" unoptimized />
           {!locked && <div className="review-actions" aria-label="Acciones de la solicitud">
+            {pendingInvites&&<p>Faltan invitaciones por aceptar. Las referencias cfp_ son plazas reservadas sin datos confirmados.</p>}
             {a.state === "pending" && <button type="button" className="action-link" data-action="approve"
-              disabled={busy || !a.captain_confirmed || !a.requirements_checked || !a.member_checks?.every((m) => m.follow && m.group && m.friend) || a.member_checks?.length !== a.payload.members.length}
+              disabled={busy || pendingInvites || !a.captain_confirmed || !a.requirements_checked || !a.member_checks?.every((m) => m.follow && m.group && m.friend) || a.member_checks?.length !== a.payload.members.length}
               onClick={() => void act("approve")}>Aprobar solicitud</button>}
             {["pending", "waiting"].includes(a.state) && <button type="button" className="trophy-button review-reject"
               data-action="reject" disabled={busy} aria-expanded={decisionPanel === "reject"}

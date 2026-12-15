@@ -1,0 +1,77 @@
+.root {
+  margin: 16px auto;
+  width: min(100%, 1040px);
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.38;
+}
+.root :is(a, button, select) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 11px 16px;
+  min-height: 46px;
+  border-radius: 12px;
+  background: #1647be;
+  color: white;
+  font-weight: 750;
+  cursor: pointer;
+  max-width: 100%;
+  text-decoration: none;
+}
+.root :focus-visible {
+  outline: 3px solid #ed9d11;
+  outline-offset: 3px;
+}
+.root button:hover,
+.root a:hover {
+  background: #072761;
+}
+.panel {
+  margin: 14px auto;
+  padding: clamp(12px, 2vw, 22px);
+  background: white;
+  color: #0a1b40;
+  border: 1px solid #cedeef;
+  border-radius: 20px;
+}
+.options,
+.preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.options label {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 15px;
+  max-width: 100%;
+}
+.options select {
+  border: 1px solid #9baac8;
+  background: white;
+  color: #0a1b40;
+}
+.preview img {
+  max-height: 70svh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 10px 26px #091d4526;
+}
+.preview div {
+  display: grid;
+  gap: 14px;
+  max-width: 100%;
+}
+.preview small {
+  color: #425373;
+  font-size: 15px;
+}

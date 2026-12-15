@@ -1,7 +1,7 @@
 import { defaultRoster, memberRole, type ApplicationPayload, type RosterSettings } from "./applications";
 
 export type ApplicationIssue = { field: string; label: string; message: string };
-export type ApplicationReceipt = { id: string; state: string; expires_at: string | null };
+export type ApplicationReceipt = { secret?:string; id: string; state: string; expires_at: string | null };
 export type ApplicationResponse = { error?: string; issues?: ApplicationIssue[]; uncertain?: boolean; result?: ApplicationReceipt };
 export type UsernameKind = "roblox" | "tiktok";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import {accountsEnabled} from "@/lib/astra";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export function SiteHeader({ publicTheme = true }: { publicTheme?: boolean }) {
     { href: "/escudos", label: "Escudos", current: isUnder("/escudos") },
     { href: "/como-se-juega", label: "Reglas", current: isUnder("/como-se-juega") },
     { href: "/campeones", label: "Campeones", current: isUnder("/campeones") },
+    ...(accountsEnabled?[{href:"/mi-cuenta",label:"Mi cuenta",current:isUnder("/mi-cuenta")}]:[]),
     { href: "/comunidad", label: "Comunidad", current: isUnder("/comunidad") },
   ];
   return (

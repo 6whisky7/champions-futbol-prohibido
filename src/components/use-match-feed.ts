@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 type Timed = { now: string };
-export type TimedSample<T extends Timed> = { data: T; received: number | null };
+export type TimedSample<T extends Timed> = { data: T; rtt?:number; received: number | null };
 
 export function useMatchFeed<T extends Timed>(
   url: string,
   initial: T,
   interval: (data: T) => number | null,
-  { enabled = true, immediate = true }: { enabled?: boolean; immediate?: boolean } = {},
+  { enabled = true, immediate = true, accept }: { enabled?: boolean; immediate?: boolean; accept?: (current: T, incoming: T) => boolean } = {},
 ) {
   const [result, setResult] = useState<{ url: string; sample: TimedSample<T> }>();
   const [unavailable, setUnavailable] = useState(false);
@@ -67,11 +67,12 @@ export function useMatchFeed<T extends Timed>(
         if (typeof data.now !== "string" || !Number.isFinite(Date.parse(data.now)))
           throw new Error("Hora de servidor inválida");
         if (disposed || request.signal.aborted) return;
-        etag = response.headers.get("etag");
+
         current = latestSample();
-        if (Date.parse(data.now) >= Date.parse(current.now)) {
+        if (Date.parse(data.now) >= Date.parse(current.now) && (!accept || accept(current, data))) {
+          etag = response.headers.get("etag");
           current = data;
-          setResult({ url, sample: { data, received: (performance.now() + sent) / 2 } });
+          setResult({ url, sample: { data, rtt:Math.round(performance.now()-sent), received: (performance.now() + sent) / 2 } });
         }
         missing = false;
         setUnavailable(false);
@@ -94,7 +95,7 @@ export function useMatchFeed<T extends Timed>(
         return;
       }
       if (running) {
-        if (force) refreshAfterRequest = true;
+        if (force && (!accept || performance.now() - lastSent > 750)) refreshAfterRequest = true;
         return;
       }
       // Visibility and connectivity events may arrive together.
@@ -111,15 +112,17 @@ export function useMatchFeed<T extends Timed>(
       if (document.hidden) {
         window.clearTimeout(timer);
         timer = undefined;
-      } else wake();
+      } else wake(!!accept);
     }
     function disconnect() {
       window.clearTimeout(timer);
       timer = undefined;
+      if (accept) running?.abort();
       setOffline(true);
     }
     function reconnect() {
-      wake();
+      if (accept && running?.signal.aborted) refreshAfterRequest = true;
+      else wake(!!accept);
     }
     function teamChanged() {
       wake(true);
@@ -142,7 +145,7 @@ export function useMatchFeed<T extends Timed>(
       window.removeEventListener("cfp-team-refresh", teamChanged);
       window.removeEventListener("offline", disconnect);
     };
-  }, [url, interval, enabled, immediate]);
+  }, [url, interval, enabled, immediate, accept]);
 
   return { sample, offline, unavailable, refresh };
 }

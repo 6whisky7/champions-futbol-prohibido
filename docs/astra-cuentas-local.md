@@ -1,0 +1,23 @@
+# Archivo automático y piloto A05
+
+El laboratorio queda fuera del despliegue. La reconstrucción de la primera edición es la versión 5.1.1. El motor en scripts/historia distingue origen, resolución por campo, evidencia, conflicto y corrección. Las acciones sin prueba no completan un marcador administrativo. Una presencia no requiere segundos mínimos. El resumen abre el archivo personal en modo automático y el ensayo tiene otra historia.
+
+## Separación de datos
+
+* La revisión usa PostgreSQL local en 55446. Las copias de las dos revisiones anteriores, evidencia audiovisual y claves permanecen en el disco privado. El sitio Next no llama al servidor 4065.
+* A05 usa otro Postgres con Supabase Auth, PostgREST, Storage y Mailpit. La proyección solo importa hechos deportivos permitidos de una misma versión. La clave de un hecho es contexto y partido. No se crean usuarios desde nombres del archivo.
+* La activación de Next requiere NEXT_PUBLIC_CFP_PILOT igual a local6 y una de las dos instancias locales admitidas (puertos 58621 y 58921). El módulo se instala con las migraciones y permanece apagado hasta validar su activación. La tabla astra.switch nace vacía. Activar exclusivamente en el laboratorio mediante insert into astra.switch values (true) on conflict do nothing. Las funciones exigen una sesión vigente o la firma del servidor según la operación. Las rutas de administración siguen comprobando cfp_is_owner.
+* Eliminar la fila de astra.switch y reconstruir sin la bandera desactiva el piloto. El bloqueo de aprobaciones pendientes se conserva para no convertir invitaciones en altas por accidente. Para retirar los hechos históricos de la copia, respaldar primero y retirar solo astra.fact de contextos con source archive. Se ensayó con rollback. No se borra el historial de decisiones.
+* La versión de Supabase local carece de public.rls_auto_enable. Solo se omite el REVOKE de ese objeto ausente. No se alteró ninguna migración previa. La verificación 02-verify.sql prueba permisos, coherencia de plazas y apagado reversible.
+* La aplicación utiliza una clave publicable y la firma HMAC existente en el servidor. No contiene claves de servicio. La sesión del jugador tiene almacenamiento independiente, con correo verificado y recuperación de prueba. El correo del propietario usa el flujo PKCE existente y conserva el host en loopback.
+* Buscar requiere alias exacto habilitado o código de 96 bits, 15 minutos y un uso. La referencia de selección dura 30 minutos. El piloto admite 60 consultas por ventana local de 10 minutos y limita las invitaciones por destinatario. Una reserva pendiente no confiere identidad. El comprobante consta de una clave derivada del envío, almacenada mediante hash, renovable y revocable. Caduca al vencer la reserva o a los siete días. Se reserva la segunda mitad del plazo de revisión para posibles sustituciones, con tope de 24 horas por invitación. Estos ajustes solo son parámetros de laboratorio.
+* TikTok declarado queda reservado. En las altas mixtas se omite la declaración colectiva opcional. La retirada, las excepciones por edad y las verificaciones de contactos del PR 48 siguen separadas. Aceptar una plaza no publica TikTok. Una foto se convierte en WebP de 256 px después de decodificarla en servidor y validar tipo, bytes y píxeles. El objeto de Storage es privado salvo la proyección explícitamente visible del objeto validado.
+* La baja deportiva oculta el perfil, vacía sus campos, cancela invitaciones pendientes y separa los vínculos. Mantiene la traza de la decisión, el registro de Auth y las actas. No equivale a una eliminación integral de datos. Las reclamaciones requieren prueba privada y contraste del propietario. El alias no acredita propiedad. La carrera de demostración tiene otro ámbito y no se suma a la primera edición.
+
+## Ensayo
+
+Ver E:/CFP-Astra-6/entrega/ para la guía, pruebas de navegador, mediciones, scripts y exportaciones. Los scripts de carga y de QA que escriben solicitudes solo se usan en una copia de prueba vacía. Para repetir la visita no hace falta volver a aplicar migraciones ni semillas. No ejecutar supabase reset ni volver a iniciar la pila con los puertos externos por defecto.
+
+Antes de plantear un estreno revisar retención de bajas, fotos, solicitudes de vínculo y consentimientos de menores, límites y caducidades, un proveedor de correo real, dominios y la migración de la proyección pública. La autorización de publicación está condicionada a esas verificaciones. Consulta la [publicación del archivo](publicacion-archivo-astra.md).
+
+Referencias técnicas consultadas para [acceso por contraseña](https://supabase.com/docs/guides/auth/passwords) y [permisos de Storage](https://supabase.com/docs/guides/storage/security/access-control).

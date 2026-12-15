@@ -81,7 +81,7 @@ export type PublicLive = {
   now: string;
   matches: LiveMatch[];
 };
-export type LiveDocument = PublicLive & { role: "owner" | "helper" };
+export type LiveDocument = PublicLive & { scope?:string; squads?:Record<string,import("./participation").Card>; role: "owner" | "helper" };
 export type LiveAdmin = {
   helpers: {
     user_id: string;

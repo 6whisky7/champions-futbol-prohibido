@@ -7,9 +7,27 @@ export function NextMatch({ eventId, match, compact=false, onMatchPage=false }: 
   const [clock, setClock] = useState<number | null>(null);
   useEffect(() => {
     if (!match?.scheduled_at) return;
-    const update = () => { if (!document.hidden) setClock(Date.now()); };
-    update(); const timer = setInterval(update, 1000); document.addEventListener("visibilitychange", update);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", update); };
+    const kickoff = Date.parse(match.scheduled_at);
+    if (!Number.isFinite(kickoff)) return;
+    let timer: number | undefined;
+    function update() {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      const now = Date.now();
+      setClock(now);
+      if (now < kickoff) timer = window.setInterval(tick, 1000);
+    }
+    function tick() {
+      const now = Date.now();
+      if (document.hidden || now >= kickoff) window.clearInterval(timer);
+      if (!document.hidden) setClock(now);
+    }
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [match?.scheduled_at]);
   const seconds = clock !== null && match?.scheduled_at ? Math.max(0, Math.ceil((Date.parse(match.scheduled_at) - clock) / 1000)) : null;
   const countdown = seconds === null ? "Preparando cuenta regresiva…" : seconds === 0 ? "Hora prevista alcanzada. Espera la convocatoria del organizador." : `${Math.floor(seconds / 86400)} d · ${String(Math.floor(seconds / 3600) % 24).padStart(2,"0")} h · ${String(Math.floor(seconds / 60) % 60).padStart(2,"0")} min · ${String(seconds % 60).padStart(2,"0")} s`;

@@ -20,10 +20,10 @@ export function MatchState({ state }: { state: string }) {
   return <span className="clock-state" data-state={state === "En juego" || state.startsWith("Tiempo adicional") || state === "En vivo" ? "live" : undefined}>{state}</span>;
 }
 
-export function MatchClock({ control, now, received, stale = false, snapshot = false, serverTime }: {
-  control: MatchControl; now: string; received: number | null; stale?: boolean; snapshot?: boolean; serverTime?: number;
+export function MatchClock({ control, now, received, stale = false, snapshot = false, frameInterval, serverTime }: {
+  control: MatchControl; now: string; received: number | null; stale?: boolean; snapshot?: boolean; frameInterval?: number; serverTime?: number;
 }) {
-  const estimate = useServerTime(now, received, serverTime === undefined && !snapshot && !control.finished_at && !control.paused && !stale);
+  const estimate = useServerTime(now, received, serverTime === undefined && !snapshot && !control.finished_at && !control.paused && !stale, frameInterval);
   const stamp = serverTime ?? (snapshot ? Date.parse(now) : estimate);
   const clock = readClock(control, stamp);
   const kickoff = stamp - Date.parse(control.kickoff_at);

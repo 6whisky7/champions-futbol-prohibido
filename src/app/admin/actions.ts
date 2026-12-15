@@ -1,4 +1,6 @@
 "use server";
+import {headers} from "next/headers";
+import {localPilot} from "@/lib/astra";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -12,17 +14,19 @@ export async function requestAccess(_state: { message: string }, form: FormData)
   if (!owner) return { message: "El acceso del propietario está pendiente de configuración." };
   if (email !== owner) return { message: "Si el correo corresponde al propietario, recibirás un enlace de acceso." };
   const client = await createClient();
+  const host = localPilot ? (await headers()).get("host") : null;
+  const pilotHost = host && /^(?:localhost|127\.0\.0\.1):(?:4066|4078|4090|4092)$/.test(host) ? host : "127.0.0.1:4066";
   const { error } = await client.auth.signInWithOtp({ email, options: {
     shouldCreateUser: true,
-    emailRedirectTo: "https://champions-futbol-prohibido.vercel.app/auth/callback",
+    emailRedirectTo: localPilot ? `http://${pilotHost}/auth/callback` : "https://champions-futbol-prohibido.vercel.app/auth/callback",
   } });
   return { message: error ? "No se pudo enviar el enlace. Espera un minuto e inténtalo de nuevo." : "Revisa tu correo. Abre el enlace en este mismo navegador para entrar." };
 }
 export async function signOut() {
   const client = await createClient();
-  const { error } = await client.auth.signOut();
+  const { error } = await client.auth.signOut({scope:"local"});
   if (error) throw new Error("No se pudo cerrar la sesión. Inténtalo de nuevo.");
-  redirect("/admin/acceso");
+  redirect("/admin/acceso?salida=1");
 }
 export async function saveEvent(_state: { message: string; issues?: SetupIssue[] }, form: FormData) {
   const client = await requireOwner();
