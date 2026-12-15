@@ -26,6 +26,16 @@ async function open(form: FormData) {
       (error ? "&error=1" : "&ok=1"),
   );
 }
+async function activateStatistics(form: FormData) {
+  "use server";
+  const c = await requireOwner();
+  const e = String(form.get("evento"));
+  if (!idPattern.test(e) || form.get("confirm") !== "yes")
+    redirect("/admin/estadisticas");
+  const result = await c.rpc("cfp_statistics_setup", { e, activate: true });
+  redirect("/admin/estadisticas?evento=" + e +
+    (result.data === "enabled" ? "" : "&setupError=1"));
+}
 export default async function Page({
   searchParams,
 }: {
@@ -34,16 +44,32 @@ export default async function Page({
     jornada?: string;
     error?: string;
     ok?: string;
+    setupError?: string;
   }>;
 }) {
   const c = await requireOwner();
-  const { evento: e, jornada, error, ok } = await searchParams;
+  const { evento: e, jornada, error, ok, setupError } = await searchParams;
   if (!e || !idPattern.test(e))
     return <p>Selecciona un evento para revisar la jornada.</p>;
   const r = Number(jornada ?? 1);
   const res = await c.rpc("cfp_period", { e, period: "j" + r, admin: true });
   const data = res.data as Individuals | null;
   const d = data?.poll;
+  if (!res.error && (!data || !d)) {
+    const setup = await c.rpc("cfp_statistics_setup", { e, activate: false });
+    if (setup.data === "available") return (
+      <section className="admin-surface">
+        <h2>Estadísticas individuales</h2>
+        <p>Antes del primer partido puedes activar las alineaciones, los goles, las asistencias y las votaciones de esta edición.</p>
+        {setupError && <p role="alert">No se pudo activar. Recarga la jornada antes de reintentar.</p>}
+        <form action={activateStatistics} className="admin-editor">
+          <input type="hidden" name="evento" value={e} />
+          <label><input type="checkbox" name="confirm" value="yes" required /> Confirmo que quiero registrar y mostrar las estadísticas deportivas de esta edición.</label>
+          <button className="action-link" type="submit">Activar estadísticas</button>
+        </form>
+      </section>
+    );
+  }
   if (!data || !d)
     return (
       <section className="admin-surface">
@@ -51,7 +77,7 @@ export default async function Page({
         <p>
           {res.error
             ? "Vuelve a consultar la jornada."
-            : "Comprueba la activación del piloto y el calendario de esta edición."}
+            : "La activación requiere un calendario confirmado y todos los partidos pendientes."}
         </p>
       </section>
     );
