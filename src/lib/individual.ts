@@ -39,6 +39,7 @@ export type Day = {
   results: Counts | null;
 };
 export type Individuals = {
+  archiveRevision?: number;
   pilot?: boolean;
   period?: string;
   rev?: number;

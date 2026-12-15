@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { IndividualBoard } from "@/components/individual-board";
 import { idPattern } from "@/lib/whisky-community";
+import { readFirstEditionStatistics } from "@/lib/first-edition-statistics";
+import type { Individuals } from "@/lib/individual";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
@@ -20,15 +22,16 @@ export default async function Page({
     (jornada !== undefined && !/^[1-9]\d{0,4}$/.test(jornada))
   )
     notFound();
-  const client = await createClient();
-  const { data, error } = await client.rpc("cfp_period", {
-    e,
-    period: jornada ? "j" + jornada : (fase ?? "total"),
-    admin: false,
-  });
-  if (error) throw Error("Estadísticas no disponibles");
-  if (data?.pilot)
-    for (const player of data.players) player.c = data.awards[player.key] ?? 0;
+  const period = jornada ? "j" + jornada : (fase ?? "total");
+  let data: Individuals | null = await readFirstEditionStatistics(e, period);
+  if (!data) {
+    const client = await createClient();
+    const result = await client.rpc("cfp_period", { e, period, admin: false });
+    if (result.error) throw Error("Estadísticas no disponibles");
+    data = result.data;
+    if (data?.pilot)
+      for (const player of data.players) player.c = data.awards?.[player.key] ?? 0;
+  }
   return (
     <>
       <SiteHeader />

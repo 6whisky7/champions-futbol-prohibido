@@ -28,7 +28,7 @@ import {
 import { useCommunityCommand } from "./use-community-command";
 import s from "./individual.module.css";
 
-function Identity({ p,e }: { e:string;p: PlayerLine }) {
+function Identity({ p, e, archived = false }: { e: string; p: PlayerLine; archived?: boolean }) {
   const [fallback, fail] = useState(false);
   const portrait =
     "/avatares/v1/" + p.crest + "-" + (parseInt(p.key.slice(0, 4), 16) % 3);
@@ -54,7 +54,16 @@ function Identity({ p,e }: { e:string;p: PlayerLine }) {
         )}
       </span>
       <div>
-        <strong>{accountsEnabled?<Link prefetch={false} href={"/jugadores?evento="+e+"&key="+p.key}>{p.name}</Link>:p.name}</strong>
+        <strong>
+          {accountsEnabled ? (
+            <Link
+              prefetch={false}
+              href={archived ? "/jugadores?id=" + p.key : "/jugadores?evento=" + e + "&key=" + p.key}
+            >
+              {p.name}
+            </Link>
+          ) : p.name}
+        </strong>
         <small>
           <Image
             unoptimized
@@ -340,8 +349,9 @@ export function IndividualBoard({
   );
   const all = query.get("empates") === "1";
   const view = query.get("vista");
+  const archived = data.archiveRevision !== undefined;
   const panel =
-    !owner && data.pilot && (view === "resumen" || view === "ideal")
+    !owner && data.pilot && (view === "resumen" || (view === "ideal" && !archived))
       ? view
       : "jugadores";
   const scope = data.period ?? (r ? "j" + r : "total");
@@ -382,15 +392,27 @@ export function IndividualBoard({
   );
   return (
     <div className={s.root}>
-      {!owner&&<Lamina query={new URLSearchParams({e,periodo:scope,metrica:kind}).toString()} types={panel==="ideal"?["ideal","estadistica"]:["estadistica","comunidad","ideal"]}/>}
+      {!owner && (!archived || kind !== "c") && (
+        <Lamina
+          query={new URLSearchParams({
+            e,
+            periodo: scope,
+            metrica: kind,
+            ...(archived ? { revision: String(data.archiveRevision) } : {}),
+          }).toString()}
+          types={archived ? ["estadistica"] : panel === "ideal" ? ["ideal", "estadistica"] : ["estadistica", "comunidad", "ideal"]}
+        />
+      )}
       <div className={s.bar}>
         <div>
           <small>
             {owner
               ? "Gestión de jornada"
-              : data.pilot
-                ? "Rendimiento deportivo"
-                : "Rendimiento individual"}
+              : archived
+                ? "Archivo deportivo · Primera edición"
+                : data.pilot
+                  ? "Rendimiento deportivo"
+                  : "Rendimiento individual"}
           </small>
           <h1>{owner ? "MVP comunitario" : "Estadísticas"}</h1>
         </div>
@@ -427,7 +449,7 @@ export function IndividualBoard({
             ["resumen", "Resumen"],
             ["jugadores", "Jugadores"],
             ["ideal", "Equipo ideal"],
-          ].map(([v, name]) => (
+          ].filter(([v]) => !archived || v !== "ideal").map(([v, name]) => (
             <Link
               key={v}
               aria-current={panel === v ? "page" : undefined}
@@ -509,7 +531,7 @@ export function IndividualBoard({
                       <li key={p.key} value={rank} data-first={rank === 1}>
                         <span>{rank}</span>
                         <div>
-                          <Identity e={e} p={p} />
+                          <Identity e={e} p={p} archived={archived} />
                           {scorer && (
                             <small className={s.mobileRate}>
                               {p.pj} PJ · {rate(p.g!, p.pj)} goles/partido
@@ -531,9 +553,11 @@ export function IndividualBoard({
                 </ol>
               ) : (
                 <p className={s.empty}>
-                  {players.length
-                    ? "Todavía no hay logros confirmados en esta categoría."
-                    : "Todavía no hay estadísticas individuales confirmadas"}
+                  {archived && kind === "c"
+                    ? "La primera edición no tiene registros de votación comunitaria."
+                    : players.length
+                      ? "Todavía no hay logros confirmados en esta categoría."
+                      : "Todavía no hay estadísticas individuales confirmadas"}
                 </p>
               )}
               {lines.length > limit && (
@@ -551,8 +575,9 @@ export function IndividualBoard({
               <div className={s.context}>
                 <strong>{label}</strong>
                 <p>
-                  {data.games} de {data.sports} partidos deportivos con acta
-                  conciliada.
+                  {archived
+                    ? `${data.games} de ${data.sports} resultados con registros individuales recuperados.`
+                    : `${data.games} de ${data.sports} partidos deportivos con acta conciliada.`}
                 </p>
                 {scorer && lines.some((l) => l.provisional) && (
                   <p>
@@ -569,13 +594,15 @@ export function IndividualBoard({
                 )}
                 <p>
                   {scorer
-                    ? "A igual número de goles, gana el mayor promedio. PJ son partidos jugados y G/PJ son goles por partido."
+                    ? archived
+                      ? "PJ son participaciones acreditadas. G/PJ usa solo los partidos en que se pudo acreditar la participación."
+                      : "A igual número de goles, gana el mayor promedio. PJ son partidos jugados y G/PJ son goles por partido."
                     : kind === "c"
                       ? "Cuenta premios de jornada, incluidos los compartidos. No se otorgan en eliminatorias."
                       : "Los empates comparten posición. Solo cuentan los totales confirmados."}
                 </p>
               </div>
-              {days.length > 0 && (
+              {!archived && days.length > 0 && (
                 <div className={s.context}>
                   <strong>Votación de la afición</strong>
                   {r ? (
