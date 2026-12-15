@@ -66,6 +66,7 @@ export function Overview({
   ranking: (k: Category) => string;
 }) {
   const teams = data.teams ?? [];
+  const archived = data.archiveRevision !== undefined;
   const [pair, pick] = useState([0, 1]);
   const club = (id: string) => teams.find((t) => t.crest === id);
   const select = (side: number) => (
@@ -95,9 +96,9 @@ export function Overview({
           </h2>
         </div>
         {[
-          [data.sports, "Partidos"],
-          [data.goals, "Goles"],
-          [rate(data.goals ?? 0, data.sports), "Goles por partido"],
+          [data.sports, archived ? "Resultados oficiales" : "Partidos"],
+          [data.goals, archived ? "Goles en marcadores" : "Goles"],
+          [rate(data.goals ?? 0, data.sports), archived ? "Goles por resultado" : "Goles por partido"],
         ].map(([x, k]) => (
           <div key={k}>
             <b>{x}</b>
@@ -106,8 +107,9 @@ export function Overview({
         ))}
       </div>
       <p className={s.cover}>
-        {data.games} de {data.sports} actas conciliadas · {data.credited} de{" "}
-        {data.goals} goles con autor confirmado.
+        {archived
+          ? `${data.games} de ${data.sports} resultados con registros recuperados · ${data.credited} de ${data.goals} goles con autor acreditado en el archivo.`
+          : `${data.games} de ${data.sports} actas conciliadas · ${data.credited} de ${data.goals} goles con autor confirmado.`}
         {data.sports > 0 && data.sports < 3 ? " Muestra pequeña." : ""}
       </p>
       {data.sports > 0 && (
@@ -124,7 +126,7 @@ export function Overview({
                   prefetch={false}
                   className={s.duel}
                   key={m.match}
-                  href={"/eventos/" + e + "/partidos/" + m.match}
+                  href={archived ? "/jugadores?partido=" + m.match : "/eventos/" + e + "/partidos/" + m.match}
                 >
                   <ClubName club={home} />
                   <b>
@@ -138,7 +140,7 @@ export function Overview({
           <section className={s.sheet}>
             <h3>Récords individuales</h3>
             {(Object.keys(categories) as Category[])
-              .filter((k) => k !== "c" || !data.period?.startsWith("k"))
+              .filter((k) => k !== "c" || (!archived && !data.period?.startsWith("k")))
               .map((k) => {
                 const first = podium(
                   data.players,

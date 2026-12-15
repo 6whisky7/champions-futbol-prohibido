@@ -68,7 +68,9 @@ export default async function Page({
     k: id ?? null,
     game_id: partido ?? null,
   });
-  if (error || !data || ((id || partido) && !data.rows.length)) notFound();
+  const score = partido ? data?.archiveGames?.[partido] : undefined;
+  if (error || !data || (id && !data.rows.length) || (partido && !score && !data.rows.length))
+    notFound();
   const posterQuery = new URLSearchParams({ partido: partido || "E7" });
   if (data.archiveRevision) posterQuery.set("revision", String(data.archiveRevision));
   return (
@@ -79,7 +81,7 @@ export default async function Page({
         rows={data.rows}
         selected={id}
         game={partido}
-        score={partido ? data.archiveGames?.[partido] : undefined}
+        score={score}
         profile={data.profile}
       />
     </>

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { idPattern } from "@/lib/whisky-community";
 import { readMatchPanel } from "@/lib/read-match-panel";
 import { publicResults } from "@/lib/public-competition";
+import { readFirstEditionStatistics } from "@/lib/first-edition-statistics";
 import { unresolved } from "@/lib/public-matches";
 import {
   categories,
@@ -172,6 +173,12 @@ export async function source(q: URLSearchParams): Promise<Card | null> {
   if (!idPattern.test(e)) return null;
   if (["ideal", "comunidad", "estadistica"].includes(kind)) {
     if (!/^(total|liga|[jk][1-9]\d?)$/.test(scope)) return null;
+    const archive = kind === "estadistica" ? await readFirstEditionStatistics(e, scope) : null;
+    if (archive) {
+      const revision = q.get("revision");
+      if (revision !== null && revision !== String(archive.archiveRevision)) return null;
+      return awards(archive, kind, (q.get("metrica") || "g") as Category, scope);
+    }
     const { data, error } = await client.rpc("cfp_period", {
       e,
       period: scope,
